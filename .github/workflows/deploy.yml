@@ -1,0 +1,189 @@
+name: Build & Deploy to VK Games VPS (Staging & Prod)
+
+on:
+  push:
+    branches:
+      - main
+      - staging
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: 'Target environment (for manual runs)'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - prod
+
+concurrency:
+  group: deploy-sk-game-vps
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    name: Build, Test & Deploy (${{ (github.ref == 'refs/heads/staging' || inputs.target_env == 'staging') && 'Staging' || 'Prod' }})
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Resolve target environment
+        id: target
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.target_env }}" = "staging" ]; then
+            ENV_NAME="staging"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.target_env }}" = "prod" ]; then
+            ENV_NAME="prod"
+          elif [ "${{ github.ref }}" = "refs/heads/staging" ]; then
+            ENV_NAME="staging"
+          else
+            ENV_NAME="prod"
+          fi
+
+          if [ "$ENV_NAME" = "staging" ]; then
+            echo "env=staging" >> "$GITHUB_OUTPUT"
+            echo "web_dir=/var/www/sk-game-staging/" >> "$GITHUB_OUTPUT"
+            echo "app_dir=/opt/sk-game-staging/" >> "$GITHUB_OUTPUT"
+            echo "domain=sk-test.pblaze.ru" >> "$GITHUB_OUTPUT"
+          else
+            echo "env=prod" >> "$GITHUB_OUTPUT"
+            echo "web_dir=/var/www/sk-game/" >> "$GITHUB_OUTPUT"
+            echo "app_dir=/opt/sk-game/" >> "$GITHUB_OUTPUT"
+            echo "domain=sk-game.pblaze.ru" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run unit & compliance tests
+        run: npm test
+
+      - name: Build VK Games bundle & ZIP
+        run: npm run build:vk
+
+      - name: Build Yandex Games bundle & ZIP
+        run: npm run build:yandex
+
+      - name: Deploy VK static build & Nginx config to VPS (${{ steps.target.outputs.env }})
+        env:
+          VPS_HOST: ${{ vars.VPS_HOST || '82.147.74.187' }}
+          VPS_USER: ${{ secrets.VPS_USER || 'agent' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          TARGET_ENV: ${{ steps.target.outputs.env }}
+          WEB_DIR: ${{ steps.target.outputs.web_dir }}
+          APP_DIR: ${{ steps.target.outputs.app_dir }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VPS_HOST:-}" ] || [ -z "${VPS_USER:-}" ] || [ -z "${VPS_SSH_KEY:-}" ]; then
+            echo "::error::Missing VPS_HOST, VPS_USER, or VPS_SSH_KEY GitHub Actions secrets."
+            exit 1
+          fi
+
+          RESOLVED_IP=$(getent ahosts "$VPS_HOST" | awk '{print $1; exit}' || true)
+          echo "Deploying [$TARGET_ENV -> ${{ steps.target.outputs.domain }}] to $VPS_HOST (${RESOLVED_IP:-unresolved})"
+
+          PORT="${VPS_PORT:-22}"
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          # Single ED25519 keyscan + ControlMaster multiplexing stays well below UFW's 6-conn/30s SSH limit
+          : > ~/.ssh/known_hosts
+          for attempt in 1 2 3; do
+            if ssh-keyscan -T 10 -t ed25519 -p "$PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ]; then
+              break
+            fi
+            echo "ssh-keyscan attempt $attempt failed, retrying..."
+            sleep 3
+          done
+          if [ ! -s ~/.ssh/known_hosts ]; then
+            echo "::error::Failed to fetch SSH host key from $VPS_HOST:$PORT after 3 attempts"
+            exit 1
+          fi
+
+          SSH_CTL="$HOME/.ssh/cm_deploy"
+          SSH_OPTS="-i $HOME/.ssh/deploy_key -p $PORT -o ConnectTimeout=15 -o ServerAliveInterval=15 -o StrictHostKeyChecking=yes -o ControlMaster=auto -o ControlPath=$SSH_CTL -o ControlPersist=60"
+          trap 'ssh -O exit -o ControlPath="$SSH_CTL" "$VPS_USER@$VPS_HOST" 2>/dev/null || true; rm -f "$HOME/.ssh/deploy_key"' EXIT
+
+          ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" "sudo mkdir -p ${WEB_DIR} ${APP_DIR}infra && sudo chown -R $VPS_USER:$VPS_USER ${WEB_DIR} ${APP_DIR}"
+
+          # Preserve .well-known for ACME renewals while syncing clean dist-vk/
+          rsync -avz --delete-after --delay-updates \
+            --exclude='.well-known/***' \
+            --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r \
+            -e "ssh $SSH_OPTS" \
+            dist-vk/ "$VPS_USER@$VPS_HOST:$WEB_DIR"
+
+          rsync -avz --delete \
+            -e "ssh $SSH_OPTS" \
+            infra/ "$VPS_USER@$VPS_HOST:${APP_DIR}infra/"
+
+          ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" "sudo bash ${APP_DIR}infra/deploy-vps.sh ${TARGET_ENV} && grep -q '<div id=\"root\">' ${WEB_DIR}index.html && ! grep -q '/sdk.js' ${WEB_DIR}index.html"
+
+      - name: Post-deploy HTTPS Smoke Check (Prod)
+        if: steps.target.outputs.env == 'prod'
+        run: |
+          set -euo pipefail
+          HTTP_CODE=$(curl -sS -o /tmp/prod_index.html -D /tmp/prod_headers.txt -w "%{http_code}" https://sk-game.pblaze.ru/)
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "::error::Expected HTTP 200 on https://sk-game.pblaze.ru/, got $HTTP_CODE (check Nginx / Authelia rules)!"
+            exit 1
+          fi
+          if ! grep -q '<div id="root">' /tmp/prod_index.html; then
+            echo "::error::Production index.html missing <div id=\"root\">!"
+            exit 1
+          fi
+          if grep -q '/sdk.js' /tmp/prod_index.html; then
+            echo "::error::Production index.html unexpectedly references /sdk.js!"
+            exit 1
+          fi
+          if ! grep -qi 'content-security-policy:.*https://vk\.com' /tmp/prod_headers.txt; then
+            echo "::error::Production CSP header missing VK frame-ancestors!"
+            exit 1
+          fi
+          curl -fsS https://sk-game.pblaze.ru/vk-icon-256.png > /dev/null
+          curl -fsS https://sk-game.pblaze.ru/arenas/manifest.json > /dev/null
+          RUNTIME=$(curl -fsS https://sk-game.pblaze.ru/sk-runtime.json)
+          echo "Runtime config: $RUNTIME"
+          python3 -c "import sys,json; d=json.loads(sys.argv[1]); assert d.get('env') == 'prod' and d.get('allowDirectAccess') is False, d" "$RUNTIME"
+          echo "Prod deploy & smoke checks succeeded!"
+
+      - name: Verify Staging Authelia Perimeter (Staging)
+        if: steps.target.outputs.env == 'staging'
+        run: |
+          set -euo pipefail
+          STG_CODE=$(curl -sS -o /dev/null -w "%{http_code}" https://sk-test.pblaze.ru/ || true)
+          RT_CODE=$(curl -sS -o /dev/null -w "%{http_code}" https://sk-test.pblaze.ru/sk-runtime.json || true)
+          echo "Staging anonymous HTTPS statuses: root=$STG_CODE, sk-runtime.json=$RT_CODE"
+          if [ "$STG_CODE" != "302" ] && [ "$STG_CODE" != "401" ]; then
+            echo "::error::Expected Authelia redirect/challenge (302 or 401) on https://sk-test.pblaze.ru/, got $STG_CODE!"
+            exit 1
+          fi
+          if [ "$RT_CODE" != "302" ] && [ "$RT_CODE" != "401" ]; then
+            echo "::error::Expected Authelia challenge on https://sk-test.pblaze.ru/sk-runtime.json, got $RT_CODE!"
+            exit 1
+          fi
+
+      - name: Upload release ZIP artifacts (manual workflow runs)
+        if: github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-zips
+          path: |
+            release/speed-skating-pro-vk.zip
+            release/speed-skating-pro-yandex.zip
+          retention-days: 3

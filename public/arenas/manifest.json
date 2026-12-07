@@ -1,0 +1,137 @@
+{
+  "generatedAt": "2026-12-06T12:18:39.408Z",
+  "arenaCount": 13,
+  "realPhotoCount": 12,
+  "arenas": {
+    "yard_sshor": {
+      "localPath": "./arenas/yard_sshor.webp",
+      "fallbackSvgPath": "./arenas/yard_sshor.svg",
+      "bytes": 94512,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ice_rink_in_Gorky_Park_December_2011.jpg",
+      "author": "Артём Житенёв",
+      "license": "CC BY 4.0",
+      "title": "File:Ice rink in Gorky Park December 2011.jpg",
+      "hasRealPhoto": true
+    },
+    "petrovka_dinamo": {
+      "localPath": "./arenas/petrovka_dinamo.webp",
+      "fallbackSvgPath": "./arenas/petrovka_dinamo.svg",
+      "bytes": 133206,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dinamo_ice_rink_in_Moscow.jpg",
+      "author": "Главархив Москвы",
+      "license": "CC BY 4.0",
+      "title": "File:Dinamo ice rink in Moscow.jpg",
+      "hasRealPhoto": true
+    },
+    "chistye_prudy_500": {
+      "localPath": "./arenas/chistye_prudy_500.webp",
+      "fallbackSvgPath": "./arenas/chistye_prudy_500.svg",
+      "bytes": 45334,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:History_of_ice_sports_in_Moscow_07.jpg",
+      "author": "Главархив Москвы",
+      "license": "CC BY 4.0",
+      "title": "File:History of ice sports in Moscow 07.jpg",
+      "hasRealPhoto": true
+    },
+    "kirov_dinamo": {
+      "localPath": "./arenas/kirov_dinamo.svg",
+      "fallbackSvgPath": "./arenas/kirov_dinamo.svg",
+      "bytes": 2400,
+      "sourceUrl": "local:fallback-svg",
+      "author": "Speed Skating Pro (Procedural SVG)",
+      "license": "CC0-1.0",
+      "title": "Dinamo Stadium (Procedural Vector Arena)",
+      "hasRealPhoto": false
+    },
+    "yekaterinburg_yunost": {
+      "localPath": "./arenas/yekaterinburg_yunost.webp",
+      "fallbackSvgPath": "./arenas/yekaterinburg_yunost.svg",
+      "bytes": 179380,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_views_of_Yekaterinburg_(2023-02-11)_-_1.jpg",
+      "author": "Vyacheslav Bukharov",
+      "license": "CC BY-SA 4.0",
+      "title": "File:Aerial views of Yekaterinburg (2023-02-11) - 1.jpg",
+      "hasRealPhoto": true
+    },
+    "chelyabinsk_molniya": {
+      "localPath": "./arenas/chelyabinsk_molniya.webp",
+      "fallbackSvgPath": "./arenas/chelyabinsk_molniya.svg",
+      "bytes": 63122,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sports_arena_(13125585255).jpg",
+      "author": "Sergey Ksen",
+      "license": "CC BY 2.0",
+      "title": "File:Sports arena (13125585255).jpg",
+      "hasRealPhoto": true
+    },
+    "kolomna_center": {
+      "localPath": "./arenas/kolomna_center.webp",
+      "fallbackSvgPath": "./arenas/kolomna_center.svg",
+      "bytes": 73250,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:2016-02-11_-_Kolomna_Skating_Center_-_Photo_2.jpg",
+      "author": "Voltmetro",
+      "license": "CC0",
+      "title": "File:2016-02-11 - Kolomna Skating Center - Photo 2.jpg",
+      "hasRealPhoto": true
+    },
+    "moscow_krylatskoye": {
+      "localPath": "./arenas/moscow_krylatskoye.webp",
+      "fallbackSvgPath": "./arenas/moscow_krylatskoye.svg",
+      "bytes": 130654,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:2015-03-13_-_Krylatskoe_Ice_Palace_-_Photo_2.jpg",
+      "author": "Voltmetro",
+      "license": "CC0",
+      "title": "File:2015-03-13 - Krylatskoe Ice Palace - Photo 2.jpg",
+      "hasRealPhoto": true
+    },
+    "irkutsk_baikal": {
+      "localPath": "./arenas/irkutsk_baikal.webp",
+      "fallbackSvgPath": "./arenas/irkutsk_baikal.svg",
+      "bytes": 128418,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:%D0%9B%D0%B5%D0%B4%D0%BE%D0%B2%D1%8B%D0%B9_%D0%B4%D0%B2%D0%BE%D1%80%D0%B5%D1%86_%22%D0%91%D0%B0%D0%B9%D0%BA%D0%B0%D0%BB%22_%D0%B7%D0%B8%D0%BC%D0%BE%D0%B9.jpg",
+      "author": "Bobby irk",
+      "license": "CC BY-SA 4.0",
+      "title": "File:Ледовый дворец \"Байкал\" зимой.jpg",
+      "hasRealPhoto": true
+    },
+    "almaty_medeo": {
+      "localPath": "./arenas/almaty_medeo.webp",
+      "fallbackSvgPath": "./arenas/almaty_medeo.svg",
+      "bytes": 171984,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:12_%D0%A1%D0%BF%D0%BE%D1%80%D1%82%D0%BA%D0%BE%D0%BC%D0%BF%D0%BB%D0%B5%D0%BA%D1%81_%D0%9C%D0%B5%D0%B4%D0%B5%D0%BE.jpg",
+      "author": "Marat Rysbekov",
+      "license": "CC BY-SA 4.0",
+      "title": "File:12 Спорткомплекс Медео.jpg",
+      "hasRealPhoto": true
+    },
+    "heerenveen_thialf": {
+      "localPath": "./arenas/heerenveen_thialf.webp",
+      "fallbackSvgPath": "./arenas/heerenveen_thialf.svg",
+      "bytes": 114864,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:2015_World_Single_Distance_Speed_Skating_Championships,_Thialf_Heerenveen.jpg",
+      "author": "Sander.v.Ginkel",
+      "license": "CC BY-SA 4.0",
+      "title": "File:2015 World Single Distance Speed Skating Championships, Thialf Heerenveen.jpg",
+      "hasRealPhoto": true
+    },
+    "calgary_oval": {
+      "localPath": "./arenas/calgary_oval.webp",
+      "fallbackSvgPath": "./arenas/calgary_oval.svg",
+      "bytes": 97674,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Olympic_Oval_Long_Track_%E2%80%93_Calgary_(CAN).jpg",
+      "author": "Ucalgaryoval",
+      "license": "CC BY-SA 4.0",
+      "title": "File:Olympic Oval Long Track – Calgary (CAN).jpg",
+      "hasRealPhoto": true
+    },
+    "salt_lake_utah": {
+      "localPath": "./arenas/salt_lake_utah.webp",
+      "fallbackSvgPath": "./arenas/salt_lake_utah.svg",
+      "bytes": 88224,
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Utah_Olympic_Oval_(USA).jpg",
+      "author": "Ken Lund",
+      "license": "CC BY-SA 2.0",
+      "title": "File:Utah Olympic Oval (USA).jpg",
+      "hasRealPhoto": true
+    }
+  }
+}

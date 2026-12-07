@@ -1,0 +1,16 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+dist-vk/
+release/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & OS artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

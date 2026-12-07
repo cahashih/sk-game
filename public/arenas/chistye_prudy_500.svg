@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <linearGradient id="sky_chistye_prudy_500" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#3b5284"/>
+    </linearGradient>
+    <linearGradient id="ice_chistye_prudy_500" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#93c5fd"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky_chistye_prudy_500)"/>
+  
+      <g fill="#0f172a" opacity="0.55">
+        <rect x="45" y="155" width="70" height="110" rx="3"/>
+        <rect x="135" y="130" width="55" height="135" rx="3"/>
+        <rect x="210" y="165" width="85" height="100" rx="3"/>
+        <rect x="680" y="145" width="80" height="120" rx="3"/>
+        <rect x="780" y="125" width="60" height="140" rx="3"/>
+        <rect x="855" y="160" width="65" height="105" rx="3"/>
+      </g>
+      <circle cx="195" cy="95" r="7" fill="#fef08a" opacity="0.9"/>
+      <circle cx="765" cy="95" r="7" fill="#fef08a" opacity="0.9"/>
+  <ellipse cx="480" cy="395" rx="430" ry="138" fill="#1e293b" stroke="#fbbf24" stroke-width="4" opacity="0.92"/>
+  <ellipse cx="480" cy="395" rx="395" ry="118" fill="url(#ice_chistye_prudy_500)"/>
+  <ellipse cx="480" cy="395" rx="355" ry="96" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="12 8" opacity="0.75"/>
+  <ellipse cx="480" cy="395" rx="315" ry="74" fill="#0f172a" opacity="0.16"/>
+  <g fill="#f97316">
+    <rect x="135" y="348" width="12" height="7" rx="2"/>
+    <rect x="108" y="392" width="12" height="7" rx="2"/>
+    <rect x="135" y="436" width="12" height="7" rx="2"/>
+    <rect x="813" y="348" width="12" height="7" rx="2"/>
+    <rect x="840" y="392" width="12" height="7" rx="2"/>
+    <rect x="813" y="436" width="12" height="7" rx="2"/>
+  </g>
+  <line x1="480" y1="470" x2="480" y2="513" stroke="#ef4444" stroke-width="4"/>
+  <rect x="28" y="24" width="320" height="66" rx="12" fill="#020617" opacity="0.72" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="46" y="53" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#f8fafc">Chistye Prudy Oval</text>
+  <text x="46" y="76" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#bae6fd">Moscow 500m | 500m | 145m ASL</text>
+</svg>
