@@ -1,3 +1,4 @@
+import {t} from './i18n';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { soundEngine } from './audio/SoundEngine';
 import { MockOverlays } from './sdk/mockOverlays';
@@ -9,7 +10,7 @@ import {
   shouldCheckRuntimeGate,
 } from './sdk/vkGate';
 import { useGameStore } from './store/gameStore';
-import { TopBar, type AppTab } from './ui/components/TopBar';
+import { ErrorToast } from './ui/components/HudBits';
 import { CareerHub } from './ui/screens/CareerHub';
 import { Coaches } from './ui/screens/Coaches';
 import { EvskBook } from './ui/screens/EvskBook';
@@ -26,6 +27,38 @@ const LazyVkOnlyGate =
     ? lazy(() => import('./ui/components/VkOnlyGate'))
     : null;
 
+export type AppTab =
+  | 'quick'
+  | 'career'
+  | 'stadiums'
+  | 'training'
+  | 'workshop'
+  | 'coaches'
+  | 'evsk'
+  | 'leaderboards'
+  | 'shop';
+
+const APP_TABS: readonly AppTab[] = [
+  'quick',
+  'career',
+  'stadiums',
+  'training',
+  'workshop',
+  'coaches',
+  'evsk',
+  'leaderboards',
+  'shop',
+];
+
+/** Deep link `#screen=workshop` opens the game straight on that screen (QA convenience). */
+function readScreenHash(): AppTab | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  if (!params.has('screen')) return null;
+  const value = params.get('screen');
+  return (APP_TABS as readonly string[]).includes(value ?? '') ? (value as AppTab) : 'quick';
+}
+
 function needsRuntimeGateCheck(): boolean {
   if (import.meta.env.VITE_PLATFORM !== 'vk' || typeof window === 'undefined') {
     return false;
@@ -41,7 +74,8 @@ function needsRuntimeGateCheck(): boolean {
 
 export function App() {
   const career = useGameStore((s) => s.career);
-  const [activeTab, setActiveTab] = useState<AppTab>('quick');
+  const hydrated = useGameStore(s=>s.hydrated);
+  const [activeTab, setActiveTab] = useState<AppTab>(() => readScreenHash() ?? 'quick');
   const [inRace, setInRace] = useState(false);
   const [raceEnded, setRaceEnded] = useState(false);
   const [gateChecking, setGateChecking] = useState<boolean>(() =>
@@ -53,14 +87,7 @@ export function App() {
   useEffect(() => {
     let active = true;
     const bootGame = () => {
-      void useGameStore
-        .getState()
-        .hydrate()
-        .then(() => {
-          if (active) {
-            platformService.markGameReady();
-          }
-        });
+      void useGameStore.getState().hydrate();
     };
 
     if (import.meta.env.VITE_PLATFORM !== 'vk' || !needsRuntimeGateCheck()) {
@@ -99,10 +126,11 @@ export function App() {
     if (typeof window === 'undefined') return;
     const onHashChange = () => {
       const ghost = useGameStore.getState().syncGhostFromLocation();
-      if (ghost) {
+      const linkedTab = readScreenHash();
+      if (ghost || linkedTab !== null) {
         setInRace(false);
         setRaceEnded(false);
-        setActiveTab('quick');
+        setActiveTab(linkedTab ?? 'quick');
       }
     };
     window.addEventListener('hashchange', onHashChange);
@@ -111,11 +139,17 @@ export function App() {
     };
   }, []);
 
+  // Wait for React to commit the hydrated controls. The bridge deduplicates ready().
+  useEffect(() => {
+    if (hydrated && !gateChecking && !vkGateBlocked) platformService.markGameReady();
+  }, [hydrated,gateChecking,vkGateBlocked]);
+
   // Sync <html lang="..."> when active gameplay UI is shown
   useEffect(() => {
     if (gateChecking || vkGateBlocked) return;
     if (typeof document !== 'undefined') {
       document.documentElement.lang = career.lang;
+      document.title = t(career.lang, 'game.title');
     }
   }, [career.lang, gateChecking, vkGateBlocked]);
 
@@ -138,7 +172,13 @@ export function App() {
     };
   }, []);
 
-  const handleSelectTab = (tab: AppTab) => {
+  const goHub = () => {
+    setInRace(false);
+    setRaceEnded(false);
+    setActiveTab('quick');
+  };
+
+  const goTab = (tab: AppTab) => {
     setInRace(false);
     setRaceEnded(false);
     setActiveTab(tab);
@@ -175,67 +215,88 @@ export function App() {
       className="app-shell"
       onContextMenu={(e) => e.preventDefault()}
     >
-      {(!inRace || raceEnded) && (
-        <TopBar
-          activeTab={activeTab}
-          onSelectTab={handleSelectTab}
-          inRace={false}
+      {inRace ? (
+        <RaceScreen
+          onExitToHub={goHub}
+          onExitToWorkshop={() => goTab('workshop')}
+          onRaceEndedChange={setRaceEnded}
         />
+      ) : (
+        <div className="screen-stage">
+          {activeTab === 'quick' ? (
+            <QuickStartHub
+              onStartRace={() => {
+                setRaceEnded(false);
+                setInRace(true);
+              }}
+              onOpenStadiums={() => goTab('stadiums')}
+              onOpenWorkshop={() => goTab('workshop')}
+              onOpenTraining={() => goTab('training')}
+              onOpenCoaches={() => goTab('coaches')}
+              onOpenEvsk={() => goTab('evsk')}
+              onOpenCareer={() => goTab('career')}
+              onOpenLeaderboards={() => goTab('leaderboards')}
+              onOpenShop={() => goTab('shop')}
+            />
+          ) : activeTab === 'career' ? (
+            <CareerHub
+              onOpenWorkshop={() => goTab('workshop')}
+              onOpenCoaches={() => goTab('coaches')}
+              onBack={goHub}
+              onOpenEvsk={() => goTab('evsk')}
+            />
+          ) : activeTab === 'stadiums' ? (
+            <StadiumsMap
+              onSelectForRace={goHub}
+              onBack={goHub}
+              onOpenCareer={() => goTab('career')}
+              onOpenEvsk={() => goTab('evsk')}
+            />
+          ) : activeTab === 'training' ? (
+            <Training
+              onBack={goHub}
+              onOpenCareer={() => goTab('career')}
+              onOpenEvsk={() => goTab('evsk')}
+              onSwitchTab={goTab}
+            />
+          ) : activeTab === 'workshop' ? (
+            <Workshop
+              onBack={goHub}
+              onOpenCareer={() => goTab('career')}
+              onOpenEvsk={() => goTab('evsk')}
+            />
+          ) : activeTab === 'coaches' ? (
+            <Coaches
+              onOpenShop={() => goTab('shop')}
+              onBack={goHub}
+              onOpenCareer={() => goTab('career')}
+              onOpenEvsk={() => goTab('evsk')}
+              onSwitchTab={goTab}
+            />
+          ) : activeTab === 'evsk' ? (
+            <EvskBook
+              onBack={goHub}
+              onOpenCareer={() => goTab('career')}
+              onOpenEvsk={() => goTab('evsk')}
+            />
+          ) : activeTab === 'leaderboards' ? (
+            <Leaderboards
+              onRaceWithGhost={goHub}
+              onBack={goHub}
+              onOpenCareer={() => goTab('career')}
+              onOpenEvsk={() => goTab('evsk')}
+            />
+          ) : (
+            <Shop
+              onBack={goHub}
+              onOpenCareer={() => goTab('career')}
+              onOpenEvsk={() => goTab('evsk')}
+            />
+          )}
+        </div>
       )}
 
-      <main
-        className={inRace ? '' : 'main-stage scroll-region'}
-        style={
-          inRace
-            ? {
-                position: 'relative',
-                flex: '1 1 auto',
-                minHeight: 0,
-                width: '100%',
-                overflow: 'hidden',
-              }
-            : undefined
-        }
-      >
-        {inRace ? (
-          <RaceScreen
-            onExitToHub={() => {
-              setRaceEnded(false);
-              setInRace(false);
-            }}
-            onRaceEndedChange={setRaceEnded}
-          />
-        ) : activeTab === 'quick' ? (
-          <QuickStartHub
-            onStartRace={() => {
-              setRaceEnded(false);
-              setInRace(true);
-            }}
-            onOpenStadiums={() => setActiveTab('stadiums')}
-            onOpenWorkshop={() => setActiveTab('workshop')}
-          />
-        ) : activeTab === 'career' ? (
-          <CareerHub
-            onOpenWorkshop={() => setActiveTab('workshop')}
-            onOpenCoaches={() => setActiveTab('coaches')}
-          />
-        ) : activeTab === 'stadiums' ? (
-          <StadiumsMap onSelectForRace={() => setActiveTab('quick')} />
-        ) : activeTab === 'training' ? (
-          <Training />
-        ) : activeTab === 'workshop' ? (
-          <Workshop />
-        ) : activeTab === 'coaches' ? (
-          <Coaches onOpenShop={() => setActiveTab('shop')} />
-        ) : activeTab === 'evsk' ? (
-          <EvskBook />
-        ) : activeTab === 'leaderboards' ? (
-          <Leaderboards onRaceWithGhost={() => setActiveTab('quick')} />
-        ) : (
-          <Shop />
-        )}
-      </main>
-
+      {(!inRace || raceEnded) && <ErrorToast />}
       <MockOverlays lang={career.lang} />
     </div>
   );

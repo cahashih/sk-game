@@ -1,11 +1,24 @@
-import { AlertTriangle, BedDouble, Dumbbell, Sparkles } from 'lucide-react';
+import { AlertTriangle, Sparkles } from 'lucide-react';
 import { TRAINING_CAMP_LIST } from '../../config/training';
 import { soundEngine } from '../../audio/SoundEngine';
 import { t } from '../../i18n';
 import { getCampXpMultiplier, isHighFatigue } from '../../meta/careerLogic';
 import { useGameStore } from '../../store/gameStore';
+import { ART } from '../art';
+import { ArtIcon } from '../components/ArtIcon';
+import { CampArt, StaffShell, type StaffTab } from '../components/StaffShell';
 
-export function Training() {
+const cap = (value: string): string => value[0].toUpperCase() + value.slice(1);
+
+export interface TrainingProps {
+  onBack?: () => void;
+  onOpenCareer?: () => void;
+  onOpenEvsk?: () => void;
+  onSwitchTab?: (tab: StaffTab) => void;
+}
+
+/** Screen 7, tab "Camps": form & fatigue meters, illustrated camp cards and recovery. */
+export function Training({ onBack, onOpenCareer, onOpenEvsk, onSwitchTab }: TrainingProps) {
   const career = useGameStore((s) => s.career);
   const runTrainingCamp = useGameStore((s) => s.runTrainingCamp);
   const restRecovery = useGameStore((s) => s.restRecovery);
@@ -16,157 +29,135 @@ export function Training() {
   const xpMult = getCampXpMultiplier(career);
 
   return (
-    <div className="page-container">
-      <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-          <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}>{t(lang, 'training.title')}</h1>
-          <span className="stat-chip tabular-nums">
-            {t(lang, 'common.day')} {career.day}
-          </span>
-        </div>
-
-        <div className="grid-2">
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 700, marginBottom: '4px' }}>
+    <StaffShell
+      tab="training"
+      onSwitchTab={onSwitchTab}
+      onBack={onBack}
+      onOpenCareer={onOpenCareer}
+      onOpenEvsk={onOpenEvsk}
+      bodyClassName="staff-body"
+      scroll
+    >
+      <section className="panel condition-panel">
+        <div className="condition-panel__row">
+          <div className="condition">
+            <div className="condition__head">
               <span>{t(lang, 'training.form')}</span>
-              <span className="tabular-nums">{career.form > 0 ? `+${career.form}` : career.form}</span>
+              <span className="tabular-nums" style={{ color: '#bbf7d0' }}>
+                {career.form > 0 ? `+${career.form}` : career.form}
+              </span>
             </div>
-            <div className="progress-track">
-              <div
-                className="progress-fill"
-                style={{
-                  width: `${Math.round(((career.form + 20) / 35) * 100)}%`,
-                  background: '#22c55e',
-                }}
+            <span className="meter" role="presentation">
+              <span
+                className="meter__fill meter__fill--green"
+                style={{ width: `${Math.round(((career.form + 20) / 35) * 100)}%` }}
               />
-            </div>
+            </span>
           </div>
-
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', fontWeight: 700, marginBottom: '4px' }}>
+          <div className="condition">
+            <div className="condition__head">
               <span>{t(lang, 'training.fatigue')}</span>
               <span
                 data-testid="fatigue-value"
                 className="tabular-nums"
-                style={{ color: highFatigue ? '#ef4444' : '#38bdf8' }}
+                style={{ color: highFatigue ? '#ffb4b4' : '#bae6fd' }}
               >
                 {Math.round(career.fatigue)}%
               </span>
             </div>
-            <div className="progress-track">
-              <div
-                className="progress-fill"
-                style={{
-                  width: `${Math.round(career.fatigue)}%`,
-                  background: highFatigue ? '#ef4444' : '#38bdf8',
-                }}
+            <span className="meter" role="presentation">
+              <span
+                className={`meter__fill ${highFatigue ? 'meter__fill--red' : ''}`}
+                style={{ width: `${Math.round(career.fatigue)}%` }}
               />
-            </div>
+            </span>
+          </div>
+          <div className="condition-panel__rest">
+            <button
+              type="button"
+              data-testid="btn-rest-recovery"
+              className="gbtn gbtn--green gbtn--md"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playUiConfirm();
+                restRecovery();
+              }}
+            >
+              {t(lang, 'training.restBtn')}
+            </button>
+            <button
+              type="button"
+              data-testid="btn-instant-recovery"
+              className="gbtn gbtn--gold gbtn--sm"
+              onClick={() => {
+                soundEngine.unlock();
+                void claimRewarded('instant_recovery');
+              }}
+            >
+              <Sparkles strokeWidth={3} />
+              {t(lang, 'training.instantRecoveryBtn')}
+            </button>
           </div>
         </div>
+        <div className="condition-panel__note">{t(lang, 'training.restDesc')}</div>
 
         {highFatigue && (
           <div
+            className="alert-banner"
             data-testid="training-fatigue-warning"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '9px 12px',
-              borderRadius: '10px',
-              background: 'rgba(127, 29, 29, 0.85)',
-              border: '1px solid #f87171',
-              color: '#fef2f2',
-              fontSize: '13px',
-              fontWeight: 700,
-            }}
+            role="alert"
+            style={{ marginTop: 'calc(8 * var(--u))' }}
           >
-            <AlertTriangle size={16} />
+            <AlertTriangle size={18} strokeWidth={3} />
             <span>{t(lang, 'training.fatigueWarning', { pct: Math.round(career.fatigue) })}</span>
           </div>
         )}
       </section>
 
-      <div className="grid-2">
+      <div className="training-grid">
         {TRAINING_CAMP_LIST.map((camp) => {
           const xpVal = Math.round(camp.statXpGain * xpMult);
+          const tooTired = highFatigue && camp.fatigueDelta > 0;
           return (
-            <article
-              key={camp.id}
-              className="glass-card"
-              style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Dumbbell size={18} color="#38bdf8" />
-                <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>{t(lang, camp.nameKey)}</h2>
+            <article key={camp.id} className="camp-card">
+              <div className="camp-card__art">
+                <CampArt campId={camp.id} />
               </div>
-              <p style={{ margin: 0, fontSize: '13px', color: '#cbd5e1' }}>{t(lang, camp.descKey)}</p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                {camp.primaryStats.map((st) => (
-                  <span key={st} className="badge-pill" style={{ background: 'rgba(56, 189, 248, 0.16)', color: '#7dd3fc' }}>
-                    {t(lang, `stats.${st}`)} {t(lang, 'training.xpGain', { xp: xpVal })}
+              <div className="camp-card__name">{t(lang, `training.camp${cap(camp.id)}`)}</div>
+              <div className="camp-card__desc">{t(lang, `training.${camp.id}_desc`)}</div>
+              <div className="camp-card__badges">
+                {camp.primaryStats.map((stat) => (
+                  <span key={stat} className="chip tabular-nums">
+                    {t(lang, `stats.${stat}`)} +{xpVal} XP
                   </span>
                 ))}
-                <span className="badge-pill" style={{ background: 'rgba(34, 197, 94, 0.16)', color: '#bbf7d0' }}>
-                  {t(lang, 'training.formDelta', { delta: camp.formDelta >= 0 ? `+${camp.formDelta}` : camp.formDelta })}
+                <span className="chip chip--green tabular-nums">
+                  {camp.formDelta >= 0 ? '+' : ''}
+                  {camp.formDelta} {t(lang, 'training.form')}
                 </span>
-                <span className="badge-pill" style={{ background: 'rgba(245, 158, 11, 0.16)', color: '#fde68a' }}>
-                  {t(lang, 'training.fatigueDelta', { delta: `+${camp.fatigueDelta}%` })}
+                <span className={`chip tabular-nums ${tooTired ? 'chip--red' : 'chip--amber'}`}>
+                  +{camp.fatigueDelta}% {t(lang, 'training.fatigue')}
                 </span>
               </div>
-
               <button
                 type="button"
                 data-testid={`camp-btn-${camp.id}`}
-                className="btn-cyan"
-                style={{ marginTop: 'auto' }}
+                className="gbtn gbtn--md camp-card__action"
                 onClick={() => {
                   soundEngine.unlock();
                   const res = runTrainingCamp(camp.id);
                   if (res.ok) soundEngine.playUiConfirm();
                 }}
               >
-                {t(lang, 'training.startCamp', { coins: camp.costCoins })}
+                <ArtIcon src={ART.icon('coins')} alt="" className="gbtn__art" />
+                <span className="tabular-nums">
+                  {t(lang, 'training.startCamp', { coins: camp.costCoins })}
+                </span>
               </button>
             </article>
           );
         })}
       </div>
-
-      <section className="glass-card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
-        <div>
-          <div style={{ fontWeight: 800, fontSize: '16px' }}>{t(lang, 'training.rest')}</div>
-          <div style={{ fontSize: '13px', color: '#cbd5e1' }}>{t(lang, 'training.restDesc')}</div>
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          <button
-            type="button"
-            data-testid="btn-rest-recovery"
-            className="btn-primary"
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.playUiConfirm();
-              restRecovery();
-            }}
-          >
-            <BedDouble size={15} />
-            {t(lang, 'training.rest')}
-          </button>
-
-          <button
-            type="button"
-            data-testid="btn-instant-recovery"
-            className="btn-amber"
-            onClick={() => {
-              soundEngine.unlock();
-              void claimRewarded('instant_recovery');
-            }}
-          >
-            <Sparkles size={15} />
-            {t(lang, 'training.instantRecoveryBtn')}
-          </button>
-        </div>
-      </section>
-    </div>
+    </StaffShell>
   );
 }

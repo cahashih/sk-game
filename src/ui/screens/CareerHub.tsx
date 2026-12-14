@@ -1,4 +1,14 @@
-import { Award, RotateCcw, ShieldCheck, UserCheck, Wrench } from 'lucide-react';
+import {
+  CornerDownRight,
+  Flame,
+  HeartPulse,
+  RotateCcw,
+  Shield,
+  UserCheck,
+  Wind,
+  Wrench,
+  Zap,
+} from 'lucide-react';
 import {
   ATHLETE_STATS_CONFIG,
   getStatUpgradeCost,
@@ -16,14 +26,48 @@ import {
   getStatUpgradeDiscountRatio,
 } from '../../meta/careerLogic';
 import { useGameStore } from '../../store/gameStore';
+import type { AthleteStatKey } from '../../types/domain';
 import { formatRaceTime } from '../format';
+import { ART, playerAvatarPath } from '../art';
+import { ArtIcon } from '../components/ArtIcon';
+import { ScreenFrame } from '../components/ScreenFrame';
 
 export interface CareerHubProps {
-  onOpenWorkshop: () => void;
-  onOpenCoaches: () => void;
+  onOpenWorkshop?: () => void;
+  onOpenCoaches?: () => void;
+  onBack?: () => void;
+  onOpenEvsk?: () => void;
 }
 
-export function CareerHub({ onOpenWorkshop, onOpenCoaches }: CareerHubProps) {
+const noop = () => {};
+
+const SLOT_LABEL_KEY: Record<(typeof GEAR_SLOTS)[number], string> = {
+  blades: 'workshop.slotBlades',
+  boots: 'workshop.slotBoots',
+  suit: 'workshop.slotSuit',
+  visor: 'workshop.slotVisor',
+};
+
+function StatGlyph({ statId }: { statId: AthleteStatKey }) {
+  const props = { strokeWidth: 2.6 };
+  switch (statId) {
+    case 'explosiveStart':
+      return <Zap {...props} />;
+    case 'pushPower':
+      return <Flame {...props} />;
+    case 'curveTech':
+      return <CornerDownRight {...props} />;
+    case 'lactateThreshold':
+      return <HeartPulse {...props} />;
+    case 'aerodynamics':
+      return <Wind {...props} />;
+    default:
+      return <Shield {...props} />;
+  }
+}
+
+/** Athlete profile in the national-team locker: six upgradeable stats (VISUAL_SPEC §4). */
+export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }: CareerHubProps) {
   const career = useGameStore((s) => s.career);
   const setPlayerName = useGameStore((s) => s.setPlayerName);
   const upgradeStat = useGameStore((s) => s.upgradeStat);
@@ -38,69 +82,133 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches }: CareerHubProps) {
       : null;
 
   return (
-    <div className="page-container">
-      <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}>{t(lang, 'career.title')}</h1>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span className="badge-pill" style={{ background: 'rgba(34, 197, 94, 0.2)', border: '1px solid #4ade80', color: '#bbf7d0' }}>
-              <Award size={13} />
-              {t(lang, EVSK_RANKS[career.currentRank]?.nameKey ?? 'evsk.none_name')}
-            </span>
-          </div>
+    <ScreenFrame
+      testId="career-screen"
+      background={ART.backgrounds.careerLocker}
+      backgroundPosition="38% center"
+      title={t(lang, 'career.title')}
+      onBack={onBack ?? noop}
+      onOpenCareer={noop}
+      onOpenEvsk={onOpenEvsk ?? noop}
+      compactHud
+      bodyClassName="career-body"
+      scroll
+    >
+      <div className="career-layout">
+        <div className="career-side">
+          <section className="panel career-id">
+            <div className="career-id__avatar">
+              <ArtIcon src={playerAvatarPath(career.category, career.equippedGear.suit)} alt="" />
+            </div>
+            <div className="career-id__fields">
+              <label className="field-label" htmlFor="career-player-name">
+                {t(lang, 'career.playerName')}
+              </label>
+              <input
+                id="career-player-name"
+                data-testid="input-player-name"
+                className="text-input"
+                value={career.playerName}
+                maxLength={24}
+                onChange={(e) => setPlayerName(e.target.value)}
+              />
+              <div className="career-id__chips">
+                <span className="chip chip--rank tabular-nums" data-testid="career-rating">
+                  <ArtIcon src={ART.icon('record_star')} alt="" className="chip__art" />
+                  {career.ratingPoints}
+                </span>
+                <span className="chip tabular-nums" data-testid="career-form">
+                  {t(lang, 'training.form')} {career.form > 0 ? `+${career.form}` : career.form}
+                </span>
+                <span className="chip tabular-nums" data-testid="career-fatigue">
+                  {Math.round(career.fatigue)}% {t(lang, 'training.fatigue')}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <section className="panel career-block">
+            <div className="career-block__head">
+              <h2 className="panel__title">{t(lang, 'career.gearLoadout')}</h2>
+              <button
+                type="button"
+                className="gbtn gbtn--sm"
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playUiClick();
+                  onOpenWorkshop?.();
+                }}
+              >
+                <Wrench strokeWidth={3} />
+                {t(lang, 'career.openWorkshop')}
+              </button>
+            </div>
+            <div className="loadout-list">
+              {GEAR_SLOTS.map((slot) => {
+                const eq = getEquipmentById(career.equippedGear[slot]);
+                return (
+                  <div key={slot} className="loadout-row-item">
+                    <ArtIcon src={ART.gear(career.equippedGear[slot])} alt="" className="loadout-row-item__art" />
+                    <div className="loadout-row-item__text">
+                      <small>{t(lang, SLOT_LABEL_KEY[slot])}</small>
+                      <b>{eq ? t(lang, eq.nameKey) : '—'}</b>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="panel career-block">
+            <div className="career-block__head">
+              <h2 className="panel__title">{t(lang, 'career.coachStaff')}</h2>
+              <button
+                type="button"
+                className="gbtn gbtn--sm"
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playUiClick();
+                  onOpenCoaches?.();
+                }}
+              >
+                <UserCheck strokeWidth={3} />
+                {t(lang, 'nav.coaches')}
+              </button>
+            </div>
+            <div className="career-coach">
+              <div className="career-coach__photo">
+                <img src={ART.coach(headCoach.id)} alt={t(lang, headCoach.nameKey)} draggable={false} />
+              </div>
+              <div className="career-coach__text">
+                <div className="field-label">{t(lang, 'coaches.activeCoach')}</div>
+                <div className="career-coach__name">
+                  {t(lang, headCoach.nameKey)} — {t(lang, headCoach.titleKey)}
+                </div>
+                <div className="career-coach__meta tabular-nums">
+                  {t(lang, 'coaches.racesLeft', { n: career.coachContractRacesLeft })}
+                </div>
+              </div>
+            </div>
+            <div className="career-coach__assistant">
+              <span className="field-label">{t(lang, 'coaches.assistantCoach')}</span>
+              {assistantCoach ? (
+                <span className="chip chip--green">
+                  <img src={ART.coach(assistantCoach.id)} alt="" draggable={false} />
+                  {t(lang, assistantCoach.nameKey)}
+                </span>
+              ) : (
+                <span className="career-coach__meta">
+                  {career.secondCoachSlotUnlocked
+                    ? t(lang, 'career.noAssistant')
+                    : t(lang, 'coaches.secondSlotLocked')}
+                </span>
+              )}
+            </div>
+          </section>
         </div>
 
-        <div className="grid-2" style={{ gap: '10px' }}>
-          <div className="field-group">
-            <label className="field-label" htmlFor="career-player-name">
-              {t(lang, 'career.playerName')}
-            </label>
-            <input
-              id="career-player-name"
-              data-testid="input-player-name"
-              className="ice-input"
-              value={career.playerName}
-              maxLength={24}
-              onChange={(e) => setPlayerName(e.target.value)}
-            />
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-around',
-              padding: '10px',
-              borderRadius: '10px',
-              background: 'rgba(6, 13, 24, 0.65)',
-              border: '1px solid rgba(148, 163, 184, 0.2)',
-            }}
-          >
-            <div style={{ textAlign: 'center' }}>
-              <div className="field-label">{t(lang, 'training.form')}</div>
-              <div className="tabular-nums" style={{ fontSize: '18px', fontWeight: 800, color: career.form >= 0 ? '#4ade80' : '#f87171' }}>
-                {career.form > 0 ? `+${career.form}` : career.form}
-              </div>
-            </div>
-            <div style={{ textAlign: 'center' }}>
-              <div className="field-label">{t(lang, 'training.fatigue')}</div>
-              <div className="tabular-nums" style={{ fontSize: '18px', fontWeight: 800, color: career.fatigue > 75 ? '#ef4444' : '#38bdf8' }}>
-                {Math.round(career.fatigue)}%
-              </div>
-            </div>
-            <div style={{ textAlign: 'center' }}>
-              <div className="field-label">{t(lang, 'common.rating')}</div>
-              <div className="tabular-nums" style={{ fontSize: '18px', fontWeight: 800, color: '#fbbf24' }}>
-                {career.ratingPoints}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>{t(lang, 'career.statsTitle')}</h2>
-        <div className="grid-2">
+        <section className="panel career-stats">
+          <h2 className="panel__title">{t(lang, 'career.statsTitle')}</h2>
           {ATHLETE_STATS_CONFIG.map((meta) => {
             const level = career.stats[meta.id] ?? 1;
             const xp = career.statXp[meta.id] ?? 0;
@@ -111,213 +219,105 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches }: CareerHubProps) {
             const effective = effectiveStats[meta.id] ?? level;
 
             return (
-              <div
-                key={meta.id}
-                data-testid={`stat-row-${meta.id}`}
-                style={{
-                  padding: '10px',
-                  borderRadius: '10px',
-                  background: 'rgba(6, 13, 24, 0.72)',
-                  border: '1px solid rgba(56, 189, 248, 0.22)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '6px',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                  <div>
-                    <div style={{ fontWeight: 800, fontSize: '14px' }}>{t(lang, meta.nameKey)}</div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8' }}>{t(lang, meta.descKey)}</div>
-                  </div>
-                  <div className="tabular-nums" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <div style={{ fontSize: '14px', fontWeight: 800, color: '#38bdf8' }}>
+              <div key={meta.id} data-testid={`stat-row-${meta.id}`} className="stat-row" title={t(lang, meta.descKey)}>
+                <span className="stat-row__icon" aria-hidden="true">
+                  <StatGlyph statId={meta.id} />
+                </span>
+                <div className="stat-row__main">
+                  <div className="stat-row__head">
+                    <span className="stat-row__name">{t(lang, meta.nameKey)}</span>
+                    <span className="chip tabular-nums stat-row__level">
                       {t(lang, 'stats.levelShort')} {level}
-                    </div>
-                    <div style={{ fontSize: '11px', color: '#4ade80' }}>
-                      {t(lang, 'career.effectiveBonus', { val: effective.toFixed(1) })}
-                    </div>
+                    </span>
+                  </div>
+                  <span className="meter" role="presentation">
+                    <span
+                      className={`meter__fill ${isMax ? 'meter__fill--gold' : ''}`}
+                      style={{
+                        width: `${isMax ? 100 : Math.min(100, Math.round((xp / Math.max(1, xpThreshold)) * 100))}%`,
+                      }}
+                    />
+                  </span>
+                  <div className="stat-row__meta tabular-nums">
+                    <span>{isMax ? t(lang, 'career.maxLevel') : `XP ${xp}/${xpThreshold}`}</span>
+                    <span>{t(lang, 'career.effectiveBonus', { val: effective.toFixed(1) })}</span>
                   </div>
                 </div>
-
-                <div className="progress-track">
-                  <div
-                    className="progress-fill"
-                    style={{
-                      width: `${isMax ? 100 : Math.min(100, Math.round((xp / Math.max(1, xpThreshold)) * 100))}%`,
-                      background: '#38bdf8',
-                    }}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                  <span className="tabular-nums" style={{ fontSize: '11px', color: '#94a3b8' }}>
-                    {isMax ? t(lang, 'career.maxLevel') : `XP ${xp}/${xpThreshold}`}
+                <button
+                  type="button"
+                  data-testid={`upgrade-stat-${meta.id}`}
+                  className="gbtn gbtn--sm stat-row__upgrade"
+                  disabled={isMax || career.coins < cost}
+                  aria-label={`${t(lang, 'career.upgradeBtn')} (${cost})`}
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.playUiConfirm();
+                    upgradeStat(meta.id);
+                  }}
+                >
+                  <ArtIcon src={ART.icon('coins')} alt="" className="gbtn__art" />
+                  <span className="tabular-nums">
+                    {isMax ? t(lang, 'career.maxLevel') : `${t(lang, 'career.upgradeBtn')} ${cost}`}
                   </span>
-                  <button
-                    type="button"
-                    data-testid={`upgrade-stat-${meta.id}`}
-                    className="btn-cyan"
-                    disabled={isMax || career.coins < cost}
-                    onClick={() => {
-                      soundEngine.unlock();
-                      soundEngine.playUiConfirm();
-                      upgradeStat(meta.id);
-                    }}
-                    style={{ padding: '6px 10px', fontSize: '12px' }}
-                  >
-                    {isMax
-                      ? t(lang, 'career.maxLevel')
-                      : t(lang, 'career.upgradeCost', { coins: cost })}
-                  </button>
-                </div>
+                </button>
               </div>
             );
           })}
-        </div>
-      </section>
-
-      <div className="grid-2">
-        <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>{t(lang, 'career.gearLoadout')}</h2>
-            <button type="button" className="btn-ghost" onClick={onOpenWorkshop}>
-              <Wrench size={14} />
-              {t(lang, 'career.openWorkshop')}
-            </button>
-          </div>
-          {GEAR_SLOTS.map((slot) => {
-            const eq = getEquipmentById(career.equippedGear[slot]);
-            const slotKey =
-              slot === 'blades'
-                ? 'workshop.slotBlades'
-                : slot === 'boots'
-                  ? 'workshop.slotBoots'
-                  : slot === 'suit'
-                    ? 'workshop.slotSuit'
-                    : 'workshop.slotVisor';
-            return (
-              <div
-                key={slot}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  background: 'rgba(6, 13, 24, 0.6)',
-                  fontSize: '13px',
-                }}
-              >
-                <span style={{ color: '#94a3b8', fontWeight: 700 }}>{t(lang, slotKey)}</span>
-                <span style={{ fontWeight: 800 }}>{eq ? t(lang, eq.nameKey) : '—'}</span>
-              </div>
-            );
-          })}
-        </section>
-
-        <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>{t(lang, 'career.coachStaff')}</h2>
-            <button type="button" className="btn-ghost" onClick={onOpenCoaches}>
-              <UserCheck size={14} />
-              {t(lang, 'nav.coaches')}
-            </button>
-          </div>
-
-          <div style={{ padding: '10px', borderRadius: '10px', background: 'rgba(6, 13, 24, 0.65)' }}>
-            <div className="field-label">{t(lang, 'coaches.activeCoach')}</div>
-            <div style={{ fontWeight: 800, fontSize: '14px', marginTop: '3px' }}>
-              {t(lang, headCoach.nameKey)} — {t(lang, headCoach.titleKey)}
-            </div>
-            <div style={{ fontSize: '12px', color: '#38bdf8', marginTop: '2px' }}>
-              {t(lang, headCoach.perkKey)} • {t(lang, 'coaches.racesLeft', { n: career.coachContractRacesLeft })}
-            </div>
-          </div>
-
-          <div style={{ padding: '10px', borderRadius: '10px', background: 'rgba(6, 13, 24, 0.65)' }}>
-            <div className="field-label">{t(lang, 'coaches.assistantCoach')}</div>
-            {assistantCoach ? (
-              <>
-                <div style={{ fontWeight: 800, fontSize: '14px', marginTop: '3px' }}>
-                  {t(lang, assistantCoach.nameKey)}
-                </div>
-                <div style={{ fontSize: '12px', color: '#4ade80', marginTop: '2px' }}>
-                  {t(lang, 'career.assistantEfficacyNote')}
-                </div>
-              </>
-            ) : (
-              <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '3px' }}>
-                {career.secondCoachSlotUnlocked
-                  ? t(lang, 'career.noAssistant')
-                  : t(lang, 'coaches.secondSlotLocked')}
-              </div>
-            )}
-          </div>
         </section>
       </div>
 
-      <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>{t(lang, 'career.evskSummary')}</h2>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-          {EVSK_ORDER.filter((r) => r !== 'none').map((rankId) => {
-            const earned = career.earnedEvskBadges.includes(rankId);
-            return (
-              <span
-                key={rankId}
-                className="badge-pill"
-                style={{
-                  background: earned ? 'rgba(22, 163, 74, 0.35)' : 'rgba(15, 23, 42, 0.6)',
-                  border: `1px solid ${earned ? '#4ade80' : 'rgba(148, 163, 184, 0.25)'}`,
-                  color: earned ? '#dcfce7' : '#64748b',
-                }}
-              >
-                <ShieldCheck size={12} />
-                {t(lang, EVSK_RANKS[rankId].shortKey)}
-              </span>
-            );
-          })}
-        </div>
-
-        <div className="grid-auto" style={{ marginTop: '4px' }}>
-          {DISTANCE_ORDER.map((distId) => {
-            const pb = career.personalBests[distId];
-            return (
-              <div
-                key={distId}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  padding: '7px 10px',
-                  borderRadius: '8px',
-                  background: 'rgba(6, 13, 24, 0.65)',
-                  fontSize: '12px',
-                }}
-              >
-                <span style={{ fontWeight: 700 }}>{t(lang, DISTANCES_CONFIG[distId].nameKey)}</span>
-                <span className="tabular-nums" style={{ fontWeight: 800, color: pb ? '#38bdf8' : '#64748b' }}>
-                  {pb && Number.isFinite(pb.timeSec)
-                    ? `${formatRaceTime(pb.timeSec)} (${t(lang, EVSK_RANKS[pb.evskRank]?.shortKey ?? 'evsk.none_short')})`
-                    : '—'}
+      <section className="panel career-bottom">
+        <div className="career-bottom__block">
+          <h2 className="panel__title">{t(lang, 'career.evskSummary')}</h2>
+          <div className="rank-strip" data-testid="career-rank-strip">
+            {EVSK_ORDER.filter((r) => r !== 'none').map((rankId) => {
+              const earned = career.earnedEvskBadges.includes(rankId);
+              return (
+                <span
+                  key={rankId}
+                  className={`rank-chip${earned ? ' is-earned' : ''}${career.currentRank === rankId ? ' is-current' : ''}`}
+                  title={t(lang, EVSK_RANKS[rankId].nameKey)}
+                >
+                  <ArtIcon src={ART.evskShield(rankId)} alt="" className="rank-chip__art" />
+                  {t(lang, EVSK_RANKS[rankId].shortKey)}
                 </span>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '6px' }}>
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.playUiClick();
-              resetCareer();
-            }}
-          >
-            <RotateCcw size={14} />
-            {t(lang, 'common.resetCareer')}
-          </button>
+        <div className="career-bottom__block">
+          <div className="pb-list">
+            {DISTANCE_ORDER.map((distId) => {
+              const pb = career.personalBests[distId];
+              return (
+                <div key={distId} className="pb-row" data-testid={`personal-best-${distId}`}>
+                  <span>{t(lang, DISTANCES_CONFIG[distId].nameKey)}</span>
+                  <span className="tabular-nums" style={{ color: pb ? '#bae6fd' : 'var(--text-dim)' }}>
+                    {pb && Number.isFinite(pb.timeSec)
+                      ? `${formatRaceTime(pb.timeSec)} (${t(lang, EVSK_RANKS[pb.evskRank]?.shortKey ?? 'evsk.none_short')})`
+                      : '—'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
+
+        <button
+          type="button"
+          className="gbtn gbtn--red gbtn--sm career-reset"
+          data-testid="btn-reset-career"
+          onClick={() => {
+            soundEngine.unlock();
+            soundEngine.playUiClick();
+            resetCareer();
+          }}
+        >
+          <RotateCcw strokeWidth={3} />
+          {t(lang, 'common.resetCareer')}
+        </button>
       </section>
-    </div>
+    </ScreenFrame>
   );
 }

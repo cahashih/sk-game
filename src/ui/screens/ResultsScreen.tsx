@@ -1,13 +1,16 @@
-import { Award, Coins, RotateCcw, Share2, Sparkles, Trophy } from 'lucide-react';
+import { Home, RotateCcw, Send, Share2 } from 'lucide-react';
 import { CROSSOVER_OBSTRUCTION_PENALTY_SEC } from '../../config/balance';
 import { DISTANCES_CONFIG } from '../../config/distances';
-import { EVSK_RANKS } from '../../config/evsk';
+import { EVSK_ORDER, EVSK_RANKS } from '../../config/evsk';
 import { getStadiumById } from '../../config/stadiums';
 import { t } from '../../i18n';
 import { encodeGhostRun } from '../../sdk/ghostShare';
 import { platformService } from '../../sdk/platform';
 import { useGameStore, type LastRaceSummary } from '../../store/gameStore';
-import type { GhostRun, RaceSimulationState } from '../../types/domain';
+import type { EvskRankId, GhostRun, RaceSimulationState } from '../../types/domain';
+import { ART } from '../art';
+import { CoinsPill } from '../components/HudBits';
+import { ArtIcon } from '../components/ArtIcon';
 import { formatRaceTime } from '../format';
 
 export interface ResultsScreenProps {
@@ -17,7 +20,14 @@ export interface ResultsScreenProps {
   onRetryRewarded: () => void;
   onRaceAgain: () => void;
   onBackToHub: () => void;
+  /** Shortcut offered when the blades are worn after the race. */
+  onOpenWorkshop?: () => void;
 }
+
+/** Below this sharpness the results card offers a trip to the workshop. */
+const WORN_BLADES_PCT = 50;
+/** Rank ladder shown on the progress bar runs from "no rank" up to Master of Sport. */
+const PROGRESS_LADDER_TOP: EvskRankId = 'ms';
 
 export function ResultsScreen({
   simState,
@@ -26,6 +36,7 @@ export function ResultsScreen({
   onRetryRewarded,
   onRaceAgain,
   onBackToHub,
+  onOpenWorkshop,
 }: ResultsScreenProps) {
   const career = useGameStore((s) => s.career);
   const claimRewarded = useGameStore((s) => s.claimRewarded);
@@ -34,6 +45,7 @@ export function ResultsScreen({
   const stadium = getStadiumById(simState.stadiumId);
   const distCfg = DISTANCES_CONFIG[simState.distanceId];
   const player = simState.skaters.find((s) => s.isPlayer) ?? simState.skaters[0];
+  const lapLengthM = Math.round(simState.geometry.lapLengthM);
 
   const isDq = simState.phase === 'dq' || Boolean(player?.disqualReason);
   const teamPursuitFinishSec =
@@ -49,9 +61,26 @@ export function ResultsScreen({
       ? teamPursuitFinishSec
       : player?.finishTimeSec ?? null;
   const finishTimeSec = summary?.finishTimeSec ?? fallbackFinishSec;
+
+  // Finishing place among the live skaters: mass start counts sprint points, the
+  // other distances count who got to the line first.
+  const rivalsAhead = (simState.skaters ?? []).filter((s) => {
+    if (s.isGhost || s === player || s.disqualReason !== null) return false;
+    if (simState.distanceId === 'mass_start') return s.sprintPoints > (player?.sprintPoints ?? 0);
+    return s.finishTimeSec != null && (player?.finishTimeSec ?? Number.POSITIVE_INFINITY) > s.finishTimeSec;
+  }).length;
+  const place = isDq ? 0 : 1 + rivalsAhead;
+  const won = !isDq && (summary?.wonMatchup ?? place === 1);
+  const medal = isDq ? null : place === 1 ? 'gold' : place === 2 ? 'silver' : place === 3 ? 'bronze' : null;
+
   const evsk = summary?.evsk;
   const achievedRank = evsk?.achievedRank ?? 'none';
   const rankMeta = EVSK_RANKS[achievedRank] ?? EVSK_RANKS.none;
+  const careerRankMeta = EVSK_RANKS[career.currentRank] ?? EVSK_RANKS.none;
+  const nextRankId = evsk?.nextRank;
+  const nextRankMeta = nextRankId ? (EVSK_RANKS[nextRankId] ?? null) : null;
+  const ladderTop = Math.max(1, EVSK_ORDER.indexOf(PROGRESS_LADDER_TOP));
+  const rankProgress = Math.max(0.08, Math.min(1, EVSK_ORDER.indexOf(rankMeta.id) / ladderTop));
 
   const showTimingNotice =
     !isDq &&
@@ -115,146 +144,165 @@ export function ResultsScreen({
   };
 
   const splits = player?.splitsSec ?? [];
+  const dqReason = t(lang, player?.disqualReason ?? 'race.dqFalseStart');
+  const ribbonText = isDq ? t(lang, 'race.dqTitle') : t(lang, won ? 'results.victory' : 'results.finish');
+  const bladesWorn = career.bladeSharpnessPct < WORN_BLADES_PCT;
 
   return (
-    <div
-      data-testid="results-screen"
-      className="scroll-region"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        zIndex: 45,
-        background: 'rgba(4, 10, 20, 0.9)',
-        backdropFilter: 'blur(8px)',
-        padding: '16px',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'flex-start',
-      }}
-    >
-      <div
-        className="glass-card"
-        style={{
-          width: '100%',
-          maxWidth: '640px',
-          margin: 'auto 0',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '14px',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 700 }}>
-              {t(lang, stadium.nameKey)} • {t(lang, distCfg.nameKey)} ({Math.round(simState.geometry.lapLengthM)}{' '}
-              {t(lang, 'common.metersShort')})
-            </div>
-            <h1 style={{ margin: '2px 0 0', fontSize: '24px', fontWeight: 900, color: isDq ? '#f87171' : '#f8fafc' }}>
-              {isDq ? t(lang, 'race.dqTitle') : t(lang, 'race.finishTitle')}
-            </h1>
-          </div>
+    <div className={`results${isDq || !won ? ' results--lost' : ''}`} data-testid="results-screen">
+      <picture className="results__bg">
+        <img
+          src={isDq || !won ? ART.backgrounds.resultsDq : ART.backgrounds.podiumHero}
+          alt=""
+          draggable={false}
+          decoding="async"
+        />
+      </picture>
+      <CoinsPill />
 
-          <span
-            data-testid="race-phase"
-            data-phase={simState.phase}
-            className="badge-pill"
-            style={{
-              background: isDq ? 'rgba(220, 38, 38, 0.85)' : 'rgba(22, 163, 74, 0.85)',
-              color: '#ffffff',
-            }}
-          >
-            {isDq ? 'DQ' : t(lang, 'race.finishTitle')}
+      <section className={`results__panel${isDq ? ' results__panel--dq' : ''}`} aria-label={ribbonText}>
+        <h1 className={`results__ribbon${isDq ? ' results__ribbon--dq' : won ? '' : ' results__ribbon--plain'}`}>
+          {ribbonText}
+        </h1>
+
+        {!isDq && summary?.evsk.isPersonalBest && (
+          <div className="results__record">
+            <ArtIcon src={ART.icon('record_star')} />
+            {t(lang, 'race.personalBest')}
+          </div>
+        )}
+
+        <div className={`results__time tabular-nums${isDq ? ' results__time--dq' : ''}`} data-testid="finish-time-value">
+          {isDq || finishTimeSec == null ? 'DQ' : formatRaceTime(finishTimeSec)}
+        </div>
+
+        <div className="results__venue tabular-nums">
+          {t(lang, stadium.nameKey)} • {t(lang, distCfg.nameKey)}
+          <span className="results__venue-lap">
+            {lapLengthM}
+            {t(lang, 'common.metersShort')}
           </span>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: '12px',
-            padding: '14px',
-            borderRadius: '12px',
-            background: 'rgba(6, 13, 24, 0.78)',
-            border: `1px solid ${isDq ? 'rgba(239, 68, 68, 0.45)' : 'rgba(56, 189, 248, 0.4)'}`,
-          }}
-        >
-          <div>
-            <div className="field-label">{t(lang, 'leaderboard.time')}</div>
-            <div
-              data-testid="finish-time-value"
-              className="tabular-nums"
-              style={{
-                fontSize: '34px',
-                fontWeight: 900,
-                color: isDq ? '#f87171' : '#38bdf8',
-                lineHeight: 1.1,
-              }}
-            >
-              {isDq || finishTimeSec == null ? 'DQ' : formatRaceTime(finishTimeSec)}
-            </div>
-            {simState.lastReactionSec !== null && (
-              <div className="tabular-nums" style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
-                {t(lang, 'race.reaction', { sec: simState.lastReactionSec.toFixed(2) })}
-              </div>
-            )}
-          </div>
+        <div className="results__tags">
+          <span
+            className="hud-chip"
+            data-testid="race-phase"
+            data-phase={simState.phase}
+          >
+            {!isDq && <ArtIcon src={ART.icon('finish_flags')} className="results__flag" />}
+            {isDq ? 'DQ' : t(lang, 'race.finishTitle')}
+          </span>
+          {!isDq && place > 0 && (
+            <span className="hud-chip">
+              {simState.distanceId === 'mass_start' || simState.distanceId === 'team_pursuit'
+                ? t(lang, 'results.place', { place })
+                : t(lang, won ? 'race.winMatchup' : 'race.lossMatchup')}
+            </span>
+          )}
+          {simState.lastReactionSec !== null && (
+            <span className="hud-chip tabular-nums">
+              {t(lang, 'race.reaction', { sec: simState.lastReactionSec.toFixed(2) })}
+            </span>
+          )}
+        </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+        {isDq ? (
+          <>
+            <div className="results__dq" data-testid="evsk-result-badge">
+              {dqReason}
+            </div>
+            {/* A disqualification costs the race, not the rank. */}
+            <div className="results__rank results__rank--kept">
+              <i className="results__rank-glow" aria-hidden="true" />
+              <ArtIcon src={ART.evskShield(careerRankMeta.id)} />
+              <span className="results__rank-label">{t(lang, careerRankMeta.shortKey)}</span>
+            </div>
+            <span className="results__kept">{t(lang, 'results.currentRank')}</span>
+          </>
+        ) : (
+          <>
             <div
+              className="results__rank"
               data-testid="evsk-result-badge"
-              className="badge-pill"
-              style={{
-                padding: '6px 12px',
-                fontSize: '13px',
-                background: isDq ? 'rgba(127, 29, 29, 0.85)' : 'rgba(20, 83, 45, 0.85)',
-                border: `1px solid ${isDq ? '#f87171' : '#4ade80'}`,
-                color: '#f8fafc',
-              }}
+              title={`${t(lang, 'race.evskRankEarned')}: ${t(lang, rankMeta.nameKey)}`}
             >
-              <Award size={14} />
-              <span>
-                {isDq
-                  ? t(lang, player?.disqualReason ?? 'race.dqFalseStart')
-                  : `${t(lang, 'race.evskRankEarned')}: ${t(lang, rankMeta.shortKey)} (${t(lang, rankMeta.nameKey)})`}
+              <i className="results__rank-glow" aria-hidden="true" />
+              <ArtIcon src={ART.evskShield(rankMeta.id)} />
+              <span className="results__rank-label">{t(lang, rankMeta.shortKey)}</span>
+              <span className="sr-only">
+                {t(lang, 'race.evskRankEarned')}: {t(lang, rankMeta.nameKey)}
               </span>
             </div>
 
-            {!isDq && summary && (
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                <span className="badge-pill tabular-nums" style={{ background: 'rgba(251, 191, 36, 0.16)', color: '#fde68a' }}>
-                  <Coins size={12} />
-                  {t(lang, 'race.coinsEarned', { coins: summary.coinsEarned })}
+            {nextRankMeta && (
+              <div className="results__progress" aria-label={t(lang, 'results.rankProgress')}>
+                <span className="results__progress-track">
+                  <span className="results__progress-fill" style={{ width: `${Math.round(rankProgress * 100)}%` }} />
                 </span>
-                <span className="badge-pill tabular-nums" style={{ background: 'rgba(56, 189, 248, 0.16)', color: '#bae6fd' }}>
-                  <Trophy size={12} />
-                  {t(lang, 'race.ratingEarned', { rating: summary.ratingEarned })}
+                <span
+                  className="results__progress-next"
+                  title={
+                    evsk?.deltaToNextSec != null
+                      ? t(lang, 'results.nextRankGap', {
+                          rank: t(lang, nextRankMeta.shortKey),
+                          sec: evsk.deltaToNextSec.toFixed(2),
+                        })
+                      : undefined
+                  }
+                >
+                  <ArtIcon src={ART.evskShield(nextRankMeta.id)} />
+                  {evsk?.deltaToNextSec != null && (
+                    <span className="results__progress-delta tabular-nums">
+                      +{evsk.deltaToNextSec.toFixed(2)}
+                      {t(lang, 'common.secondsShort')}
+                    </span>
+                  )}
                 </span>
-                {summary.evsk.isPersonalBest && (
-                  <span className="badge-pill" style={{ background: 'rgba(34, 197, 94, 0.25)', color: '#bbf7d0' }}>
-                    <Sparkles size={12} />
-                    {t(lang, 'race.personalBest')}
-                  </span>
-                )}
               </div>
             )}
+          </>
+        )}
+
+        {!isDq && summary && (
+          <div className="results__rewards">
+            <span className="results__chip results__chip--coins tabular-nums">
+              <ArtIcon src={ART.icon('coins')} />
+              +{summary.coinsEarned}
+            </span>
+            <span className="results__chip results__chip--rating tabular-nums">
+              <ArtIcon src={ART.icon('trophy')} />
+              +{summary.ratingEarned}
+            </span>
+            {medal && (
+              <span className="results__chip results__chip--medal tabular-nums">
+                <ArtIcon src={ART.medal(medal)} />
+                {place}
+              </span>
+            )}
           </div>
-        </div>
+        )}
+
+        {!isDq && splits.length > 0 && (
+          <table className="results__splits" data-testid="splits-table">
+            <tbody>
+              {splits.map((cumSec, idx) => {
+                const prevSec = idx > 0 ? splits[idx - 1] : 0;
+                const lapDur = Math.max(0, cumSec - prevSec);
+                return (
+                  <tr key={idx} data-testid={`split-row-${idx + 1}`} title={formatRaceTime(cumSec)}>
+                    <td className="tabular-nums">
+                      {t(lang, 'results.splitChip', { lap: idx + 1, sec: lapDur.toFixed(2) })}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
 
         {showObstructionPenaltyNotice && (
-          <div
-            data-testid="obstruction-penalty-notice"
-            style={{
-              padding: '9px 12px',
-              borderRadius: '10px',
-              background: 'rgba(180, 83, 9, 0.32)',
-              border: '1px solid rgba(251, 191, 36, 0.65)',
-              fontSize: '12px',
-              fontWeight: 700,
-              color: '#fef3c7',
-            }}
-          >
+          <div className="results__notice" data-testid="obstruction-penalty-notice" role="alert">
             {t(lang, 'race.obstructionPenaltyResult', {
               sec: (obstructionPenaltySec > 0
                 ? obstructionPenaltySec
@@ -265,18 +313,7 @@ export function ResultsScreen({
         )}
 
         {showTimingNotice && (
-          <div
-            data-testid="evsk-timing-notice"
-            style={{
-              padding: '9px 12px',
-              borderRadius: '10px',
-              background: 'rgba(180, 83, 9, 0.25)',
-              border: '1px solid rgba(251, 191, 36, 0.5)',
-              fontSize: '12px',
-              fontWeight: 700,
-              color: '#fde68a',
-            }}
-          >
+          <div className="results__notice" data-testid="evsk-timing-notice">
             {!distCfg.officialEvskCategories.includes(simState.category)
               ? t(lang, 'race.exhibitionNote')
               : !stadium.hasElectronicTiming
@@ -285,60 +322,18 @@ export function ResultsScreen({
           </div>
         )}
 
-        {!isDq && splits.length > 0 && (
-          <div style={{ overflowX: 'auto' }}>
-            <table
-              data-testid="splits-table"
-              style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                fontSize: '13px',
-              }}
-            >
-              <thead>
-                <tr style={{ color: '#94a3b8', textAlign: 'left', borderBottom: '1px solid rgba(148,163,184,0.2)' }}>
-                  <th style={{ padding: '6px 8px' }}>{t(lang, 'race.lapShort')}</th>
-                  <th style={{ padding: '6px 8px' }}>{t(lang, 'race.split')}</th>
-                  <th style={{ padding: '6px 8px' }}>{t(lang, 'leaderboard.time')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {splits.map((cumSec, idx) => {
-                  const prevSec = idx > 0 ? splits[idx - 1] : 0;
-                  const lapDur = Math.max(0, cumSec - prevSec);
-                  return (
-                    <tr
-                      key={idx}
-                      data-testid={`split-row-${idx + 1}`}
-                      style={{ borderBottom: '1px solid rgba(148,163,184,0.1)' }}
-                    >
-                      <td className="tabular-nums" style={{ padding: '6px 8px', fontWeight: 700 }}>
-                        {idx + 1}
-                      </td>
-                      <td className="tabular-nums" style={{ padding: '6px 8px', color: '#cbd5e1' }}>
-                        +{lapDur.toFixed(2)} {t(lang, 'common.secondsShort')}
-                      </td>
-                      <td className="tabular-nums" style={{ padding: '6px 8px', fontWeight: 800, color: '#38bdf8' }}>
-                        {formatRaceTime(cumSec)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+        <div className="results__actions">
           {isDq ? (
             <button
               type="button"
               data-testid="btn-retry-rewarded"
-              className="btn-amber"
+              className="gbtn gbtn--gold gbtn--lg"
+              aria-label={t(lang, 'race.rewardedRetry')}
+              title={t(lang, 'race.rewardedRetry')}
               onClick={handleRetryDq}
             >
-              <RotateCcw size={15} />
-              {t(lang, 'race.rewardedRetry')}
+              <RotateCcw size={18} />
+              {t(lang, 'results.retryShort')}
             </button>
           ) : (
             <>
@@ -346,59 +341,77 @@ export function ResultsScreen({
                 <button
                   type="button"
                   data-testid="btn-double-coins"
-                  className="btn-amber"
+                  className="gbtn gbtn--gold gbtn--lg"
+                  aria-label={t(lang, 'race.rewardedDouble')}
+                  title={t(lang, 'race.rewardedDouble')}
                   onClick={handleDoubleCoins}
                 >
-                  <Coins size={15} />
-                  {t(lang, 'race.rewardedDouble')}
+                  <ArtIcon src={ART.icon('coins')} className="gbtn__art" />
+                  {t(lang, 'results.doubleCoinsShort')}
                 </button>
               )}
 
               <button
                 type="button"
                 data-testid="btn-share-rank-card"
-                className="btn-cyan"
+                className="gbtn gbtn--teal gbtn--lg"
+                aria-label={t(lang, 'race.shareVk')}
+                title={t(lang, 'race.shareVk')}
                 onClick={handleShareRankCard}
               >
-                <Share2 size={15} />
-                {t(lang, 'race.shareVk')}
+                <Share2 size={18} />
+                {t(lang, 'results.shareVkShort')}
               </button>
 
               {recordedGhost && (
                 <button
                   type="button"
                   data-testid="btn-share-ghost"
-                  className="btn-cyan"
+                  className="gbtn gbtn--violet gbtn--lg"
+                  aria-label={t(lang, 'race.inviteGhost')}
+                  title={t(lang, 'race.inviteGhost')}
                   onClick={handleShareGhost}
                 >
-                  <Sparkles size={15} />
-                  {t(lang, 'race.inviteGhost')}
+                  <Send size={18} />
+                  {t(lang, 'results.inviteGhostShort')}
+                </button>
+              )}
+
+              {bladesWorn && onOpenWorkshop && (
+                <button
+                  type="button"
+                  data-testid="nav-workshop"
+                  className="gbtn gbtn--orange gbtn--lg"
+                  onClick={onOpenWorkshop}
+                >
+                  {t(lang, 'results.workshopHint')}
                 </button>
               )}
             </>
           )}
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
-          <button
-            type="button"
-            data-testid="btn-back-to-hub"
-            className="btn-ghost"
-            onClick={() => handleContinueWithInterstitial(onBackToHub)}
-          >
-            {t(lang, 'race.backToHub')}
-          </button>
 
           <button
             type="button"
             data-testid="btn-race-again"
-            className="btn-primary"
+            className="gbtn gbtn--green gbtn--xl"
             onClick={() => handleContinueWithInterstitial(onRaceAgain)}
           >
             {t(lang, 'race.raceAgain')}
           </button>
+
+          <button
+            type="button"
+            data-testid="btn-back-to-hub"
+            className="gbtn gbtn--glass gbtn--lg results__base"
+            aria-label={t(lang, 'race.backToHub')}
+            title={t(lang, 'race.backToHub')}
+            onClick={() => handleContinueWithInterstitial(onBackToHub)}
+          >
+            <Home size={18} />
+            {t(lang, 'results.baseShort')}
+          </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

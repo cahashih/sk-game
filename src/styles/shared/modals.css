@@ -1,0 +1,215 @@
+/* ---------- Modal ---------- */
+.modal-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(16 * var(--u));
+  background: var(--modal-shade);
+  backdrop-filter: blur(9px);
+  animation: modal-fade 0.18s ease-out;
+}
+
+.modal-layer[hidden] {
+  display: none;
+}
+
+.modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(976px, 94vw);
+  max-height: 94dvh;
+  border: 3px solid #5cc8f8;
+  border-radius: calc(30 * var(--u));
+  background: linear-gradient(180deg, #17427a 0%, #0a2247 42%, #071a38 100%);
+  box-shadow:
+    0 0 0 4px #0a2a4a,
+    0 0 0 6px rgba(140, 215, 255, 0.4),
+    0 26px 54px rgba(0, 0, 0, 0.65),
+    inset 0 3px 0 rgba(255, 255, 255, 0.22);
+  animation: modal-pop 0.22s ease-out;
+}
+
+/* Scrollable content: the close button lives on the non-clipping frame around it. */
+.modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+  min-height: 0;
+  padding: calc(16 * var(--u));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.modal__close {
+  position: absolute;
+  top: calc(-30 * var(--u));
+  right: calc(-26 * var(--u));
+  width: calc(70 * var(--u));
+  height: calc(70 * var(--u));
+  min-width: 44px;
+  min-height: 44px;
+  border: 3px solid #ffd0d0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #ff8d8d 0%, #e03131 55%, #9b1c1c 100%);
+  color: #fff;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 3px #0a2a4a,
+    0 5px 0 #6b1010,
+    0 8px 16px rgba(0, 0, 0, 0.5),
+    inset 0 3px 0 rgba(255, 255, 255, 0.45);
+}
+
+.modal__close svg {
+  width: 48%;
+  height: 48%;
+  filter: drop-shadow(0 2px 0 rgba(90, 10, 10, 0.5));
+}
+
+.modal__close:active {
+  transform: translateY(3px);
+}
+
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Inputs ---------- */
+.num-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.35em 0.6em;
+  border: 2px solid rgba(125, 211, 252, 0.6);
+  border-radius: 12px;
+  background: rgba(3, 10, 24, 0.9);
+  color: #fff;
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: calc(24 * var(--u));
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: none;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.num-input::-webkit-outer-spin-button,
+.num-input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.num-input:focus {
+  border-color: #9bf7b8;
+  box-shadow: 0 0 0 3px rgba(134, 239, 172, 0.3);
+}
+
+.num-input[aria-invalid='true'] {
+  border-color: #ff8787;
+  box-shadow: 0 0 0 3px rgba(255, 56, 56, 0.3);
+}
+
+.field-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 4px 12px;
+  border: 2px solid #ffb4b4;
+  border-radius: 10px;
+  background: rgba(170, 32, 32, 0.94);
+  color: #fff;
+  font-size: calc(15 * var(--u));
+  font-weight: 800;
+  text-align: center;
+}
+
+.text-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.4em 0.7em;
+  border: 2px solid rgba(125, 211, 252, 0.5);
+  border-radius: 12px;
+  background: rgba(3, 10, 24, 0.9);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: calc(20 * var(--u));
+  outline: none;
+}
+
+.text-input:focus {
+  border-color: #9bf7b8;
+}
+
+@media (max-width: 767px) {
+  .gbtn {
+    font-size: 15px;
+    min-height: 42px;
+  }
+  .gbtn--xl {
+    font-size: 24px;
+  }
+  .gbtn--lg {
+    font-size: 18px;
+  }
+  .gbtn--md {
+    font-size: 15px;
+  }
+  .gbtn--sm {
+    font-size: 13px;
+    min-height: 34px;
+  }
+  .pill {
+    height: 30px;
+    font-size: 14px;
+  }
+  .pill__art {
+    width: 22px;
+    height: 22px;
+  }
+  .tile {
+    min-width: 72px;
+    min-height: 68px;
+  }
+  .tile__label {
+    font-size: 15px;
+  }
+  .tile__sub {
+    font-size: 11px;
+  }
+  .tile__icon {
+    width: 34px;
+    height: 34px;
+  }
+  .chip {
+    font-size: 12px;
+  }
+  .panel__title {
+    font-size: 14px;
+  }
+  .num-input,
+  .text-input {
+    font-size: 16px;
+  }
+}

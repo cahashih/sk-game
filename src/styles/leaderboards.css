@@ -1,0 +1,106 @@
+/* ========================================================================
+   Leaderboards
+   ======================================================================== */
+.lb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  padding: calc(12 * var(--u));
+  min-width: 0;
+  overflow: hidden;
+}
+
+.lb-filters {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+}
+
+.lb-stadiums {
+  display: flex;
+  gap: calc(5 * var(--u));
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lb-stadiums::-webkit-scrollbar {
+  display: none;
+}
+
+.lb-stadium {
+  padding: calc(4 * var(--u)) calc(13 * var(--u));
+  font-size: calc(13 * var(--u));
+}
+
+.lb-rank {
+  width: calc(52 * var(--u));
+}
+
+.lb-rank__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  border: 1.5px solid rgba(148, 163, 184, 0.45);
+  border-radius: 50%;
+  color: var(--cyan-200);
+  font-weight: 900;
+}
+
+.lb-medal {
+  width: calc(38 * var(--u));
+  height: calc(38 * var(--u));
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(2, 6, 23, 0.5));
+}
+
+.lb-skater b {
+  display: block;
+  color: #fff;
+}
+
+.lb-skater small,
+.lb-skater small span {
+  color: var(--cyan-200);
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+.lb-time {
+  color: var(--cyan-200);
+  font-weight: 900;
+}
+
+.lb-evsk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 900;
+}
+
+.lb-evsk__art {
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  object-fit: contain;
+}
+
+.lb-actions {
+  text-align: right;
+}
+
+.lb-invite {
+  align-self: flex-start;
+}
+
+.lb-context {
+  display: flex;
+  gap: 6px;
+}
+
+.lb-podium {
+  display:block;
+  width:clamp(54px, 9vh, 100px);
+  margin: 0 auto 6px;
+}

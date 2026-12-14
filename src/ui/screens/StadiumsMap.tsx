@@ -1,260 +1,243 @@
-import { useState } from 'react';
-import { Check, Lock, MapPin, Mountain, Snowflake, Star, Wind } from 'lucide-react';
-import { EVSK_RANKS, getStadiumEffectiveMaxRank } from '../../config/evsk';
-import { STADIUMS_CONFIG } from '../../config/stadiums';
+import { useMemo, useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
+import { STADIUMS_CONFIG } from '../../config/stadiums';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
+import type { StadiumConfig, StadiumRegionId } from '../../types/domain';
+import { ART } from '../art';
+import { click } from '../click';
+import { ArenaCard } from '../components/ArenaCard';
+import { ArenaRibbon } from '../components/ArenaRibbon';
+import { ScreenFrame } from '../components/ScreenFrame';
 
 export interface StadiumsMapProps {
   onSelectForRace: () => void;
+  onBack?: () => void;
+  onOpenCareer?: () => void;
+  onOpenEvsk?: () => void;
 }
 
-function getWindLabelKey(windMs: number): string {
-  if (windMs <= 0.1) return 'stadiums.windCalm';
-  if (windMs < 1.5) return 'stadiums.windLow';
-  if (windMs < 2.5) return 'stadiums.windMed';
-  return 'stadiums.windHigh';
+type RegionFilter = 'all' | StadiumRegionId;
+
+const noop = () => {};
+
+const REGION_TABS: ReadonlyArray<{ id: RegionFilter; labelKey: string }> = [
+  { id: 'all', labelKey: 'stadiums.filterAll' },
+  { id: 'nw', labelKey: 'stadiums.filterNw' },
+  { id: 'center', labelKey: 'stadiums.filterCenter' },
+  { id: 'ural_siberia', labelKey: 'stadiums.filterSiberia' },
+  { id: 'fareast', labelKey: 'stadiums.filterFarEast' },
+  { id: 'world', labelKey: 'stadiums.regionWorld' },
+];
+
+/** Pin spacing in percent of the map art (1376x768): ~22px at reference size. */
+const PIN_MIN_GAP_X_PCT = 1.9;
+const PIN_MIN_GAP_Y_PCT = 3.1;
+
+/**
+ * Pushes overlapping pins apart along X so crowded clusters (Moscow, the Golden
+ * Ring) stay individually clickable. Returns the display coordinates per stadium id.
+ */
+export function declutterPinPositions(
+  pins: ReadonlyArray<{ id: string; x: number; y: number }>
+): Record<string, { x: number; y: number }> {
+  const pts = pins.map((p) => ({ ...p }));
+  for (let iter = 0; iter < 14; iter += 1) {
+    for (let i = 0; i < pts.length; i += 1) {
+      for (let j = i + 1; j < pts.length; j += 1) {
+        const a = pts[i];
+        const b = pts[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        if (Math.abs(dy) >= PIN_MIN_GAP_Y_PCT || Math.abs(dx) >= PIN_MIN_GAP_X_PCT) continue;
+        const dirX = dx === 0 ? (a.id < b.id ? -1 : 1) : Math.sign(dx);
+        const pushX = (PIN_MIN_GAP_X_PCT - Math.abs(dx)) / 2;
+        a.x -= pushX * dirX;
+        b.x += pushX * dirX;
+        if (Math.abs(dy) < 0.4) {
+          const dirY = dy === 0 ? (a.id < b.id ? -1 : 1) : Math.sign(dy);
+          const pushY = (0.9 - Math.abs(dy)) / 2;
+          a.y -= pushY * dirY;
+          b.y += pushY * dirY;
+        }
+      }
+    }
+  }
+  const out: Record<string, { x: number; y: number }> = {};
+  for (const p of pts) {
+    out[p.id] = { x: Math.max(0.8, Math.min(99.2, p.x)), y: Math.max(3, Math.min(99, p.y)) };
+  }
+  return out;
 }
 
-export function StadiumsMap({ onSelectForRace }: StadiumsMapProps) {
+/** Screen 5 — interactive map of all 34 rinks with the glossy arena card (VISUAL_SPEC §4). */
+export function StadiumsMap({ onSelectForRace, onBack, onOpenCareer, onOpenEvsk }: StadiumsMapProps) {
   const career = useGameStore((s) => s.career);
   const selectStadium = useGameStore((s) => s.selectStadium);
-  const unlockStadium = useGameStore((s) => s.unlockStadium);
+
+  const [regionFilter, setRegionFilter] = useState<RegionFilter>('all');
+  const [focusedId, setFocusedId] = useState<string>(career.selectedStadiumId);
   const [failedMedia, setFailedMedia] = useState<Record<string, boolean>>({});
 
   const lang = career.lang;
 
+  const rfArenas = useMemo(() => STADIUMS_CONFIG.filter((s) => s.region !== 'world'), []);
+  const worldArenas = useMemo(() => STADIUMS_CONFIG.filter((s) => s.region === 'world'), []);
+  // World arenas lie outside the map sheet: they get the plaque instead of map pins.
+  const pinnedArenas =
+    regionFilter === 'all'
+      ? rfArenas
+      : regionFilter === 'world'
+        ? []
+        : rfArenas.filter((s) => (s.region ?? 'center') === regionFilter);
+
+  const pinPositions = useMemo(
+    () => declutterPinPositions(pinnedArenas.map((s) => ({ id: s.id, ...s.mapCoords }))),
+    [pinnedArenas]
+  );
+
+  const previewStadium =
+    STADIUMS_CONFIG.find((s) => s.id === focusedId) ??
+    STADIUMS_CONFIG.find((s) => s.id === career.selectedStadiumId) ??
+    STADIUMS_CONFIG[0];
+
+  const mediaSrc = (stadium: StadiumConfig): string =>
+    failedMedia[stadium.id] ? stadium.media.fallbackSvgPath : stadium.media.localPath;
+
+  const onFailed = (id: string) =>
+    setFailedMedia((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+
+  const focusArena = (stadium: StadiumConfig) => {
+    setFocusedId(stadium.id);
+    if (career.unlockedStadiumIds.includes(stadium.id)) {
+      selectStadium(stadium.id);
+    }
+  };
+
   return (
-    <div className="page-container">
-      <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}>{t(lang, 'stadiums.title')}</h1>
-
-        {/* Schematic Russia & World Career Route Map */}
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '180px',
-            borderRadius: '12px',
-            overflow: 'hidden',
-            background: 'radial-gradient(circle at 45% 40%, #102a4c 0%, #060d18 85%)',
-            border: '1px solid rgba(56, 189, 248, 0.3)',
-          }}
-        >
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-          >
-            <polyline
-              fill="none"
-              stroke="rgba(251, 191, 36, 0.45)"
-              strokeWidth="0.6"
-              strokeDasharray="1.5 1"
-              points={STADIUMS_CONFIG.map((s) => `${s.mapCoords.x},${s.mapCoords.y}`).join(' ')}
-            />
-          </svg>
-
-          {STADIUMS_CONFIG.map((stadium) => {
+    <ScreenFrame
+      testId="stadiums-screen"
+      background={ART.backgrounds.russiaMap}
+      backgroundPosition="center"
+      title={t(lang, 'stadiums.mapTitle')}
+      onBack={onBack ?? noop}
+      onOpenCareer={onOpenCareer ?? noop}
+      onOpenEvsk={onOpenEvsk ?? noop}
+      bodyClassName="map-body"
+      compactHud
+      header={
+        <div className="filter-pills" role="tablist" aria-label={t(lang, 'stadiums.regionLabel')}>
+          {REGION_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={regionFilter === tab.id}
+              data-testid={`region-filter-${tab.id}`}
+              className={`filter-pill${regionFilter === tab.id ? ' is-active' : ''}`}
+              onClick={click(() => setRegionFilter(tab.id))}
+            >
+              {t(lang, tab.labelKey)}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      {/* Map scene keeps the art's proportions so pin coordinates always match the drawing. */}
+      <div className="map-scene">
+        <img
+          className="map-scene__img"
+          src={ART.backgrounds.russiaMap}
+          alt={t(lang, 'stadiums.mapTitle')}
+          draggable={false}
+        />
+        {regionFilter !== 'world' &&
+          pinnedArenas.map((stadium) => {
+            const pos = pinPositions[stadium.id];
             const unlocked = career.unlockedStadiumIds.includes(stadium.id);
             const selected = career.selectedStadiumId === stadium.id;
+            const focused = previewStadium.id === stadium.id;
             return (
               <button
                 key={stadium.id}
                 type="button"
-                title={t(lang, stadium.nameKey)}
+                className={`pin${selected ? ' pin--selected' : ''}${focused ? ' is-focused' : ''}${
+                  unlocked ? '' : ' pin--locked'
+                }`}
+                data-testid={`map-pin-${stadium.id}`}
+                style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+                aria-label={`${t(lang, stadium.cityKey)} — ${t(lang, stadium.nameKey)}`}
+                aria-pressed={focused}
                 onClick={() => {
-                  if (unlocked) {
-                    soundEngine.unlock();
-                    soundEngine.playUiClick();
-                    selectStadium(stadium.id);
-                  }
+                  soundEngine.unlock();
+                  soundEngine.playUiClick();
+                  focusArena(stadium);
                 }}
-                style={{
-                  position: 'absolute',
-                  left: `${stadium.mapCoords.x}%`,
-                  top: `${stadium.mapCoords.y}%`,
-                  transform: 'translate(-50%, -50%)',
-                  width: selected ? '16px' : '11px',
-                  height: selected ? '16px' : '11px',
-                  borderRadius: '999px',
-                  border: `2px solid ${selected ? '#fbbf24' : unlocked ? '#38bdf8' : '#64748b'}`,
-                  background: selected ? '#22c55e' : unlocked ? '#0284c7' : '#0f172a',
-                  cursor: unlocked ? 'pointer' : 'default',
-                  padding: 0,
-                  boxShadow: selected ? '0 0 12px #fbbf24' : undefined,
-                }}
-              />
+              >
+                <svg className="pin__shape" viewBox="0 0 24 32" aria-hidden="true">
+                  <path
+                    d="M12 1C5.9 1 1 5.9 1 12c0 4.6 2.6 7.6 5.2 10.9L12 31l5.8-8.1C20.4 19.6 23 16.6 23 12 23 5.9 18.1 1 12 1z"
+                    className="pin__body"
+                  />
+                  <circle cx="12" cy="12" r="4.6" className="pin__dot" />
+                </svg>
+                <span className="pin__label">{t(lang, stadium.cityKey)}</span>
+              </button>
             );
           })}
-        </div>
-      </section>
 
-      <div className="grid-auto">
-        {STADIUMS_CONFIG.map((stadium) => {
-          const unlocked = career.unlockedStadiumIds.includes(stadium.id);
-          const selected = career.selectedStadiumId === stadium.id;
-          const effMaxRank = getStadiumEffectiveMaxRank(stadium);
-          const imgSrc = failedMedia[stadium.id]
-            ? stadium.media.fallbackSvgPath
-            : stadium.media.localPath;
-
-          const best500 = career.stadiumRecords[stadium.id]?.['500m'];
-
-          return (
-            <article
-              key={stadium.id}
-              data-testid={`stadium-card-${stadium.id}`}
-              className="glass-card"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-                borderColor: selected ? '#4ade80' : unlocked ? 'rgba(56, 189, 248, 0.34)' : 'rgba(100, 116, 139, 0.3)',
-              }}
-            >
-              <div
-                style={{
-                  position: 'relative',
-                  width: '100%',
-                  height: '132px',
-                  borderRadius: '10px',
-                  overflow: 'hidden',
-                  backgroundColor: '#091426',
-                }}
-              >
-                <img
-                  src={imgSrc}
-                  alt={t(lang, stadium.nameKey)}
-                  draggable={false}
-                  onError={() => {
-                    setFailedMedia((prev) =>
-                      prev[stadium.id] ? prev : { ...prev, [stadium.id]: true }
-                    );
-                  }}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                />
-                <span
-                  className="badge-pill tabular-nums"
-                  style={{
-                    position: 'absolute',
-                    top: '8px',
-                    right: '8px',
-                    background: 'rgba(2, 6, 23, 0.85)',
-                    border: '1px solid rgba(56, 189, 248, 0.4)',
-                    color: '#e0f2fe',
-                  }}
+        {regionFilter === 'world' && (
+          <div className="world-plaque world-plaque--center">
+            <div className="world-plaque__title">{t(lang, 'stadiums.worldArenas')}</div>
+            <div className="world-plaque__list">
+              {worldArenas.map((stadium) => (
+                <button
+                  key={stadium.id}
+                  type="button"
+                  className={`world-chip${previewStadium.id === stadium.id ? ' is-focused' : ''}`}
+                  data-testid={`map-pin-${stadium.id}`}
+                  onClick={click(() => focusArena(stadium))}
                 >
-                  {stadium.lapLengthM} {t(lang, 'common.metersShort')}
-                </span>
-              </div>
-
-              <div>
-                <div style={{ fontWeight: 800, fontSize: '15px' }}>{t(lang, stadium.nameKey)}</div>
-                <div style={{ fontSize: '12px', color: '#94a3b8' }}>
-                  <MapPin size={12} style={{ verticalAlign: 'middle', marginRight: '3px' }} />
-                  {t(lang, stadium.cityKey)}, {t(lang, stadium.countryKey)} •{' '}
-                  {stadium.indoor ? t(lang, 'common.indoor') : t(lang, 'common.outdoor')}
-                </div>
-              </div>
-
-              <p style={{ margin: 0, fontSize: '12px', color: '#cbd5e1', lineHeight: 1.35 }}>
-                {t(lang, stadium.descKey)}
-              </p>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', fontSize: '11px' }}>
-                <span className="stat-chip tabular-nums">
-                  <Mountain size={11} color="#38bdf8" />
-                  {t(lang, 'stadiums.altitude', { m: stadium.altitudeM })}
-                </span>
-                <span className="stat-chip tabular-nums">
-                  <Snowflake size={11} color="#7dd3fc" />
-                  {t(lang, 'stadiums.iceTemp', { c: stadium.iceTempC })}
-                </span>
-                <span className="stat-chip tabular-nums">
-                  <Wind size={11} color="#bae6fd" />
-                  {t(lang, 'stadiums.wind')}: {t(lang, getWindLabelKey(stadium.baseWindMs))} (
-                  {stadium.baseWindMs.toFixed(1)} {t(lang, 'common.metersShort')}/
-                  {t(lang, 'common.secondsShort')})
-                </span>
-                <span className="stat-chip">
-                  <Star size={11} color="#fbbf24" />
-                  {'★'.repeat(stadium.iceQualityStars)}
-                </span>
-              </div>
-
-              <div style={{ fontSize: '11px', color: '#cbd5e1' }}>
-                {t(lang, 'stadiums.trackLengths', { lengths: stadium.availableTrackLengthsM.join(' / ') })} •{' '}
-                {t(lang, 'stadiums.maxRank', { rank: t(lang, EVSK_RANKS[effMaxRank].shortKey) })}
-              </div>
-
-              <div
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  color: stadium.hasElectronicTiming ? '#4ade80' : '#fbbf24',
-                }}
-              >
-                {stadium.hasElectronicTiming
-                  ? t(lang, 'stadiums.electronicTiming')
-                  : `${t(lang, 'stadiums.manualTiming')} — ${t(lang, 'stadiums.timingCapNotice')}`}
-              </div>
-
-              {typeof best500 === 'number' && Number.isFinite(best500) && (
-                <div className="tabular-nums" style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700 }}>
-                  {t(lang, 'stadiums.personalRecord', { time: best500.toFixed(2) })}
-                </div>
-              )}
-
-              <div style={{ fontSize: '10px', color: '#94a3b8' }}>
-                {t(lang, 'stadiums.licenseCredit', {
-                  author: stadium.media.author,
-                  license: stadium.media.license,
-                })}
-              </div>
-
-              <div style={{ marginTop: 'auto', display: 'flex', gap: '8px', paddingTop: '4px' }}>
-                {unlocked ? (
-                  <button
-                    type="button"
-                    data-testid={`select-arena-${stadium.id}`}
-                    className={selected ? 'btn-primary' : 'btn-cyan'}
-                    style={{ width: '100%' }}
-                    onClick={() => {
-                      soundEngine.unlock();
-                      soundEngine.playUiClick();
-                      selectStadium(stadium.id);
-                      onSelectForRace();
-                    }}
-                  >
-                    {selected && <Check size={14} />}
-                    {selected ? t(lang, 'stadiums.selected') : t(lang, 'stadiums.select')}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    data-testid={`unlock-stadium-${stadium.id}`}
-                    className="btn-amber"
-                    style={{ width: '100%' }}
-                    onClick={() => {
-                      soundEngine.unlock();
-                      const res = unlockStadium(stadium.id);
-                      if (res.ok) soundEngine.playUiConfirm();
-                    }}
-                  >
-                    <Lock size={14} />
-                    {t(lang, 'stadiums.unlock', { coins: stadium.unlockCostCoins })} •{' '}
-                    {t(lang, 'stadiums.requiredRank', {
-                      rank: t(lang, EVSK_RANKS[stadium.requiredRank].shortKey),
-                    })}
-                  </button>
-                )}
-              </div>
-            </article>
-          );
-        })}
+                  <img src={mediaSrc(stadium)} alt="" draggable={false} />
+                  <span>
+                    <b>{t(lang, stadium.cityKey)}</b>
+                    <small className="tabular-nums">
+                      {stadium.altitudeM} {t(lang, 'common.metersShort')}
+                    </small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
-    </div>
+
+      {regionFilter !== 'world' && (
+        <div className="world-plaque">
+          <span className="world-plaque__title">{t(lang, 'stadiums.worldArenas')}</span>
+          {worldArenas.map((stadium) => (
+            <button
+              key={stadium.id}
+              type="button"
+              className={`chip world-chip--mini${previewStadium.id === stadium.id ? ' is-focused' : ''}`}
+              onClick={click(() => focusArena(stadium))}
+            >
+              <img src={mediaSrc(stadium)} alt="" draggable={false} />
+              {t(lang, stadium.cityKey)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Glossy card of the focused arena */}
+      <ArenaCard
+        stadium={previewStadium}
+        src={mediaSrc(previewStadium)}
+        onFailed={onFailed}
+        onSelectForRace={onSelectForRace}
+      />
+
+      <ArenaRibbon focusedId={previewStadium.id} {...{ focusArena, mediaSrc, onFailed }} />
+    </ScreenFrame>
   );
 }

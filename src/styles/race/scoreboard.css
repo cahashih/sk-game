@@ -1,0 +1,353 @@
+/* ========================================================================
+   Screen 3 — race HUD; Screen 4 — finish & EVSK results
+   ======================================================================== */
+
+/* ---------------------------------------------------------------
+   Race screen
+   --------------------------------------------------------------- */
+.race-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #06121f;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.race-screen__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------------------------------------------------------------
+   HUD frame: top broadcast row + bottom thumb deck, centre kept clear
+   --------------------------------------------------------------- */
+.race-hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(max(10px, calc(22 * var(--u))) + var(--safe-t)) calc(max(10px, calc(16 * var(--u))) + var(--safe-r))
+    calc(max(12px, calc(18 * var(--u))) + var(--safe-b)) calc(max(10px, calc(16 * var(--u))) + var(--safe-l));
+  /* Half-width kept free around the centred scoreboard so the corners never run into it. */
+  --hud-centre-half: max(118px, calc(440 * var(--u)));
+  font-family: var(--font-ui);
+  color: var(--text);
+  pointer-events: none;
+}
+
+.race-hud button {
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.race-hud__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.race-hud__corner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: calc(50% - var(--hud-centre-half) - 10px);
+}
+
+.race-hud__lap-row,
+.race-hud__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* The scoreboard stays on the frame axis whatever the corner clusters weigh. */
+.race-hud__centre {
+  position: absolute;
+  top: calc(max(10px, calc(22 * var(--u))) + var(--safe-t));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(2 * var(--hud-centre-half));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.race-hud__float {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: calc(50% - var(--hud-centre-half) - 10px);
+  pointer-events: auto;
+}
+
+/* ---------------------------------------------------------------
+   Glass chips, pills, scoreboard and duel strip
+   --------------------------------------------------------------- */
+.hud-pill,
+.hud-chip,
+.scoreboard,
+.duel {
+  background: var(--hud-glass);
+  border: var(--glass-outline);
+  backdrop-filter: var(--hud-blur);
+  -webkit-backdrop-filter: var(--hud-blur);
+  box-shadow:
+    0 6px 18px rgba(2, 8, 23, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: max(28px, calc(40 * var(--u)));
+  padding: 0 max(12px, calc(18 * var(--u)));
+  border-radius: var(--capsule-radius);
+  font-size: max(13px, calc(20 * var(--u)));
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-shadow: var(--text-shadow);
+}
+
+.hud-pill--lap b {
+  font-weight: 900;
+}
+
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: max(22px, calc(28 * var(--u)));
+  padding: 0 max(8px, calc(11 * var(--u)));
+  border-radius: var(--capsule-radius);
+  font-size: max(11px, calc(13 * var(--u)));
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.hud-chip svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
+/* Chips with nothing to report stay in the DOM (test harness) but off the ice. */
+.hud-chip.is-idle,
+.race-hud__status.is-hidden {
+  display: none;
+}
+
+.hud-chip--phase {
+  color: #ffffff;
+}
+.hud-chip--phase-countdown,
+.hud-chip--phase-marks,
+.hud-chip--phase-ready,
+.hud-chip--phase-hold {
+  background: rgba(217, 119, 6, 0.86);
+  border-color: rgba(253, 230, 138, 0.7);
+}
+.hud-chip--phase-running {
+  background: rgba(22, 163, 74, 0.86);
+  border-color: rgba(134, 239, 172, 0.7);
+}
+.hud-chip--phase-photofinish,
+.hud-chip--phase-dq {
+  background: rgba(220, 38, 58, 0.9);
+  border-color: rgba(254, 202, 202, 0.8);
+}
+.hud-chip--phase-finished {
+  background: rgba(217, 119, 6, 0.9);
+  border-color: rgba(253, 230, 138, 0.85);
+}
+
+.scoreboard {
+  display: inline-flex;
+  align-items: center;
+  gap: max(8px, calc(14 * var(--u)));
+  height: max(28px, calc(42 * var(--u)));
+  padding: 0 max(12px, calc(20 * var(--u)));
+  border-radius: var(--capsule-radius);
+  font-size: max(13px, calc(24 * var(--u)));
+  font-weight: 800;
+  white-space: nowrap;
+  background: linear-gradient(180deg, rgba(23, 46, 84, 0.95), rgba(9, 24, 48, 0.95));
+  border-color: rgba(186, 230, 253, 0.7);
+  box-shadow:
+    0 0 0 3px rgba(8, 20, 40, 0.35),
+    0 6px 18px rgba(2, 8, 23, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  text-shadow: var(--text-shadow);
+}
+
+.scoreboard__sep {
+  width: 2px;
+  height: 1.1em;
+  border-radius: 2px;
+  background: rgba(186, 230, 253, 0.5);
+}
+
+.scoreboard__time {
+  font-size: 1.1em;
+  font-weight: 900;
+}
+
+.scoreboard__delta {
+  color: #4ade80;
+}
+
+.scoreboard__delta--ghost {
+  color: #67e8f9;
+}
+
+.duel {
+  display: inline-flex;
+  align-items: center;
+  gap: max(4px, calc(8 * var(--u)));
+  height: max(22px, calc(38 * var(--u)));
+  padding: 0 max(6px, calc(10 * var(--u)));
+  border-radius: var(--capsule-radius);
+}
+
+.duel__band {
+  width: max(26px, calc(56 * var(--u)));
+  height: 52%;
+  border-radius: var(--capsule-radius);
+  flex: none;
+}
+
+.duel__band--white {
+  background: linear-gradient(180deg, #ffffff, #dbeafe);
+  box-shadow:
+    0 0 0 1px rgba(148, 163, 184, 0.75),
+    inset 0 1px 0 #ffffff;
+}
+
+.duel__band--red {
+  background: linear-gradient(180deg, #f87171, #dc2626);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.duel__skater {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.duel__avatar {
+  width: max(20px, calc(28 * var(--u)));
+  height: max(20px, calc(28 * var(--u)));
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+  box-shadow: 0 1px 3px rgba(2, 8, 23, 0.5);
+}
+
+.duel__skater--opponent.duel__skater--white .duel__avatar {
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.9),
+    0 1px 3px rgba(2, 8, 23, 0.5);
+}
+
+.duel__skater--opponent.duel__skater--red .duel__avatar {
+  box-shadow:
+    0 0 0 2px #ef4444,
+    0 1px 3px rgba(2, 8, 23, 0.5);
+}
+
+.duel__skater--opponent.is-ghost .duel__avatar {
+  opacity: 0.72;
+  box-shadow:
+    0 0 0 2px #22d3ee,
+    0 1px 3px rgba(2, 8, 23, 0.5);
+}
+
+.duel__vs {
+  padding: 0 2px;
+  font-size: max(11px, calc(16 * var(--u)));
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #e2f3ff;
+}
+
+.duel__energy {
+  position: relative;
+  width: max(30px, calc(64 * var(--u)));
+  height: 52%;
+  border-radius: var(--capsule-radius);
+  background: rgba(8, 22, 44, 0.9);
+  box-shadow: inset 0 1px 2px rgba(2, 8, 23, 0.6);
+  overflow: hidden;
+  flex: none;
+}
+
+.duel__energy-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #7dd3fc, #1d4ed8);
+  transition: width 0.2s linear;
+}
+
+.duel__energy.is-high .duel__energy-fill {
+  background: linear-gradient(180deg, #fcd34d, #d97706);
+}
+
+.duel__energy.is-critical .duel__energy-fill {
+  background: linear-gradient(180deg, #fca5a5, #dc2626);
+}
+
+.duel__hr {
+  font-size: max(10px, calc(12 * var(--u)));
+  font-weight: 800;
+  color: #fecdd3;
+  white-space: nowrap;
+}
+
+.flag {
+  display: inline-block;
+  width: max(14px, calc(18 * var(--u)));
+  height: max(10px, calc(12 * var(--u)));
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+  flex: none;
+}
+
+.flag--ru {
+  background: linear-gradient(180deg, #ffffff 0 33.3%, #2f6fdb 33.3% 66.6%, #d52b1e 66.6% 100%);
+}
+
+.flag--nl {
+  background: linear-gradient(180deg, #ae1c28 0 33.3%, #ffffff 33.3% 66.6%, #21468b 66.6% 100%);
+}
+
+.flag--ca {
+  background: linear-gradient(90deg, #d52b1e 0 25%, #ffffff 25% 75%, #d52b1e 75% 100%);
+}
+
+.flag--jp {
+  background: radial-gradient(circle, #bc002d 0 34%, #ffffff 36% 100%);
+}
+
+.flag--ice {
+  background: linear-gradient(180deg, #ffffff 0 50%, #5bc8f5 50% 100%);
+}

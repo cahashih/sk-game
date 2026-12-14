@@ -104,6 +104,15 @@ export async function openQuickRaceSetup(
   ]);
   if (alreadyOnSetup) return;
 
+  // Race setup lives on the sport base: from a sub-screen or the race results the
+  // base is reached through its back button.
+  await browser.returnToSportBase();
+  if (
+    await browser.elementExists(['[data-testid="btn-start-race"]', '[data-testid="select-distance"]'])
+  ) {
+    return;
+  }
+
   await browser.clickResilient(
     ['[data-testid="btn-quick-race"]', '[data-testid="nav-quick-race"]'],
     /Быстрый старт|Быстрый забег|Quick Race|Quick Start|Start Race/i,

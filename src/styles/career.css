@@ -1,0 +1,316 @@
+/* ========================================================================
+   Career — locker room profile
+   ======================================================================== */
+/* Compact enough to fit the 1280x720 reference frame without scrolling. */
+.career-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  align-items: start;
+  gap: calc(8 * var(--u));
+}
+
+.career-side {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10 * var(--u));
+  min-width: 0;
+}
+
+.career-id {
+  display: flex;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  padding: calc(10 * var(--u));
+}
+
+.career-id__avatar {
+  flex: 0 0 auto;
+  width: calc(84 * var(--u));
+  height: calc(84 * var(--u));
+  overflow: hidden;
+  border: 3px solid #d3f1ff;
+  border-radius: 26%;
+  background: linear-gradient(180deg, #8ce4ff, #1263c2);
+  box-shadow:
+    0 0 0 3px var(--navy-900),
+    0 5px 0 #0b4a8f;
+}
+
+.career-id__avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.career-id__fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  min-width: 0;
+}
+
+.career-id__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4 * var(--u));
+}
+
+.career-id__chips .chip {
+  padding: calc(2 * var(--u)) calc(10 * var(--u));
+  font-size: calc(12 * var(--u));
+}
+
+.career-block {
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  padding: calc(10 * var(--u)) calc(12 * var(--u));
+}
+
+.career-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8 * var(--u));
+}
+
+.loadout-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(6 * var(--u));
+}
+
+.loadout-row-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1.5px solid rgba(125, 211, 252, 0.28);
+  border-radius: calc(10 * var(--u));
+  background: rgba(3, 10, 24, 0.55);
+}
+
+.loadout-row-item__art {
+  flex: 0 0 auto;
+  width: calc(38 * var(--u));
+  height: calc(38 * var(--u));
+  object-fit: contain;
+}
+
+.loadout-row-item__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.loadout-row-item__text small,
+.loadout-row-item__text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.loadout-row-item__text small {
+  color: var(--text-muted);
+  font-size: calc(10 * var(--u));
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.loadout-row-item__text b {
+  font-size: calc(12 * var(--u));
+}
+
+.career-coach {
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+}
+
+.career-coach__photo {
+  flex: 0 0 auto;
+  width: calc(62 * var(--u));
+  height: calc(62 * var(--u));
+  overflow: hidden;
+  border: 2px solid rgba(190, 235, 255, 0.9);
+  border-radius: calc(12 * var(--u));
+}
+
+.career-coach__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.career-coach__name {
+  color: #fff;
+  font-size: calc(14 * var(--u));
+  font-weight: 900;
+}
+
+.career-coach__meta {
+  color: var(--cyan-200);
+  font-size: calc(12 * var(--u));
+  font-weight: 700;
+}
+
+.career-coach__assistant {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+}
+
+.career-coach__assistant .chip img {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.career-stats {
+  display: flex;
+  flex-direction: column;
+  gap: calc(5 * var(--u));
+  padding: calc(12 * var(--u));
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  padding: calc(5 * var(--u)) calc(10 * var(--u));
+  border: 1.5px solid rgba(125, 211, 252, 0.3);
+  border-radius: calc(14 * var(--u));
+  background: rgba(3, 10, 24, 0.56);
+}
+
+.stat-row__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  border: 2px solid rgba(190, 235, 255, 0.6);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #4fd8f5, #1263c2);
+  color: #fff;
+}
+
+.stat-row__icon svg {
+  width: 58%;
+  height: 58%;
+}
+
+.stat-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--u));
+  min-width: 0;
+}
+
+.stat-row__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(8 * var(--u));
+}
+
+.stat-row__name {
+  color: #fff;
+  font-size: calc(15 * var(--u));
+  font-weight: 900;
+}
+
+.stat-row__level {
+  padding: 0 calc(9 * var(--u));
+  font-size: calc(11 * var(--u));
+}
+
+.stat-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px calc(12 * var(--u));
+  color: var(--text-dim);
+  font-size: calc(11 * var(--u));
+  font-weight: 700;
+}
+
+.stat-row__upgrade {
+  min-width: calc(104 * var(--u));
+  font-size: calc(12 * var(--u));
+}
+
+.career-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(12 * var(--u));
+  padding: calc(7 * var(--u)) calc(12 * var(--u));
+}
+
+.rank-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(4 * var(--u));
+  margin-top: calc(2 * var(--u));
+}
+
+.rank-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  padding-bottom: 2px;
+  border: 1.5px solid rgba(148, 163, 184, 0.3);
+  border-radius: calc(8 * var(--u));
+  background: rgba(3, 10, 24, 0.6);
+  color: var(--text-dim);
+  font-size: calc(10 * var(--u));
+  font-weight: 900;
+  cursor: default;
+}
+
+.rank-chip__art {
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  object-fit: contain;
+  filter: grayscale(1) brightness(0.6);
+}
+
+.rank-chip.is-earned {
+  border-color: rgba(125, 211, 252, 0.55);
+  color: var(--cyan-200);
+}
+
+.rank-chip.is-earned .rank-chip__art {
+  filter: none;
+}
+
+.rank-chip.is-current {
+  border-color: #ffd43b;
+  color: var(--gold-pale);
+  box-shadow: 0 0 10px rgba(255, 212, 59, 0.45);
+}
+
+.pb-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px calc(12 * var(--u));
+}
+
+.pb-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(3, 10, 24, 0.5);
+  color: var(--text-muted);
+  font-size: calc(12 * var(--u));
+  font-weight: 800;
+}

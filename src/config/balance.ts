@@ -11,13 +11,13 @@ export const IDEAL_REACTION_MIN_SEC = 0.100;
 export const IDEAL_REACTION_MAX_SEC = 0.145;
 
 // Push Rhythm Zone
-export const RHYTHM_CYCLE_HZ_BASE = 1.35;
-export const RHYTHM_PERFECT_HALF_WIDTH = 0.08;
-export const RHYTHM_GOOD_HALF_WIDTH = 0.20;
+export const RHYTHM_CYCLE_HZ_BASE = 0.95;
+export const RHYTHM_PERFECT_HALF_WIDTH = 0.14;
+export const RHYTHM_GOOD_HALF_WIDTH = 0.32;
 export const RHYTHM_PERFECT_MULT = 1.12;
 export const RHYTHM_GOOD_MULT = 1.00;
-export const RHYTHM_MISS_MULT = 0.74;
-export const RHYTHM_MISS_LACTATE_PENALTY = 3.5;
+export const RHYTHM_MISS_MULT = 0.88;
+export const RHYTHM_MISS_LACTATE_PENALTY = 1.2;
 
 // Pace Modes & Lactate / Heart Rate
 export const PACE_MODE_CONFIG: Record<

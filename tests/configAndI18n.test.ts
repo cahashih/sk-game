@@ -99,18 +99,39 @@ describe('Distances & ISU Rules Config', () => {
 });
 
 describe('Stadiums, Media Integrity & Manifest', () => {
-  it('covers all 13 RF & World arenas with valid track lengths and timing gates', () => {
-    expect(STADIUMS_CONFIG).toHaveLength(13);
+  it('covers all 34 RF & World arenas with valid track lengths and timing gates', () => {
+    expect(STADIUMS_CONFIG).toHaveLength(34);
 
     const ids = STADIUMS_CONFIG.map((s) => s.id);
     expect(ids).toEqual([
       'yard_sshor',
       'petrovka_dinamo',
       'chistye_prudy_500',
+      'kostroma_urozhay',
+      'yaroslavl_slavneft',
+      'ivanovo_tekstilshchik',
+      'vologda_lokomotiv',
+      'cherepovets_stroitel',
       'kirov_dinamo',
+      'olenegorsk_gornyak',
+      'monchegorsk_sever',
+      'arkhangelsk_trud',
+      'syktyvkar_respublikansky',
+      'saransk_start',
       'yekaterinburg_yunost',
+      'nizhny_novgorod_trud',
+      'murmansk_stroitel',
+      'spb_ingria',
+      'perm_yunost',
+      'omsk_krasnaya_zvezda',
+      'tomsk_trud',
+      'barnaul_klevchenya',
       'chelyabinsk_molniya',
+      'divnogorsk_sputnik',
+      'chita_vysokogorye',
+      'khabarovsk_yunost',
       'kolomna_center',
+      'kemerovo_kuzbass',
       'moscow_krylatskoye',
       'irkutsk_baikal',
       'almaty_medeo',
@@ -180,8 +201,9 @@ describe('Stadiums, Media Integrity & Manifest', () => {
       >;
     };
 
-    expect(manifest.arenaCount).toBe(13);
-    expect(manifest.realPhotoCount).toBe(12);
+    expect(manifest.arenaCount).toBe(34);
+    // All 34 arenas ship with full WebP artwork (23 licensed photos + 11 3D postcards).
+    expect(manifest.realPhotoCount).toBe(34);
 
     for (const stadium of STADIUMS_CONFIG) {
       const localRel = stadium.media.localPath.replace(/^\.\//, '');
@@ -202,7 +224,7 @@ describe('Stadiums, Media Integrity & Manifest', () => {
       expect(entry.author).toBe(stadium.media.author);
       expect(entry.sourceUrl).toBe(stadium.media.sourceUrl);
       expect(entry.bytes).toBeGreaterThan(0);
-      if (stadium.id === 'kirov_dinamo') {
+      if (stadium.media.localPath.endsWith('.svg')) {
         expect(entry.hasRealPhoto).toBe(false);
       } else {
         expect(entry.hasRealPhoto).toBe(true);

@@ -1,0 +1,187 @@
+import { Volume2, VolumeX, X } from 'lucide-react';
+import { EVSK_RANKS } from '../../config/evsk';
+import { soundEngine } from '../../audio/SoundEngine';
+import { t, type SupportedLang } from '../../i18n';
+import { useGameStore } from '../../store/gameStore';
+import { ART, playerAvatarPath } from '../art';
+import { ArtIcon } from './ArtIcon';
+
+/** Language button cycles RU -> EN -> TR so every locale stays one tap away. */
+const LANG_CYCLE: readonly SupportedLang[] = ['ru', 'en', 'tr'];
+
+export function useHudModel() {
+  const career = useGameStore((s) => s.career);
+  const effectiveMuted = useGameStore((s) => s.effectiveMuted);
+  const lastErrorKey = useGameStore((s) => s.lastErrorKey);
+  const energyPct = Math.max(0, Math.min(100, Math.round(100 - career.fatigue)));
+  const rankMeta = EVSK_RANKS[career.currentRank] ?? EVSK_RANKS.none;
+  return {
+    career,
+    lang: career.lang as SupportedLang,
+    effectiveMuted,
+    lastErrorKey,
+    energyPct,
+    rankMeta,
+    avatarSrc: playerAvatarPath(career.category, career.equippedGear.suit),
+  };
+}
+
+export function cycleLanguage(lang: SupportedLang): SupportedLang {
+  return LANG_CYCLE[(LANG_CYCLE.indexOf(lang) + 1) % LANG_CYCLE.length];
+}
+
+export function MuteButton({ compact = false }: { compact?: boolean }) {
+  const career = useGameStore((s) => s.career);
+  const effectiveMuted = useGameStore((s) => s.effectiveMuted);
+  const toggleMute = useGameStore((s) => s.toggleMute);
+  const lang = career.lang;
+  const muted = career.soundMuted || effectiveMuted;
+  return (
+    <button
+      type="button"
+      className={`round-btn round-btn--sound${compact ? ' round-btn--sm' : ''}${muted ? ' is-muted' : ''}`}
+      data-testid="audio-mute-btn"
+      aria-pressed={career.soundMuted}
+      aria-label={career.soundMuted ? t(lang, 'common.soundOff') : t(lang, 'common.soundOn')}
+      data-effective-muted={effectiveMuted ? 'true' : 'false'}
+      title={career.soundMuted ? t(lang, 'common.soundOff') : t(lang, 'common.soundOn')}
+      onClick={() => {
+        soundEngine.unlock();
+        soundEngine.playUiClick();
+        toggleMute();
+      }}
+    >
+      {muted ? <VolumeX strokeWidth={2.8} /> : <Volume2 strokeWidth={2.8} />}
+    </button>
+  );
+}
+
+export function LangButton({ compact = false }: { compact?: boolean }) {
+  const career = useGameStore((s) => s.career);
+  const setLanguage = useGameStore((s) => s.setLanguage);
+  const lang = career.lang;
+  return (
+    <button
+      type="button"
+      className={`round-btn round-btn--text round-btn--lang${compact ? ' round-btn--sm' : ''}`}
+      data-testid="lang-toggle-btn"
+      data-lang={lang}
+      aria-label={t(lang, 'common.language')}
+      title={t(lang, 'common.language')}
+      onClick={() => {
+        soundEngine.unlock();
+        soundEngine.playUiClick();
+        setLanguage(cycleLanguage(lang));
+      }}
+    >
+      {lang.toUpperCase()}
+    </button>
+  );
+}
+
+export function CoinsPill({ testId = 'topbar-coins' }: { testId?: string }) {
+  const career = useGameStore((s) => s.career);
+  return (
+    <span className="pill tabular-nums" data-testid={testId} title={t(career.lang, 'common.coins')}>
+      <ArtIcon src={ART.icon('coins')} alt="" className="pill__art" />
+      {career.coins}
+    </span>
+  );
+}
+
+export function EnergyPill() {
+  const career = useGameStore((s) => s.career);
+  const energyPct = Math.max(0, Math.min(100, Math.round(100 - career.fatigue)));
+  return (
+    <span className="pill pill--energy tabular-nums" title={t(career.lang, 'training.fatigue')}>
+      <ArtIcon src={ART.icon('energy')} alt="" className="pill__art" />
+      {energyPct}/100
+    </span>
+  );
+}
+
+/** Current EVSK rank shield; opens the rank book. */
+export function RankShieldButton({
+  testId,
+  onOpen,
+}: {
+  testId: string;
+  onOpen?: () => void;
+}) {
+  const career = useGameStore((s) => s.career);
+  const rankMeta = EVSK_RANKS[career.currentRank] ?? EVSK_RANKS.none;
+  const lang = career.lang;
+  return (
+    <button
+      type="button"
+      className="pill pill--rank"
+      data-testid={testId}
+      aria-label={`${t(lang, 'evsk.currentRank')}: ${t(lang, rankMeta.nameKey)}`}
+      title={`${t(lang, 'evsk.currentRank')}: ${t(lang, rankMeta.nameKey)}`}
+      onClick={() => {
+        soundEngine.unlock();
+        soundEngine.playUiClick();
+        onOpen?.();
+      }}
+    >
+      <ArtIcon src={ART.evskShield(career.currentRank)} alt="" className="pill__art pill__art--lg" />
+      <span>{t(lang, rankMeta.shortKey)}</span>
+    </button>
+  );
+}
+
+/** Round avatar of the skater; opens the career profile. */
+export function AvatarButton({
+  testId = 'nav-career',
+  caption,
+  onOpen,
+}: {
+  testId?: string;
+  caption?: string;
+  onOpen?: () => void;
+}) {
+  const career = useGameStore((s) => s.career);
+  const avatarSrc = playerAvatarPath(career.category, career.equippedGear.suit);
+  return (
+    <button
+      type="button"
+      className="avatar-btn"
+      data-testid={testId}
+      aria-label={career.playerName}
+      title={t(career.lang, 'nav.career')}
+      onClick={() => {
+        soundEngine.unlock();
+        soundEngine.playUiClick();
+        onOpen?.();
+      }}
+    >
+      <span className="avatar-btn__frame">
+        <ArtIcon src={avatarSrc} alt="" className="avatar-btn__photo" />
+      </span>
+      {caption ? <span className="avatar-btn__caption">{caption}</span> : null}
+    </button>
+  );
+}
+
+/** Floating error toast; rendered by the app shell above every non-race screen. */
+export function ErrorToast() {
+  const career = useGameStore((s) => s.career);
+  const lastErrorKey = useGameStore((s) => s.lastErrorKey);
+  const clearError = useGameStore((s) => s.clearError);
+
+  if (!lastErrorKey) return null;
+
+  return (
+    <div className="toast" role="alert">
+      <span>{t(career.lang, lastErrorKey)}</span>
+      <button
+        type="button"
+        className="round-btn round-btn--sm toast__close"
+        aria-label={t(career.lang, 'common.close')}
+        onClick={clearError}
+      >
+        <X strokeWidth={3} />
+      </button>
+    </div>
+  );
+}

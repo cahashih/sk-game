@@ -154,6 +154,8 @@ export interface CdpBrowserHandle {
     textPattern?: RegExp,
     useTouch?: boolean
   ) => Promise<string>;
+  /** Returns from any sub-screen or the race results to the sport base. */
+  returnToSportBase: () => Promise<void>;
   getBoundingBox: (
     candidates: string | string[],
     textPattern?: RegExp
@@ -1032,12 +1034,47 @@ export async function launchCdpBrowser(options?: {
       await clickPoint(pt.x + pt.width / 2, pt.y + pt.height / 2);
     };
 
+    /**
+     * Leaves whatever is open (a sub-screen or the race results) back to the sport
+     * base. The HUD has no tab strip: every screen closes with the same back button,
+     * and leaving the race results plays an interstitial first — the mock one closes
+     * on its own button. During a race there is nothing to click, so it is a no-op.
+     */
+    const returnToSportBase = async (): Promise<void> => {
+      for (let hop = 0; hop < 3; hop += 1) {
+        if (await resolveTargetRect(['[data-testid="btn-start-race"]'])) return;
+        const back = await resolveTargetRect([
+          '[data-testid="btn-back-hub"]',
+          '[data-testid="btn-back-to-hub"]',
+        ]);
+        if (!back) return;
+        await clickPoint(back.x + back.width / 2, back.y + back.height / 2);
+        await sleep(150);
+        const adClose = await resolveTargetRect(['[data-testid="mock-ad-complete-btn"]']);
+        if (adClose) {
+          await clickPoint(adClose.x + adClose.width / 2, adClose.y + adClose.height / 2);
+          await sleep(150);
+        }
+      }
+    };
+
+    const isNavTarget = (candidates: string | string[]): boolean => {
+      const list = Array.isArray(candidates) ? candidates : [candidates];
+      return list.length > 0 && list.every((candidate) => candidate.includes('data-testid="nav-'));
+    };
+
     const clickResilient = async (
       candidates: string | string[],
       textPattern?: RegExp,
       useTouch = false
     ): Promise<string> => {
-      const rect = await resolveTargetRect(candidates, textPattern);
+      let rect = await resolveTargetRect(candidates, textPattern);
+      // Navigation targets live on the sport base only, so they are reached through
+      // the back button when the click starts from another screen.
+      if (!rect && isNavTarget(candidates)) {
+        await returnToSportBase();
+        rect = await resolveTargetRect(candidates, textPattern);
+      }
       if (!rect) {
         const list = Array.isArray(candidates) ? candidates.join(', ') : candidates;
         throw new Error(
@@ -1368,6 +1405,7 @@ export async function launchCdpBrowser(options?: {
       findSelector,
       waitForSelector,
       clickResilient,
+      returnToSportBase,
       async getBoundingBox(
         candidates: string | string[],
         textPattern?: RegExp

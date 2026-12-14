@@ -1,38 +1,72 @@
-import { Check, Lock, ShoppingBag, Star, UserCheck, Users } from 'lucide-react';
+import { Check, Lock, Users } from 'lucide-react';
 import { COACH_LIST } from '../../config/coaches';
+import { TRAINING_CAMP_LIST } from '../../config/training';
 import { soundEngine } from '../../audio/SoundEngine';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
+import { ART } from '../art';
+import { ArtIcon } from '../components/ArtIcon';
+import { CampArt, StaffShell, type StaffTab } from '../components/StaffShell';
 
 export interface CoachesProps {
-  onOpenShop: () => void;
+  onOpenShop?: () => void;
+  onBack?: () => void;
+  onOpenCareer?: () => void;
+  onOpenEvsk?: () => void;
+  onSwitchTab?: (tab: StaffTab) => void;
 }
 
-export function Coaches({ onOpenShop }: CoachesProps) {
+function coachPerkShortKey(coachId: string): string {
+  return `coaches.${coachId}_perkShort`;
+}
+
+const cap = (value: string): string => value[0].toUpperCase() + value.slice(1);
+
+/** Screen 7, tab "Coaches": four glossy portrait cards + the training-camps ribbon (ref 07). */
+export function Coaches({ onOpenShop, onBack, onOpenCareer, onOpenEvsk, onSwitchTab }: CoachesProps) {
   const career = useGameStore((s) => s.career);
   const hireCoach = useGameStore((s) => s.hireCoach);
   const setAssistantCoach = useGameStore((s) => s.setAssistantCoach);
+  const runTrainingCamp = useGameStore((s) => s.runTrainingCamp);
+  const restRecovery = useGameStore((s) => s.restRecovery);
 
   const lang = career.lang;
+  const assistantCoach = COACH_LIST.find((c) => c.id === career.assistantCoachId);
 
   return (
-    <div className="page-container">
-      <section className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}>{t(lang, 'coaches.title')}</h1>
-          <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '3px' }}>
-            {t(lang, 'career.assistantEfficacyNote')}
-          </div>
+    <StaffShell
+      tab="coaches"
+      onSwitchTab={onSwitchTab}
+      onBack={onBack}
+      onOpenCareer={onOpenCareer}
+      onOpenEvsk={onOpenEvsk}
+      bodyClassName="staff-body"
+      scroll
+    >
+      {career.secondCoachSlotUnlocked ? (
+        <div className="chip chip--cyan staff-note" data-testid="assistant-summary">
+          <Users size={14} strokeWidth={3} />
+          {`${t(lang, 'coaches.assistantCoach')}: ${
+            assistantCoach ? t(lang, assistantCoach.nameKey) : t(lang, 'career.noAssistant')
+          }`}
         </div>
-        {!career.secondCoachSlotUnlocked && (
-          <button type="button" className="btn-amber" onClick={onOpenShop}>
-            <ShoppingBag size={14} />
-            {t(lang, 'coaches.secondSlotLocked')}
-          </button>
-        )}
-      </section>
+      ) : (
+        <button
+          type="button"
+          className="chip chip--amber slot-note"
+          data-testid="assistant-slot-note"
+          onClick={() => {
+            soundEngine.unlock();
+            soundEngine.playUiClick();
+            onOpenShop?.();
+          }}
+        >
+          <Lock size={14} strokeWidth={3} />
+          {t(lang, 'coaches.secondSlotLocked')}
+        </button>
+      )}
 
-      <div className="grid-2">
+      <div className="coach-grid">
         {COACH_LIST.map((coach) => {
           const isHead = career.activeCoachId === coach.id;
           const isAssistant =
@@ -42,70 +76,33 @@ export function Coaches({ onOpenShop }: CoachesProps) {
             <article
               key={coach.id}
               data-testid={`coach-card-${coach.id}`}
-              className="glass-card"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-                borderColor: isHead
-                  ? '#fbbf24'
-                  : isAssistant
-                    ? '#4ade80'
-                    : 'rgba(56, 189, 248, 0.3)',
-              }}
+              className={`coach-card${isHead ? ' is-head' : ''}${isAssistant ? ' is-assistant' : ''}`}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-                <div>
-                  <div style={{ fontWeight: 800, fontSize: '16px' }}>{t(lang, coach.nameKey)}</div>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#38bdf8' }}>
-                    {t(lang, coach.titleKey)}
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '2px' }}>
-                  {Array.from({ length: coach.stars }).map((_, idx) => (
-                    <Star key={idx} size={13} fill="#fbbf24" color="#fbbf24" />
-                  ))}
-                </div>
+              <div className="coach-card__photo">
+                <img src={ART.coach(coach.id)} alt={t(lang, coach.nameKey)} draggable={false} />
               </div>
-
-              <p style={{ margin: 0, fontSize: '13px', color: '#cbd5e1', lineHeight: 1.4 }}>
-                {t(lang, coach.descKey)}
-              </p>
-
-              <div
-                style={{
-                  padding: '8px 10px',
-                  borderRadius: '8px',
-                  background: 'rgba(6, 13, 24, 0.65)',
-                  border: '1px solid rgba(56, 189, 248, 0.2)',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  color: '#bae6fd',
-                }}
-              >
-                {t(lang, coach.perkKey)}
+              <div className="coach-card__name">{t(lang, coach.nameKey)}</div>
+              <div className="coach-card__title">{t(lang, coach.titleKey)}</div>
+              <span className="chip chip--perk" title={t(lang, coach.perkKey)}>
+                {t(lang, coachPerkShortKey(coach.id))}
+              </span>
+              <div className="coach-card__stars" aria-label={`${coach.stars}/3`}>
+                {Array.from({ length: 3 }, (_, idx) => (
+                  <span key={idx} className={`coach-star${idx < coach.stars ? ' is-on' : ''}`} aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />
+                    </svg>
+                  </span>
+                ))}
               </div>
+              <div className="coach-card__desc">{t(lang, coach.descKey)}</div>
 
-              {isHead && (
-                <div className="badge-pill" style={{ background: 'rgba(251, 191, 36, 0.2)', color: '#fde68a', alignSelf: 'flex-start' }}>
-                  <UserCheck size={12} />
-                  {t(lang, 'coaches.headActive')} • {t(lang, 'coaches.racesLeft', { n: career.coachContractRacesLeft })}
-                </div>
-              )}
-
-              {isAssistant && (
-                <div className="badge-pill" style={{ background: 'rgba(34, 197, 94, 0.2)', color: '#bbf7d0', alignSelf: 'flex-start' }}>
-                  <Users size={12} />
-                  {t(lang, 'coaches.assistantActive')}
-                </div>
-              )}
-
-              <div style={{ marginTop: 'auto', display: 'flex', flexWrap: 'wrap', gap: '8px', paddingTop: '4px' }}>
+              <div className="coach-card__actions">
                 <button
                   type="button"
                   data-testid={`hire-coach-${coach.id}`}
-                  className={isHead ? 'btn-primary' : 'btn-cyan'}
-                  style={{ flex: 1 }}
+                  className={`gbtn gbtn--md coach-card__action${isHead ? ' gbtn--green' : ''}`}
+                  aria-pressed={isHead}
                   disabled={isHead && career.coachContractRacesLeft > 0}
                   onClick={() => {
                     soundEngine.unlock();
@@ -113,33 +110,44 @@ export function Coaches({ onOpenShop }: CoachesProps) {
                     if (res.ok) soundEngine.playUiConfirm();
                   }}
                 >
-                  {isHead && <Check size={14} />}
-                  {isHead
-                    ? t(lang, 'coaches.activeCoach')
-                    : coach.contractFeeCoins === 0
-                      ? t(lang, 'common.free')
-                      : t(lang, 'coaches.hire', { coins: coach.contractFeeCoins })}
+                  {isHead ? (
+                    <>
+                      <Check strokeWidth={3.4} />
+                      {t(lang, 'coaches.activeCoach')}
+                    </>
+                  ) : coach.contractFeeCoins === 0 ? (
+                    t(lang, 'common.free')
+                  ) : (
+                    <>
+                      <ArtIcon src={ART.icon('coins')} alt="" className="gbtn__art" />
+                      <span className="tabular-nums">
+                        {t(lang, 'coaches.hireShort', { coins: coach.contractFeeCoins })}
+                      </span>
+                    </>
+                  )}
                 </button>
 
                 {!isHead && (
                   <button
                     type="button"
                     data-testid={`assistant-coach-${coach.id}`}
-                    className="btn-ghost"
+                    className="gbtn gbtn--glass gbtn--sm coach-card__action"
+                    aria-pressed={isAssistant}
                     onClick={() => {
                       soundEngine.unlock();
+                      soundEngine.playUiClick();
                       if (!career.secondCoachSlotUnlocked) {
-                        setAssistantCoach(coach.id);
+                        onOpenShop?.();
                         return;
                       }
                       const res = setAssistantCoach(isAssistant ? null : coach.id);
-                      if (res.ok) soundEngine.playUiClick();
+                      if (res.ok) soundEngine.playUiConfirm();
                     }}
                   >
-                    {!career.secondCoachSlotUnlocked && <Lock size={13} />}
+                    {!career.secondCoachSlotUnlocked && <Lock strokeWidth={3} />}
                     {isAssistant
                       ? t(lang, 'coaches.removeAssistant')
-                      : t(lang, 'coaches.setAssistant', { coins: coach.contractFeeCoins })}
+                      : t(lang, 'coaches.setAssistantShort', { coins: coach.contractFeeCoins })}
                   </button>
                 )}
               </div>
@@ -147,6 +155,40 @@ export function Coaches({ onOpenShop }: CoachesProps) {
           );
         })}
       </div>
-    </div>
+
+      {/* Training camps ribbon: one-tap camps + rest (ref 07 bottom strip) */}
+      <section className="camp-ribbon" aria-label={t(lang, 'training.ribbonTitle')}>
+        <div className="camp-ribbon__title">{t(lang, 'training.ribbonTitle')}</div>
+        {TRAINING_CAMP_LIST.map((camp) => (
+          <button
+            key={camp.id}
+            type="button"
+            className="camp-tile"
+            data-testid={`camp-btn-${camp.id}`}
+            onClick={() => {
+              soundEngine.unlock();
+              const res = runTrainingCamp(camp.id);
+              if (res.ok) soundEngine.playUiConfirm();
+            }}
+          >
+            <CampArt campId={camp.id} />
+            <span className="camp-tile__label">{t(lang, `training.camp${cap(camp.id)}`)}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          data-testid="btn-rest-recovery"
+          className="gbtn gbtn--green camp-ribbon__rest"
+          onClick={() => {
+            soundEngine.unlock();
+            soundEngine.playUiConfirm();
+            restRecovery();
+          }}
+        >
+          <ArtIcon src={ART.camp('ice')} alt="" className="gbtn__art" />
+          {t(lang, 'training.restBtn')}
+        </button>
+      </section>
+    </StaffShell>
   );
 }

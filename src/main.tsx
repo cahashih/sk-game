@@ -1,8 +1,3 @@
-import '@fontsource/nunito/400.css';
-import '@fontsource/nunito/700.css';
-import '@fontsource/nunito/800.css';
-import '@fontsource/rubik/600.css';
-import '@fontsource/rubik/700.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';

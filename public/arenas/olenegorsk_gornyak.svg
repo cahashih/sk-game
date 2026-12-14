@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <linearGradient id="sky_olenegorsk_gornyak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#07182b"/>
+      <stop offset="100%" stop-color="#133b5c"/>
+    </linearGradient>
+    <linearGradient id="ice_olenegorsk_gornyak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#93c5fd"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky_olenegorsk_gornyak)"/>
+  
+      <path d="M0,145 Q240,65 480,125 T960,95 L960,210 Q720,175 480,215 T0,195 Z" fill="#22d3ee" opacity="0.22"/>
+      <path d="M80,115 Q320,35 580,105 T960,75 L960,165 Q680,130 420,170 T80,155 Z" fill="#4ade80" opacity="0.18"/>
+      <g fill="#e0f2fe" opacity="0.65">
+        <circle cx="110" cy="48" r="2"/><circle cx="290" cy="36" r="1.5"/><circle cx="520" cy="52" r="2.2"/>
+        <circle cx="710" cy="40" r="1.6"/><circle cx="865" cy="64" r="2"/>
+      </g>
+      <polygon points="0,270 110,175 235,270" fill="#0f293e"/>
+      <polygon points="695,270 815,165 960,270" fill="#0f293e"/>
+      <circle cx="210" cy="110" r="6" fill="#fef08a" opacity="0.9"/>
+      <circle cx="750" cy="110" r="6" fill="#fef08a" opacity="0.9"/>
+  <ellipse cx="480" cy="395" rx="430" ry="138" fill="#1e293b" stroke="#60a5fa" stroke-width="4" opacity="0.92"/>
+  <ellipse cx="480" cy="395" rx="395" ry="118" fill="url(#ice_olenegorsk_gornyak)"/>
+  <ellipse cx="480" cy="395" rx="355" ry="96" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="12 8" opacity="0.75"/>
+  <ellipse cx="480" cy="395" rx="315" ry="74" fill="#0f172a" opacity="0.16"/>
+  <g fill="#f97316">
+    <rect x="135" y="348" width="12" height="7" rx="2"/>
+    <rect x="108" y="392" width="12" height="7" rx="2"/>
+    <rect x="135" y="436" width="12" height="7" rx="2"/>
+    <rect x="813" y="348" width="12" height="7" rx="2"/>
+    <rect x="840" y="392" width="12" height="7" rx="2"/>
+    <rect x="813" y="436" width="12" height="7" rx="2"/>
+  </g>
+  <line x1="480" y1="470" x2="480" y2="513" stroke="#ef4444" stroke-width="4"/>
+  <rect x="28" y="24" width="350" height="66" rx="12" fill="#020617" opacity="0.72" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="46" y="53" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#f8fafc">Olenegorsk Ice Oval</text>
+  <text x="46" y="76" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#bae6fd">Olenegorsk • 400m • Polar Dusk</text>
+</svg>

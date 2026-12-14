@@ -7,62 +7,10 @@ import {
 } from '../../sdk/vkGate';
 import './VkOnlyGate.css';
 
-interface VkGateCopy {
-  pageTitle: string;
-  badge: string;
-  title: string;
-  subtitle: string;
-  bullets: [string, string, string];
-  cta: string;
-  footer: string;
-}
-
-// Self-contained copy so Yandex builds tree-shake this component and never contain VK-only strings.
-const VK_GATE_COPY: Record<SupportedLang, VkGateCopy> = {
-  ru: {
-    pageTitle: 'Лёд и Секунды — Вход через ВКонтакте',
-    badge: 'ТОЛЬКО ВКОНТАКТЕ',
-    title: 'Лёд и Секунды',
-    subtitle:
-      'Игра запускается внутри ВКонтакте — ваш аккаунт сохраняет карьеру, разряды ЕВСК, катки и рекорды.',
-    bullets: [
-      'Облачное сохранение карьеры и разрядов ЕВСК',
-      'Дуэли с призраками друзей ВКонтакте',
-      'Таблица рекордов игроков на аренах РФ и мира',
-    ],
-    cta: 'Войти через ВКонтакте',
-    footer: 'Откроется официальная страница игры во ВКонтакте',
-  },
-  en: {
-    pageTitle: 'Speed Skating Pro — Play on VK',
-    badge: 'VK GAMES ONLY',
-    title: 'Speed Skating Pro',
-    subtitle:
-      'This game runs inside VK so your account syncs career progress, EVSK ranks, stadiums, and records.',
-    bullets: [
-      'Cloud sync for career progress and EVSK ranks',
-      'Friend ghost duels via VK invites',
-      'Verified VK player leaderboards across world ovals',
-    ],
-    cta: 'Open in VK',
-    footer: 'Opens the official game page on VK',
-  },
-  tr: {
-    pageTitle: 'Speed Skating Pro — VK ile Giriş',
-    badge: 'SADECE VK OYUNLARI',
-    title: 'Speed Skating Pro',
-    subtitle:
-      'Bu oyun yalnızca VK içinde çalışır; hesabınız kariyerinizi, EVSK derecelerinizi ve rekorlarınızı korur.',
-    bullets: [
-      'Kariyer ve EVSK dereceleri için bulut kayıt',
-      'VK arkadaş hayaletleriyle düello yarışları',
-      'Dünya pistlerinde doğrulanmış liderlik tablosu',
-    ],
-    cta: 'VK ile Aç',
-    footer: 'VK üzerindeki resmi oyun sayfasını açar',
-  },
-};
-
+import ru from '../../locales/vk-ru.json';
+import en from '../../locales/vk-en.json';
+import tr from '../../locales/vk-tr.json';
+const VK_GATE_COPY={ru,en,tr};
 const LANG_OPTIONS: SupportedLang[] = ['ru', 'en', 'tr'];
 
 function getFallbackVkUrl(): string {
@@ -112,7 +60,7 @@ export const VkOnlyGate: React.FC = () => {
       <section className="vk-gate-card" aria-labelledby="vk-gate-heading">
         <div className="vk-gate-topbar">
           <span className="vk-gate-badge">{copy.badge}</span>
-          <div className="vk-gate-langs" role="group" aria-label="Language">
+          <div className="vk-gate-langs" role="group" aria-label={copy.language}>
             {LANG_OPTIONS.map((code) => (
               <button
                 key={code}

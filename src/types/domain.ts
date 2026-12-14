@@ -49,6 +49,29 @@ export type BladeBendPreset = IceHardness;
 export type TrainingCampId = 'ice' | 'bike' | 'gym' | 'weights';
 export type GearSlot = 'blades' | 'boots' | 'suit' | 'visor';
 
+/** The 9 animated skater skins shipped in the race sprite pack (`public/race/skater_*`). */
+export type SkaterSkinId =
+  | 'player'
+  | 'female'
+  | 'gold_pro'
+  | 'rival'
+  | 'rival_female'
+  | 'rival_orange'
+  | 'rival_iceblue'
+  | 'rival_canada'
+  | 'rival_japan';
+
+/** Broadcast backdrop style picked per arena and weather. */
+export type RacePanoramaId =
+  | 'indoor'
+  | 'outdoor'
+  | 'arctic_aurora'
+  | 'alpine_day'
+  | 'winter_day'
+  | 'world_cup'
+  | 'snowstorm'
+  | 'sunset';
+
 export interface StadiumMediaManifest {
   localPath: string;
   fallbackSvgPath: string;
@@ -58,12 +81,15 @@ export interface StadiumMediaManifest {
   title: string;
 }
 
+export type StadiumRegionId = 'nw' | 'center' | 'ural_siberia' | 'fareast' | 'world';
+
 export interface StadiumConfig {
   id: string;
   nameKey: string;
   cityKey: string;
   countryKey: string;
   descKey: string;
+  region?: StadiumRegionId;
   lapLengthM: number;
   availableTrackLengthsM: number[];
   altitudeM: number;
@@ -423,3 +449,5 @@ export interface MockOverlayState {
 }
 
 export type { SupportedLang, YandexProduct, LeaderboardEntry };
+
+export type FootSide = 'L' | 'R';

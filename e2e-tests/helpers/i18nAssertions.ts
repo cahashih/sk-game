@@ -220,12 +220,36 @@ export async function walkAllScreensAndAssertI18n(
   visited.push('Home');
 
   for (const target of ALL_NAV_TARGETS) {
+    // Every screen opens from the sport base and closes with the same back button,
+    // so the walk returns to the base before opening the next screen (the first
+    // pass may also start from wherever the caller left the app).
+    if (!(await browser.findSelector(['[data-testid="btn-start-race"]']))) {
+      await browser.returnToSportBase();
+      await sleep(120);
+    }
+
     const found = await browser.findSelector(target.selectors, target.textPattern);
     if (!found) {
       throw new Error(
         `Navigation target "${target.label}" not found on ${langLabel} UI (tried ${target.selectors.join(', ')})`
       );
     }
+
+    if (target.label === 'QuickRaceSetup') {
+      // The base is the quick-race home: its setup is a modal over it, and the big
+      // START button launches a race, so only the modal is opened and checked here.
+      await browser.clickResilient(['[data-testid="btn-open-setup"]']);
+      await sleep(120);
+      const modalText = await browser.evaluate<string>(
+        () => (document.body.innerText || '').trim()
+      );
+      assertNoRawI18nKeys(modalText, `${target.label}(${langLabel})`);
+      await browser.clickResilient(['[data-testid="btn-close-setup"]']);
+      await sleep(80);
+      visited.push(target.label);
+      continue;
+    }
+
     await browser.clickResilient(target.selectors, target.textPattern, useTouch);
     await sleep(120);
     const screenText = await browser.evaluate<string>(

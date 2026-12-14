@@ -308,6 +308,12 @@ export class SoundEngine {
         case 'push_good':
           this.playSkateScrape(0.65);
           break;
+        case 'crossover_complete':
+          if (evt.skaterId === 'player' || evt.detail === 'team_rotation') {
+            this.playSkateScrape(0.8);
+            this.playTone(660, 990, 0.12, 'sine', 0.14);
+          }
+          break;
         case 'block_hit':
           this.playBlockHit();
           break;

@@ -1,0 +1,209 @@
+:root {
+  /* Glass HUD */
+  --hud-glass: rgba(11, 24, 48, 0.72);
+  --hud-glass-strong: rgba(6, 15, 32, 0.92);
+  --hud-border: rgba(140, 215, 255, 0.35);
+  --hud-border-strong: rgba(125, 211, 252, 0.62);
+  --hud-blur: blur(12px);
+
+  /* Palette */
+  --navy-950: #050e1e;
+  --navy-900: #071428;
+  --navy-800: #0b1e3c;
+  --navy-700: #12305c;
+  --navy-600: #1a4279;
+  --cyan-200: #bae6fd;
+  --cyan-300: #7dd3fc;
+  --cyan-400: #38bdf8;
+  --cyan-500: #0ea5e9;
+  --sky-top: #7fe0ff;
+  --sky-bottom: #1263c2;
+  --green-top: #54e86c;
+  --green-mid: #22b83e;
+  --green-bottom: #15872b;
+  --green-edge: #0d5c1d;
+  --green-pale: #bbf7d0;
+  --gold-top: #ffd43b;
+  --gold-bottom: #f08c00;
+  --gold-edge: #9c5200;
+  --gold-pale: #fff3bf;
+  --orange-top: #ffb347;
+  --orange-bottom: #f0760b;
+  --orange-edge: #8c3f00;
+  --teal-top: #4be3d6;
+  --teal-bottom: #12b3a6;
+  --teal-edge: #0a6b63;
+  --violet-top: #c77df5;
+  --violet-bottom: #8e3fd9;
+  --violet-edge: #4f1f80;
+  --red-top: #ff6b6b;
+  --red-bottom: #e03131;
+  --red-edge: #7f1d1d;
+  --text: #f0f9ff;
+  --text-muted: #a9c7e6;
+  --text-dim: #7f9dc0;
+
+  --font-copy: 'Nunito', 'Segoe UI', sans-serif;
+  --glass-outline: 1px solid var(--hud-border);
+  --modal-shade: rgba(3, 10, 24, 0.62);
+  --capsule-radius: 999px;
+  /* Type */
+  --font-ui: 'Montserrat', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-num: 'Montserrat', 'Nunito', monospace;
+
+  /* Scale: 1 "reference pixel" of the 1376x768 mockups, clamped for readability */
+  --u: max(0.66px, min(calc(100vw / 1376), calc(100dvh / 768)));
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+
+  --text-shadow: 0 2px 0 rgba(3, 15, 35, 0.55), 0 0 8px rgba(3, 15, 35, 0.35);
+  --radius-panel: 18px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100vw;
+  height: 100%;
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--navy-950);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-weight: 800;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+[role='button']:focus-visible {
+  outline: 3px solid var(--cyan-300);
+  outline-offset: 3px;
+}
+
+img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+canvas[data-testid='race-canvas'] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--navy-950);
+}
+
+.screen-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.tabular-nums {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Visually hidden but still rendered (1x1, clipped): screen-reader text and
+   the <select> mirrors that keep automation / assistive tech in sync. */
+.sr-only {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Screen title (uppercase, as in the approved mockups) */
+.h-title {
+  margin: 0;
+  font-size: calc(34 * var(--u));
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: var(--text-shadow);
+  white-space: nowrap;
+}
+
+/* Floating error toast (replaces the old top-bar alert row) */
+.toast {
+  position: absolute;
+  top: calc(14 * var(--u) + var(--safe-t));
+  left: 50%;
+  z-index: 80;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(92vw, 520px);
+  padding: 8px 8px 8px 16px;
+  border-radius: 999px;
+  background: rgba(150, 29, 29, 0.94);
+  border: 2px solid #ffb4b4;
+  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: calc(16 * var(--u));
+  font-weight: 800;
+  text-align: center;
+}
+
+.toast__close {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 767px) {
+  .h-title {
+    font-size: 18px;
+  }
+  .toast {
+    font-size: 13px;
+    top: calc(10px + var(--safe-t));
+  }
+}

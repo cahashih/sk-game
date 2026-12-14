@@ -1,0 +1,230 @@
+/* ========================================================================
+   Shared glossy widgets: buttons, pills, panels, tiles, meters, modal, ribbon
+   ======================================================================== */
+
+/* ---------- Glossy 3D button ---------- */
+.gbtn {
+  --gloss: linear-gradient(180deg, var(--g-top) 0%, var(--g-mid) 48%, var(--g-bottom) 100%);
+  --g-top: var(--sky-top);
+  --g-mid: #35acf2;
+  --g-bottom: var(--sky-bottom);
+  --g-edge: #0b4a8f;
+  --g-rim: #cfeeff;
+  --g-fg: #fff;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35em;
+  min-height: 44px;
+  padding: 0.5em 1.05em;
+  border: 2px solid var(--g-rim);
+  border-radius: 16px;
+  background: var(--gloss);
+  color: var(--g-fg);
+  font-family: inherit;
+  font-weight: 900;
+  font-size: calc(22 * var(--u));
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  text-shadow: var(--text-shadow);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 3px var(--navy-900),
+    0 5px 0 var(--g-edge),
+    0 10px 18px rgba(2, 6, 23, 0.45),
+    inset 0 3px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -10px 16px rgba(0, 0, 0, 0.12);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    filter 0.15s ease;
+}
+
+.gbtn::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 5%;
+  right: 5%;
+  top: 4%;
+  height: 46%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+.gbtn:hover:not(:disabled) {
+  filter: brightness(1.08) saturate(1.06);
+}
+
+.gbtn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    0 0 0 3px var(--navy-900),
+    0 1px 0 var(--g-edge),
+    0 4px 10px rgba(2, 6, 23, 0.45),
+    inset 0 3px 0 rgba(255, 255, 255, 0.3);
+}
+
+.gbtn:disabled {
+  filter: saturate(0.3) brightness(0.72);
+  cursor: not-allowed;
+}
+
+.gbtn svg {
+  flex: 0 0 auto;
+  width: 1.15em;
+  height: 1.15em;
+  filter: drop-shadow(0 2px 0 rgba(6, 30, 60, 0.35));
+}
+
+.gbtn__art {
+  flex: 0 0 auto;
+  width: 1.6em;
+  height: 1.6em;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 2px rgba(6, 30, 60, 0.35));
+}
+
+.gbtn--green {
+  --g-top: var(--green-top);
+  --g-mid: var(--green-mid);
+  --g-bottom: var(--green-bottom);
+  --g-edge: var(--green-edge);
+  --g-rim: #eafff0;
+}
+.gbtn--gold {
+  --g-top: var(--gold-top);
+  --g-mid: #ffb70a;
+  --g-bottom: var(--gold-bottom);
+  --g-edge: var(--gold-edge);
+  --g-rim: #fff3bf;
+  --g-fg: #3b2300;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.gbtn--red {
+  --g-top: var(--red-top);
+  --g-mid: #ef4747;
+  --g-bottom: var(--red-bottom);
+  --g-edge: var(--red-edge);
+  --g-rim: #ffd6d6;
+}
+.gbtn--glass {
+  --g-top: #3a72b8;
+  --g-mid: #1f5296;
+  --g-bottom: #133a6e;
+  --g-edge: #081f42;
+  --g-rim: var(--hud-border-strong);
+}
+.gbtn--teal {
+  --g-top: var(--teal-top);
+  --g-mid: #26c9bc;
+  --g-bottom: var(--teal-bottom);
+  --g-edge: var(--teal-edge);
+  --g-rim: #d4fff9;
+}
+.gbtn--violet {
+  --g-top: var(--violet-top);
+  --g-mid: #a855f0;
+  --g-bottom: var(--violet-bottom);
+  --g-edge: var(--violet-edge);
+  --g-rim: #f0d8ff;
+}
+.gbtn--orange {
+  --g-top: var(--orange-top);
+  --g-mid: #fb8f2c;
+  --g-bottom: var(--orange-bottom);
+  --g-edge: var(--orange-edge);
+  --g-rim: #ffe8cc;
+}
+
+.gbtn--xl {
+  font-size: calc(40 * var(--u));
+  border-radius: calc(22 * var(--u));
+}
+.gbtn--lg {
+  font-size: calc(28 * var(--u));
+}
+.gbtn--md {
+  font-size: calc(22 * var(--u));
+}
+.gbtn--sm {
+  font-size: calc(17 * var(--u));
+  min-height: 36px;
+  border-radius: 12px;
+}
+
+/* ---------- Round glossy icon button ---------- */
+.round-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  align-items: center;
+  justify-content: center;
+  width: calc(74 * var(--u));
+  height: calc(72 * var(--u));
+  min-width: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 3px solid #cfeeff;
+  border-radius: 30%;
+  background: linear-gradient(180deg, #8ce4ff 0%, #35acf2 48%, #1263c2 100%);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 3px var(--navy-900),
+    0 5px 0 #0b4a8f,
+    0 8px 14px rgba(2, 6, 23, 0.45),
+    inset 0 4px 6px rgba(255, 255, 255, 0.5);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    filter 0.15s ease;
+}
+
+.round-btn svg {
+  width: 54%;
+  height: 54%;
+  filter: drop-shadow(0 2px 0 rgba(6, 30, 60, 0.45));
+}
+
+.round-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.round-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 0 0 3px var(--navy-900),
+    0 2px 0 #0b4a8f,
+    0 5px 10px rgba(2, 6, 23, 0.45),
+    inset 0 4px 6px rgba(255, 255, 255, 0.35);
+}
+
+.round-btn.is-muted {
+  filter: saturate(0.45) brightness(0.82);
+}
+
+.round-btn--text {
+  font-size: calc(22 * var(--u));
+  letter-spacing: 0.02em;
+  text-shadow: var(--text-shadow);
+}
+
+.round-btn--square {
+  border-radius: 24%;
+}
+
+.round-btn--sm {
+  width: calc(46 * var(--u));
+  height: calc(46 * var(--u));
+  min-width: 34px;
+  min-height: 34px;
+  border-width: 2px;
+}

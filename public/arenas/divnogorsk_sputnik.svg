@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <linearGradient id="sky_divnogorsk_sputnik" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#09213a"/>
+      <stop offset="100%" stop-color="#19486e"/>
+    </linearGradient>
+    <linearGradient id="ice_divnogorsk_sputnik" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe"/>
+      <stop offset="100%" stop-color="#93c5fd"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky_divnogorsk_sputnik)"/>
+  
+      <polygon points="0,275 160,128 320,275" fill="#1e3a5f"/>
+      <polygon points="240,275 450,95 660,275" fill="#254873"/>
+      <polygon points="560,275 765,120 960,275" fill="#1e3a5f"/>
+      <polygon points="410,129 450,95 490,129 465,122 450,132 435,122" fill="#f8fafc" opacity="0.9"/>
+      <polygon points="128,158 160,128 192,158" fill="#e0f2fe" opacity="0.82"/>
+      <circle cx="205" cy="96" r="6" fill="#fef08a" opacity="0.9"/>
+      <circle cx="755" cy="96" r="6" fill="#fef08a" opacity="0.9"/>
+  <ellipse cx="480" cy="395" rx="430" ry="138" fill="#1e293b" stroke="#60a5fa" stroke-width="4" opacity="0.92"/>
+  <ellipse cx="480" cy="395" rx="395" ry="118" fill="url(#ice_divnogorsk_sputnik)"/>
+  <ellipse cx="480" cy="395" rx="355" ry="96" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="12 8" opacity="0.75"/>
+  <ellipse cx="480" cy="395" rx="315" ry="74" fill="#0f172a" opacity="0.16"/>
+  <g fill="#f97316">
+    <rect x="135" y="348" width="12" height="7" rx="2"/>
+    <rect x="108" y="392" width="12" height="7" rx="2"/>
+    <rect x="135" y="436" width="12" height="7" rx="2"/>
+    <rect x="813" y="348" width="12" height="7" rx="2"/>
+    <rect x="840" y="392" width="12" height="7" rx="2"/>
+    <rect x="813" y="436" width="12" height="7" rx="2"/>
+  </g>
+  <line x1="480" y1="470" x2="480" y2="513" stroke="#ef4444" stroke-width="4"/>
+  <rect x="28" y="24" width="350" height="66" rx="12" fill="#020617" opacity="0.72" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="46" y="53" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#f8fafc">Sputnik Stadium</text>
+  <text x="46" y="76" font-family="Arial, sans-serif" font-size="14" font-weight="600" fill="#bae6fd">Divnogorsk • 400m • Yenisei Peaks</text>
+</svg>

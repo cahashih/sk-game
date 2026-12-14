@@ -1,0 +1,130 @@
+const DEG = Math.PI / 180;
+
+/**
+ * Broadcast camera, calibrated on the approved race frames: just outside the boards,
+ * the skater centred with the skates at 73 % of the height and the far boards meeting
+ * the stands at 30 %. The lens is yawed off the track normal: back along the travel
+ * during the race, so the track recedes behind the skater as on the frames, and
+ * forward in the photo-finish shot, so the finish line is seen coming.
+ */
+export const SIDE_VIEW = {
+  anchorX: 0.5,
+  finishAnchorX: 0.44,
+  anchorFeetY: 0.73,
+  skaterHeightRatio: 0.31,
+  portraitAnchorX: 0.44,
+  portraitAnchorFeetY: 0.72,
+  portraitSkaterHeightRatio: 0.21,
+  portraitZoomMin: 0.8,
+  camHeightM: 2.7,
+  camBeyondBoardsM: 1.6,
+  yawRad: 27 * DEG,
+  zoomMin: 0.42,
+  finishZoom: 1.2,
+  rangeBackM: 56,
+  rangeFwdM: 80,
+  farRangeFwdM: 240,
+} as const;
+
+/** Chase camera: high behind the skater, looking along the lane. */
+export const CHASE_VIEW = {
+  backM: 6.5,
+  heightM: 3.6,
+  skaterHeightRatio: 0.3,
+  portraitSkaterHeightRatio: 0.24,
+  feetY: 0.86,
+  zoomMin: 0.62,
+  rangeBackM: 9,
+  rangeFwdM: 85,
+} as const;
+
+/** Head-on photo-finish camera: past the line, looking back at the finishers. */
+export const FINISH_VIEW = {
+  pastLineM: 9,
+  latM: 2.75,
+  heightM: 1.5,
+  skaterHeightRatio: 0.46,
+  portraitSkaterHeightRatio: 0.34,
+  feetY: 0.84,
+  /** Frozen "photo finish" beat before the side-on celebration shot. */
+  holdSec: 0.85,
+  rangeBackM: 48,
+} as const;
+
+export const BOARD_HEIGHT_M = 1.0;
+export const LUNGE_DISTANCE_M = 15;
+export const MIN_DEPTH_M = 0.7;
+export const SAMPLE_STEP_M = 1.25;
+export const FAR_SAMPLE_STEP_M = 5;
+/** Apparent distance of the opposite side of the oval: where the panorama meets the ground. */
+export const FAR_STANDS_DEPTH_M = 70;
+/** Rivals further than this along the track are covered by the duel strip, not the lens. */
+export const AUTO_ZOOM_MAX_GAP_M = 40;
+
+/** Radius of the rhythm dial, in metres on the ice. */
+export const RING_RADIUS_M = 1.55;
+/** The dial is centred slightly ahead of the skates, as on the approved frames. */
+export const RING_LEAD_M = 0.5;
+/** Lifetime of the white photo-finish flash. */
+export const FINISH_FLASH_SEC = 0.85;
+export const MAX_SPRAY_PARTICLES = 70;
+/** Fallback-figure scale that maps onto the slipstream ribbons' nominal stroke weight. */
+export const RIBBON_SCALE_REF = 2.7;
+
+export const FINISH_HOLD_MS = 2100;
+export const FLASH_SEC = 0.45;
+export const PUSH_FEEDBACK_SEC = 0.95;
+export const MAX_FRAME_SEC = 0.05;
+export const STEER_THRESHOLD_PX = 18;
+export const START_RUN_DISTANCE_M = 40;
+export const TUCK_GLIDE_SHARE = 0.55;
+export const BOOST_BURST_SEC = 0.7;
+export const STRIDE = {
+  minHz: 0.62,
+  maxHz: 1.42,
+  speedGain: 0.009,
+  launchHz: 1.32,
+  launchDistance: 24,
+  releaseDistance: 0.58,
+  rollRad: 0.045,
+  leanRate: 8,
+  // At the two green windows (0.25/0.75) a leg is driving into extension.
+  pushOffset: 0.12,
+  syncGain: 6,
+  maxCorrectionHz: 0.32,
+};
+export const CAMERA_DAMPING = { widen: 4.5, tighten: 1.8, finish: 5, heading: 12 };
+export const SPRAY = {
+  pushCount: 6,
+  gravity: 160,
+  minSpeed: 8,
+  lifeSec: 0.45,
+  lifeJitter: 0.2,
+  rate: 45,
+  referenceHeight: 76,
+  speed: 18,
+  spread: 25,
+  lift: 14,
+};
+export const ART_TIMEOUT_MS = 2500;
+
+// Dimensions in metres, phase in full left/right cycles.
+export const SKATING_POSE = {
+  thigh: 0.455,
+  shin: 0.44,
+  hipHalfWidth: 0.088,
+  ankle: 0.112,
+  blade: 0.426,
+  shoulderHalfWidth: 0.18,
+  contact: 0.54,
+  glide: 0.17,
+  recoveryLift: 0.165,
+  transfer: 0.155,
+  turnBank: 0.44,
+  turnCross: 0.32,
+  finishReachM: 3.8,
+  burstDecay: 5,
+  pushDecay: 8,
+  readyScale: 1.17,
+  chaseScale: 1.33,
+};

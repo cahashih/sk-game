@@ -1,0 +1,150 @@
+import { Lock } from 'lucide-react';
+import { soundEngine } from '../../audio/SoundEngine';
+import { EVSK_RANKS, getStadiumEffectiveMaxRank } from '../../config/evsk';
+import { t } from '../../i18n';
+import { useGameStore } from '../../store/gameStore';
+import type { StadiumConfig } from '../../types/domain';
+import { ART } from '../art';
+import { click } from '../click';
+import { ArtIcon } from '../components/ArtIcon';
+
+interface Props {
+  stadium: StadiumConfig;
+  src: string;
+  onFailed: (id: string) => void;
+  onSelectForRace: () => void;
+}
+function iceLabelKey(stadium: StadiumConfig): string {
+  return `workshop.bend${stadium.iceHardness[0].toUpperCase()}${stadium.iceHardness.slice(1)}`;
+}
+
+export function ArenaCard({ stadium, src, onFailed, onSelectForRace }: Props) {
+  const career = useGameStore((s) => s.career);
+  const selectStadium = useGameStore((s) => s.selectStadium);
+  const unlockStadium = useGameStore((s) => s.unlockStadium);
+  const lang = career.lang;
+  const unlocked = career.unlockedStadiumIds.includes(stadium.id);
+  const selected = career.selectedStadiumId === stadium.id;
+  const maxRank = getStadiumEffectiveMaxRank(stadium);
+  return (
+    <aside className="panel arena-card" data-testid="arena-preview-card">
+      <div className="arena-card__photo">
+        <img
+          src={src}
+          alt={t(lang, stadium.nameKey)}
+          draggable={false}
+          onError={() => onFailed(stadium.id)}
+        />
+        <span className="chip chip--rank">{t(lang, EVSK_RANKS[maxRank].shortKey)}</span>
+      </div>
+      <div className="arena-card__title">
+        {t(lang, stadium.cityKey)} • {t(lang, stadium.nameKey)}
+      </div>
+      <div className="arena-card__stars" aria-label={`${stadium.iceQualityStars}/5`}>
+        {Array.from({ length: stadium.iceQualityStars }, (_, idx) => (
+          <svg key={idx} viewBox="0 0 24 24" className="star" aria-hidden="true">
+            <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />
+          </svg>
+        ))}
+      </div>
+
+      <div className="arena-card__stats">
+        <span className="stat-tile">
+          <ArtIcon src={ART.icon('snowflake')} alt="" className="stat-tile__art" />
+          <b className="tabular-nums">{stadium.iceTempC}°C</b>
+        </span>
+        <span className="stat-tile">
+          <ArtIcon src={ART.icon('wind')} alt="" className="stat-tile__art" />
+          <b className="tabular-nums">
+            {stadium.baseWindMs.toFixed(1)} {t(lang, 'common.metersShort')}/
+            {t(lang, 'common.secondsShort')}
+          </b>
+        </span>
+        <span className="stat-tile stat-tile--oval">
+          <span className="oval-glyph" aria-hidden="true" />
+          <b className="tabular-nums">
+            {stadium.lapLengthM}
+            {t(lang, 'common.metersShort')}
+          </b>
+        </span>
+        <span className="stat-tile stat-tile--rank">
+          <ArtIcon src={ART.evskShield(maxRank)} alt="" className="stat-tile__art stat-tile__art--lg" />
+          <b>{t(lang, EVSK_RANKS[maxRank].shortKey)}</b>
+        </span>
+      </div>
+
+      <dl className="arena-facts">
+        <div>
+          <dt>{t(lang, 'stadiums.altitudeShort')}</dt>
+          <dd className="tabular-nums">
+            {stadium.altitudeM} {t(lang, 'common.metersShort')}
+          </dd>
+        </div>
+        <div>
+          <dt>{t(lang, 'stadiums.roofShort')}</dt>
+          <dd>{t(lang, stadium.indoor ? 'stadiums.indoorShort' : 'stadiums.outdoorShort')}</dd>
+        </div>
+        <div>
+          <dt>{t(lang, 'stadiums.iceShort')}</dt>
+          <dd>{t(lang, iceLabelKey(stadium))}</dd>
+        </div>
+        <div>
+          <dt>{t(lang, 'stadiums.timingShort')}</dt>
+          <dd className={stadium.hasElectronicTiming ? 'is-ok' : 'is-warn'}>
+            {t(
+              lang,
+              stadium.hasElectronicTiming
+                ? 'stadiums.electronicTimingShort'
+                : 'stadiums.manualTimingShort'
+            )}
+          </dd>
+        </div>
+      </dl>
+
+      <div className="arena-card__license">
+        {t(lang, 'stadiums.licenseCredit', {
+          author: stadium.media.author,
+          license: stadium.media.license,
+        })}
+      </div>
+
+      {unlocked ? (
+        <button
+          type="button"
+          className={`gbtn gbtn--lg arena-card__cta${selected ? ' gbtn--glass' : ' gbtn--green'}`}
+          data-testid="select-arena-current"
+          onClick={() => {
+            soundEngine.unlock();
+            soundEngine.playUiConfirm();
+            selectStadium(stadium.id);
+            onSelectForRace();
+          }}
+        >
+          <svg viewBox="0 0 24 24" className="ico" aria-hidden="true">
+            <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
+          </svg>
+          <ArtIcon src={ART.icon('workshop')} alt="" className="gbtn__art" />
+          {t(lang, 'stadiums.select')}
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="gbtn gbtn--gold gbtn--lg arena-card__cta"
+          data-testid="unlock-arena-current"
+          onClick={click(() => {
+            const res = unlockStadium(stadium.id);
+            if (res.ok) soundEngine.playUiConfirm();
+          })}
+        >
+          <Lock strokeWidth={3} />
+          {t(lang, 'stadiums.unlock', { coins: stadium.unlockCostCoins })}
+          <small>
+            {t(lang, 'stadiums.requiredRank', {
+              rank: t(lang, EVSK_RANKS[stadium.requiredRank].shortKey),
+            })}
+          </small>
+        </button>
+      )}
+    </aside>
+  );
+}

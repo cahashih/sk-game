@@ -1,0 +1,232 @@
+/* ---------------------------------------------------------------
+   Finish banner (photo-finish beat) and pause dialog
+   --------------------------------------------------------------- */
+.race-finish-banner {
+  position: absolute;
+  left: 50%;
+  top: 31%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: max(10px, calc(16 * var(--u))) max(24px, calc(48 * var(--u)));
+  border-radius: max(14px, calc(24 * var(--u)));
+  border: 2px solid rgba(255, 211, 77, 0.85);
+  background: var(--hud-glass-strong);
+  backdrop-filter: var(--hud-blur);
+  -webkit-backdrop-filter: var(--hud-blur);
+  box-shadow:
+    0 14px 40px rgba(2, 8, 23, 0.5),
+    0 0 0 6px rgba(255, 211, 77, 0.14);
+  animation: finish-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.race-finish-banner__title {
+  font-size: max(30px, calc(52 * var(--u)));
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  text-shadow:
+    0 3px 0 #b45309,
+    0 0 22px rgba(255, 200, 60, 0.7);
+}
+
+.race-finish-banner__time {
+  font-size: max(18px, calc(34 * var(--u)));
+  font-weight: 900;
+  color: #fef3c7;
+}
+
+.race-finish-banner--dq {
+  border-color: rgba(254, 202, 202, 0.9);
+  box-shadow:
+    0 14px 40px rgba(2, 8, 23, 0.5),
+    0 0 0 6px rgba(248, 113, 113, 0.16);
+}
+
+.race-finish-banner--dq .race-finish-banner__title {
+  font-size: max(20px, calc(38 * var(--u)));
+  text-shadow:
+    0 3px 0 #7f1d1d,
+    0 0 22px rgba(248, 113, 113, 0.6);
+}
+
+.race-pause {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 6, 23, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.race-pause__card {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid var(--hud-border-strong);
+  background: var(--hud-glass-strong);
+  box-shadow:
+    0 24px 60px rgba(2, 8, 23, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  text-align: center;
+}
+
+.race-pause__title {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+@keyframes boost-breathe {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.12);
+  }
+}
+
+@keyframes swap-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(253, 224, 71, 0),
+      0 6px 18px rgba(2, 8, 23, 0.28);
+  }
+  50% {
+    box-shadow:
+      0 0 0 8px rgba(253, 224, 71, 0.35),
+      0 0 26px rgba(251, 191, 36, 0.75);
+  }
+}
+
+@keyframes finish-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boost-orb,
+  .boost-orb.is-burning,
+  .hud-pill-btn--swap.is-glowing,
+  .race-finish-banner {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------
+   Phones: smaller glass, the telemetry chips stay out of the way
+   --------------------------------------------------------------- */
+@media (max-width: 640px), (max-width: 820px) and (orientation: portrait) {
+  .race-hud {
+    --hud-centre-half: 84px;
+  }
+
+  .race-hud__meta {
+    display: none;
+  }
+
+  .race-hud__lap-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .race-hud__status {
+    max-width: calc(100vw - 102px);
+  }
+
+  .hud-pill {
+    height: 26px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .hud-chip {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .scoreboard {
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .duel {
+    gap: 3px;
+    height: 24px;
+    padding: 0 5px;
+  }
+
+  .duel__band {
+    width: 14px;
+  }
+
+  .duel__vs {
+    padding: 0;
+  }
+
+  .duel__avatar {
+    width: 20px;
+    height: 20px;
+  }
+
+  .duel__energy {
+    width: 24px;
+  }
+
+  .duel__hr {
+    display: none;
+  }
+
+  .flag {
+    width: 12px;
+    height: 9px;
+  }
+
+  .hud-float-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .race-hud__float {
+    gap: 8px;
+  }
+}
+
+
+@media (max-width: 640px) {
+  .race-finish-banner__title { font-size: min(5vw, 24px); }
+  .hud-chip--phase { max-width: 23vw; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 22px; }
+  .hud-pill--lap { padding-inline: 6px; gap: 3px; font-size: 10px; }
+  .scoreboard { font-size: 11px; padding-inline: 6px; gap: 4px; }
+  .scoreboard__distance { max-width: 22vw; white-space: normal; line-height: 1; text-align: center; }
+  .hud-chip--points, .hud-chip--warn, .hud-chip--danger {
+    white-space: normal;
+    height: auto;
+    padding-block: 4px;
+    text-align: center;
+  }
+}

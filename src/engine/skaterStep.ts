@@ -1,0 +1,206 @@
+import { DISTANCES_CONFIG } from '../config/distances';
+import { SKATING } from '../config/raceRules';
+import type { RaceSkaterState } from '../types/domain';
+import { chooseAiPaceMode } from './aiPacing';
+import {
+  computeCanonicalDs,
+  computeEffectiveModifiers,
+  computeSkaterTargetMaxSpeedMs,
+  computeSlipstreamState,
+  EffectiveAthleteModifiers,
+  evaluatePushInput,
+  getRhythmCycleHz,
+  PASSIVE_RHYTHM_MULT,
+  stepCurveDynamics,
+  stepSkaterPhysiology,
+  stepSkaterSpeed,
+} from './physics';
+import { roundToCentisecond, type RaceStep } from './raceRuntime';
+import { normalizeS, projectOvalPosition } from './trackGeometry';
+
+export interface StepForces {
+  timeScale: number;
+  modifiersCache: Record<string, EffectiveAthleteModifiers>;
+  perfectHalf: number;
+  goodHalf: number;
+  subDt: number;
+  consumePush: boolean;
+  rhythmCursor: number;
+}
+export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepForces) {
+  const { state, skaters, runtime, events, exactClockSec, input } = step;
+  const { modifiersCache, perfectHalf, goodHalf, subDt, consumePush, rhythmCursor } = forces;
+  const meta = state._internal;
+  const distCfg = DISTANCES_CONFIG[state.distanceId];
+  const rt = runtime[sk.id];
+  const prof = meta.skaterProfiles[sk.id];
+  const mods =
+    modifiersCache[sk.id] ??
+    (modifiersCache[sk.id] = computeEffectiveModifiers(
+      prof,
+      meta.stadium,
+      sk.isPlayer ? state.activeCoachId : 'veteran_mentor',
+      sk.isPlayer ? state.assistantCoachId : null
+    ));
+
+  if (rt.rotationDropTimerSec > 0) {
+    rt.rotationDropTimerSec = Math.max(0, rt.rotationDropTimerSec - subDt);
+  }
+  if (rt.rotationSurgeTimerSec > 0) {
+    rt.rotationSurgeTimerSec = Math.max(0, rt.rotationSurgeTimerSec - subDt);
+  }
+  if (rt.lastPushImpulseTimerSec > 0) {
+    rt.lastPushImpulseTimerSec = Math.max(0, rt.lastPushImpulseTimerSec - subDt);
+  }
+
+  sk.inDraft = computeSlipstreamState(sk, skaters, state.geometry, distCfg.hasCrossovers);
+
+  let pushMissLactate = 0;
+  let spamBlockedSpeedGain = false;
+
+  if (sk.isPlayer) {
+    sk.paceMode = input.paceMode;
+    if (consumePush) {
+      const timeSinceLast = exactClockSec - rt.lastPushClockSec;
+      const pushEval = evaluatePushInput(
+        rhythmCursor,
+        state.rhythmWindow.center,
+        goodHalf,
+        perfectHalf,
+        timeSinceLast
+      );
+      rt.lastPushClockSec = exactClockSec;
+      if (pushEval.isSpam) {
+        spamBlockedSpeedGain = true;
+        pushMissLactate = pushEval.lactateDeltaPct;
+        events.push({
+          type: 'push_miss',
+          skaterId: sk.id,
+          timeSec: roundToCentisecond(exactClockSec),
+          detail: 'spam',
+        });
+      } else {
+        events.push({
+          type:
+            pushEval.rating === 'perfect'
+              ? 'push_perfect'
+              : pushEval.rating === 'good'
+                ? 'push_good'
+                : 'push_miss',
+          skaterId: sk.id,
+          timeSec: roundToCentisecond(exactClockSec),
+        });
+        rt.lastPushImpulseMult = pushEval.rhythmMult;
+        rt.lastPushImpulseTimerSec = pushEval.rating === 'miss' ? SKATING.missSec : SKATING.pushSec;
+        pushMissLactate = pushEval.lactateDeltaPct;
+      }
+    }
+  } else {
+    sk.paceMode = chooseAiPaceMode(
+      sk,
+      skaters,
+      runtime,
+      state.distanceId,
+      meta.intermediateSprintLaps,
+      state.geometry.lapLengthM,
+      rt.rotationDropTimerSec > 0,
+      rt.rotationSurgeTimerSec > 0
+    );
+  }
+
+  const passivePlayerMult = forces.timeScale > 1.5 ? 1.0 : PASSIVE_RHYTHM_MULT;
+  const rhythmMult =
+    rt.lastPushImpulseTimerSec > 0 ? rt.lastPushImpulseMult : sk.isPlayer ? passivePlayerMult : 1.0;
+
+  const proj = projectOvalPosition(state.geometry, sk.sAlongOval, sk.lateralOffsetM);
+
+  let targetSpeed = computeSkaterTargetMaxSpeedMs(
+    prof,
+    meta.stadium,
+    sk.paceMode,
+    proj.isCurve,
+    sk.inDraft,
+    sk.isBonked,
+    {
+      modifiers: mods,
+      rhythmMult,
+      distanceM: sk.distanceM,
+      headingRad: proj.headingRad,
+      timeSec: exactClockSec,
+      seed: meta.seed,
+      stumbleTimerSec: sk.stumbleTimerSec,
+      hasEmergencySharpen: sk.isPlayer && meta.hasEmergencySharpen,
+    }
+  );
+
+  if (rt.rotationDropTimerSec > 0) {
+    targetSpeed *= SKATING.rotationDrop;
+  } else if (rt.rotationSurgeTimerSec > 0) {
+    targetSpeed *= SKATING.rotationSurge;
+  }
+
+  const effectiveTargetSpeed = spamBlockedSpeedGain ? Math.min(targetSpeed, sk.speedMs) : targetSpeed;
+  sk.speedMs = stepSkaterSpeed(
+    sk.speedMs,
+    effectiveTargetSpeed,
+    mods.statBonuses.explosiveStart,
+    subDt
+  );
+
+  sk.cadenceRpm = Math.round(
+    getRhythmCycleHz(sk.paceMode) * 60 * (sk.stumbleTimerSec > 0 ? SKATING.stumble : 1)
+  );
+
+  // Curve dynamics, marker block hits & lane swap lateral interpolation
+  const steer = sk.isPlayer ? input.steerLateral : proj.isCurve ? SKATING.aiTurn : 0;
+  const effectiveTargetLat = rt.rotationDropTimerSec > 0 ? 1.6 : rt.targetLaneBaseM;
+  const curveRes = stepCurveDynamics(
+    sk,
+    state.geometry,
+    prof,
+    mods,
+    steer,
+    rt.isSwappingLanes || rt.rotationDropTimerSec > 0,
+    effectiveTargetLat,
+    distCfg.hasCrossovers,
+    subDt
+  );
+  sk.lateralOffsetM = curveRes.lateralOffsetM;
+  sk.speedMs = curveRes.speedMs;
+  sk.stumbleTimerSec = curveRes.stumbleTimerSec;
+
+  if (rt.isSwappingLanes && Math.abs(sk.lateralOffsetM - rt.targetLaneBaseM) < SKATING.laneSnapM) {
+    sk.lateralOffsetM = rt.targetLaneBaseM;
+    rt.isSwappingLanes = false;
+  }
+  if (curveRes.hitBlock) {
+    events.push({
+      type: 'block_hit',
+      skaterId: sk.id,
+      timeSec: roundToCentisecond(exactClockSec),
+    });
+  }
+
+  // Physiology (lactate, HR, bonk hysteresis)
+  const physRes = stepSkaterPhysiology(sk, mods, sk.inDraft, pushMissLactate, subDt);
+  sk.lactatePct = physRes.lactatePct;
+  sk.heartRateBpm = physRes.heartRateBpm;
+  sk.isBonked = physRes.isBonked;
+  if (physRes.justBonked) {
+    events.push({
+      type: 'bonk',
+      skaterId: sk.id,
+      timeSec: roundToCentisecond(exactClockSec),
+    });
+  }
+
+  // Advance position
+  const dDist = sk.speedMs * subDt;
+  const prevS = sk.sAlongOval;
+  const ds = computeCanonicalDs(state.geometry, prevS, sk.lane, sk.lateralOffsetM, dDist);
+  const nextDist = sk.distanceM + dDist;
+  const nextCoveredS = rt.coveredCanonicalS + ds;
+  const nextS = normalizeS(prevS + ds, state.geometry.lapLengthM);
+
+  return { nextS, ds, nextCoveredS, nextDist };
+}

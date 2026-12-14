@@ -1,5 +1,6 @@
+import { click } from '../click';
 import { useEffect, useState } from 'react';
-import { Ghost, Share2, Trophy } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import { DISTANCE_ORDER, DISTANCES_CONFIG } from '../../config/distances';
 import { EVSK_RANKS } from '../../config/evsk';
 import { STADIUMS_CONFIG } from '../../config/stadiums';
@@ -11,12 +12,22 @@ import { platformService } from '../../sdk/platform';
 import { useGameStore } from '../../store/gameStore';
 import type { DistanceId, SkaterCategory } from '../../types/domain';
 import { formatRaceTime } from '../format';
+import { distanceTileLabel } from '../labels';
+import { ART } from '../art';
+import { ArtIcon } from '../components/ArtIcon';
+import { ScreenFrame } from '../components/ScreenFrame';
 
 export interface LeaderboardsProps {
   onRaceWithGhost: () => void;
+  onBack?: () => void;
+  onOpenCareer?: () => void;
+  onOpenEvsk?: () => void;
 }
 
-export function Leaderboards({ onRaceWithGhost }: LeaderboardsProps) {
+const noop = () => {};
+
+/** Record table in the hall of fame: distance / division tiles, medals and ghost duels. */
+export function Leaderboards({ onRaceWithGhost, onBack, onOpenCareer, onOpenEvsk }: LeaderboardsProps) {
   const career = useGameStore((s) => s.career);
   const setActiveGhost = useGameStore((s) => s.setActiveGhost);
   const selectStadium = useGameStore((s) => s.selectStadium);
@@ -46,54 +57,80 @@ export function Leaderboards({ onRaceWithGhost }: LeaderboardsProps) {
   }, [stadiumId, distanceId, category, career.personalBests]);
 
   const savedGhost = career.savedGhosts[`${stadiumId}:${distanceId}`] ?? null;
+  const stadium = STADIUMS_CONFIG.find((s) => s.id === stadiumId) ?? STADIUMS_CONFIG[0];
+
+
+
+  const medalFor = (rank: number) =>
+    rank === 1 ? ART.medal('gold') : rank === 2 ? ART.medal('silver') : rank === 3 ? ART.medal('bronze') : null;
 
   return (
-    <div className="page-container">
-      <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-          <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}>
-            <Trophy size={18} color="#fbbf24" style={{ verticalAlign: 'middle', marginRight: '6px' }} />
-            {t(lang, 'leaderboard.title')}
-          </h1>
-
-          {savedGhost && (
-            <button
-              type="button"
-              className="btn-cyan"
-              onClick={() => {
-                soundEngine.unlock();
-                const encoded = encodeGhostRun(savedGhost);
-                void platformService.inviteWithGhost(encoded, {
-                  lang,
-                  playerName: career.playerName,
-                  distanceId,
-                  stadiumId,
-                  finishTimeCs: savedGhost.finishTimeCs,
-                });
-              }}
-            >
-              <Share2 size={14} />
-              {t(lang, 'leaderboard.inviteFriend')}
-            </button>
-          )}
-        </div>
-
-        <div className="grid-3">
-          <select
-            className="ice-select"
-            value={stadiumId}
-            onChange={(e) => setStadiumId(e.target.value)}
-          >
-            {STADIUMS_CONFIG.map((s) => (
-              <option key={s.id} value={s.id}>
-                {t(lang, s.nameKey)}
-              </option>
+    <ScreenFrame
+      testId="leaderboards-screen"
+      background={ART.backgrounds.hallOfFame}
+      title={t(lang, 'leaderboard.title')}
+      onBack={onBack ?? noop}
+      onOpenCareer={onOpenCareer ?? noop}
+      onOpenEvsk={onOpenEvsk ?? noop}
+      bodyClassName="lb-body"
+      scroll
+    >
+      <section className="panel lb-panel">
+        <div className="lb-filters">
+          <div className="tile-row" role="group" aria-label={t(lang, 'quickSetup.distance')}>
+            {DISTANCE_ORDER.map((id) => (
+              <button
+                key={id}
+                type="button"
+                className="tile tile--sm"
+                data-testid={`leaderboard-distance-btn-${id}`}
+                aria-pressed={distanceId === id}
+                onClick={click(() => setDistanceId(id))}
+              >
+                <span className="tile__label">{distanceTileLabel(lang, id)}</span>
+              </button>
             ))}
-          </select>
+          </div>
+          <div className="tile-row" role="group" aria-label={t(lang, 'quickSetup.category')}>
+            {(['men', 'women'] as const).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                className="tile tile--sm"
+                data-testid={`leaderboard-category-${cat}`}
+                aria-pressed={category === cat}
+                onClick={click(() => setCategory(cat))}
+              >
+                <span className="tile__label">{t(lang, cat === 'men' ? 'common.men' : 'common.women')}</span>
+              </button>
+            ))}
+          </div>
 
+          <div className="lb-stadiums" role="group" aria-label={t(lang, 'quickSetup.stadium')}>
+            {STADIUMS_CONFIG.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`filter-pill lb-stadium${stadiumId === s.id ? ' is-active' : ''}`}
+                data-testid={`leaderboard-stadium-btn-${s.id}`}
+                aria-pressed={stadiumId === s.id}
+                onClick={click(() => setStadiumId(s.id))}
+              >
+                {t(lang, s.cityKey)}
+              </button>
+            ))}
+          </div>
+
+          {/* Hidden mirrors of the filters (automation / assistive tooling) */}
+          <label className="sr-only" htmlFor="leaderboard-distance-select">
+            {t(lang, 'quickSetup.distance')}
+          </label>
           <select
+            id="leaderboard-distance-select"
             data-testid="leaderboard-distance-select"
-            className="ice-select"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
             value={distanceId}
             onChange={(e) => setDistanceId(e.target.value as DistanceId)}
           >
@@ -103,63 +140,51 @@ export function Leaderboards({ onRaceWithGhost }: LeaderboardsProps) {
               </option>
             ))}
           </select>
-
-          <select
-            className="ice-select"
-            value={category}
-            onChange={(e) => setCategory(e.target.value as SkaterCategory)}
-          >
-            <option value="men">{t(lang, 'common.men')}</option>
-            <option value="women">{t(lang, 'common.women')}</option>
-          </select>
         </div>
 
         {entries.length === 0 ? (
-          <div style={{ padding: '16px', textAlign: 'center', color: '#94a3b8' }}>
-            {t(lang, 'leaderboard.empty')}
-          </div>
+          <div className="empty-note"><ArtIcon src="./race/props/prop_podium.webp" className="lb-podium" />{t(lang, 'leaderboard.empty')}</div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table data-testid="leaderboard-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-              <thead>
-                <tr style={{ color: '#94a3b8', textAlign: 'left', borderBottom: '1px solid rgba(148,163,184,0.25)' }}>
-                  <th style={{ padding: '8px' }}>{t(lang, 'leaderboard.rank')}</th>
-                  <th style={{ padding: '8px' }}>{t(lang, 'leaderboard.skater')}</th>
-                  <th style={{ padding: '8px' }}>{t(lang, 'leaderboard.time')}</th>
-                  <th style={{ padding: '8px' }}>{t(lang, 'evsk.currentRank')}</th>
-                  <th style={{ padding: '8px' }}></th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((row) => (
-                  <tr
-                    key={`${row.rank}-${row.playerName}-${row.timeSec}`}
-                    style={{
-                      borderBottom: '1px solid rgba(148,163,184,0.12)',
-                      background: row.isCurrentPlayer ? 'rgba(8, 47, 73, 0.55)' : undefined,
-                    }}
-                  >
-                    <td className="tabular-nums" style={{ padding: '8px', fontWeight: 800 }}>
-                      {row.rank}
+          <table className="glass-table" data-testid="leaderboard-table">
+            <thead>
+              <tr>
+                <th>{t(lang, 'leaderboard.rank')}</th>
+                <th>{t(lang, 'leaderboard.skater')}</th>
+                <th>{t(lang, 'leaderboard.time')}</th>
+                <th>{t(lang, 'evsk.currentRank')}</th>
+                <th aria-label={t(lang, 'leaderboard.raceGhost')} />
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((row) => {
+                const medal = medalFor(row.rank);
+                return (
+                  <tr key={`${row.rank}-${row.playerName}-${row.timeSec}`} className={row.isCurrentPlayer ? 'is-me' : undefined}>
+                    <td className="lb-rank">
+                      {medal ? (
+                        <ArtIcon src={medal} alt="" className="lb-medal" />
+                      ) : (
+                        <span className="lb-rank__num tabular-nums">{row.rank}</span>
+                      )}
                     </td>
-                    <td style={{ padding: '8px', fontWeight: 700 }}>
-                      {row.playerName}{' '}
-                      <span style={{ fontSize: '11px', color: row.isCurrentPlayer ? '#4ade80' : '#94a3b8' }}>
-                        ({row.isCurrentPlayer ? t(lang, 'leaderboard.yourBest') : t(lang, 'leaderboard.rival')})
+                    <td className="lb-skater">
+                      <b>{row.playerName}</b>
+                      <small>
+                        {row.isCurrentPlayer ? t(lang, 'leaderboard.yourBest') : t(lang, 'leaderboard.rival')}
+                      </small>
+                    </td>
+                    <td className="tabular-nums lb-time">{formatRaceTime(row.timeSec)}</td>
+                    <td>
+                      <span className="lb-evsk">
+                        <ArtIcon src={ART.evskShield(row.evskRank)} alt="" className="lb-evsk__art" />
+                        {t(lang, EVSK_RANKS[row.evskRank]?.shortKey ?? 'evsk.none_short')}
                       </span>
                     </td>
-                    <td className="tabular-nums" style={{ padding: '8px', fontWeight: 800, color: '#38bdf8' }}>
-                      {formatRaceTime(row.timeSec)}
-                    </td>
-                    <td style={{ padding: '8px' }}>
-                      {t(lang, EVSK_RANKS[row.evskRank]?.shortKey ?? 'evsk.none_short')}
-                    </td>
-                    <td style={{ padding: '8px', textAlign: 'right' }}>
+                    <td className="lb-actions">
                       {row.ghost && (
                         <button
                           type="button"
-                          className="btn-ghost"
-                          style={{ padding: '5px 9px', fontSize: '11px' }}
+                          className="gbtn gbtn--sm"
                           onClick={() => {
                             soundEngine.unlock();
                             soundEngine.playUiClick();
@@ -171,18 +196,44 @@ export function Leaderboards({ onRaceWithGhost }: LeaderboardsProps) {
                             onRaceWithGhost();
                           }}
                         >
-                          <Ghost size={12} />
                           {t(lang, 'leaderboard.raceGhost')}
                         </button>
                       )}
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                );
+              })}
+            </tbody>
+          </table>
         )}
+
+        {savedGhost && (
+          <button
+            type="button"
+            className="gbtn gbtn--md lb-invite"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.playUiClick();
+              const encoded = encodeGhostRun(savedGhost);
+              void platformService.inviteWithGhost(encoded, {
+                lang,
+                playerName: career.playerName,
+                distanceId,
+                stadiumId,
+                finishTimeCs: savedGhost.finishTimeCs,
+              });
+            }}
+          >
+            <Share2 strokeWidth={3} />
+            {t(lang, 'leaderboard.inviteFriend')}
+          </button>
+        )}
+
+        <div className="lb-context">
+          <span className="chip">{t(lang, stadium.cityKey)}</span>
+          <span className="chip">{t(lang, DISTANCES_CONFIG[distanceId].nameKey)}</span>
+        </div>
       </section>
-    </div>
+    </ScreenFrame>
   );
 }

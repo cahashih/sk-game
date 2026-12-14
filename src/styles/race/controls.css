@@ -1,0 +1,333 @@
+/* ---------------------------------------------------------------
+   Status chips under the duel strip
+   --------------------------------------------------------------- */
+.race-hud__status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.hud-chip--rhythm {
+  color: #fde687;
+}
+.hud-chip--rhythm.is-hot {
+  color: #ecfdf5;
+  background: rgba(22, 163, 74, 0.88);
+  border-color: rgba(134, 239, 172, 0.85);
+}
+
+.hud-chip--corridor {
+  color: #a5d8e8;
+}
+.hud-chip--corridor.is-active {
+  color: #ecfeff;
+  background: rgba(8, 145, 178, 0.9);
+  border-color: #22d3ee;
+}
+.hud-chip--corridor.is-warn {
+  color: #fffbeb;
+  background: rgba(180, 83, 9, 0.94);
+  border-color: #fbbf24;
+}
+
+.hud-chip--wind {
+  color: #94a3b8;
+}
+.hud-chip--wind.is-active {
+  color: #ffffff;
+  background: rgba(2, 132, 199, 0.92);
+  border-color: #7dd3fc;
+}
+
+.hud-chip--points,
+.hud-chip--hint {
+  color: #e0f2fe;
+}
+
+.hud-chip--danger {
+  color: #ffffff;
+  background: rgba(220, 38, 38, 0.92);
+  border-color: #fecaca;
+}
+
+.hud-chip--warn {
+  color: #fffbeb;
+  background: rgba(180, 83, 9, 0.92);
+  border-color: #fde68a;
+}
+
+/* ---------------------------------------------------------------
+   Floating controls (pause / camera / sound)
+   --------------------------------------------------------------- */
+.hud-float-btn {
+  width: max(36px, calc(44 * var(--u)));
+  height: max(36px, calc(44 * var(--u)));
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: var(--hud-blur);
+  -webkit-backdrop-filter: var(--hud-blur);
+  box-shadow:
+    0 4px 14px rgba(2, 8, 23, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    background 0.12s ease;
+}
+
+.hud-float-btn svg {
+  width: 60%;
+  height: 60%;
+  stroke-width: 2.6;
+  filter: drop-shadow(0 1px 2px rgba(3, 15, 35, 0.6));
+}
+
+.hud-float-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.hud-float-btn:active {
+  transform: scale(0.92);
+}
+
+.hud-float-btn.is-on {
+  background: rgba(56, 189, 248, 0.42);
+}
+
+.hud-float-btn--camera {
+  width: auto;
+  grid-auto-flow: column;
+  gap: 5px;
+  padding: 0 max(10px, calc(14 * var(--u)));
+  border-radius: var(--capsule-radius);
+}
+
+.hud-float-btn__label {
+  font-size: max(10px, calc(13 * var(--u)));
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-shadow: var(--text-shadow);
+}
+
+/* ---------------------------------------------------------------
+   Thumb deck: skate orbs, BOOST, pace and lane swap
+   --------------------------------------------------------------- */
+.race-hud__bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.race-hud__cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: max(8px, calc(12 * var(--u)));
+  pointer-events: auto;
+}
+
+.skate-orb {
+  width: max(84px, calc(150 * var(--u)));
+  height: max(84px, calc(150 * var(--u)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 50%;
+  border: max(3px, calc(4 * var(--u))) solid rgba(226, 247, 255, 0.82);
+  background: radial-gradient(
+    circle at 34% 26%,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(214, 240, 255, 0.5) 18%,
+    rgba(150, 196, 226, 0.42) 46%,
+    rgba(28, 66, 104, 0.66) 100%
+  );
+  backdrop-filter: var(--hud-blur);
+  -webkit-backdrop-filter: var(--hud-blur);
+  box-shadow:
+    0 0 0 max(4px, calc(7 * var(--u))) rgba(170, 240, 255, 0.2),
+    0 12px 26px rgba(2, 20, 40, 0.38),
+    inset 0 -10px 20px rgba(8, 40, 70, 0.35),
+    inset 0 6px 10px rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    transform 0.08s ease-out,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.skate-orb:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.skate-orb.is-next {
+  border-color: rgba(134, 239, 172, 0.95);
+  box-shadow:
+    0 0 0 max(4px, calc(7 * var(--u))) rgba(74, 222, 128, 0.4),
+    0 0 30px rgba(74, 222, 128, 0.55),
+    0 12px 26px rgba(2, 20, 40, 0.38),
+    inset 0 -10px 20px rgba(8, 70, 50, 0.3),
+    inset 0 6px 10px rgba(255, 255, 255, 0.4);
+}
+
+.skate-orb.is-next.is-hot {
+  filter: brightness(1.3);
+  outline: 3px solid #afffcd;
+  outline-offset: 4px;
+  border-color: rgba(187, 247, 208, 0.95);
+}
+
+.skate-glyph {
+  width: 52%;
+  height: auto;
+  filter: drop-shadow(0 2px 2px rgba(6, 40, 70, 0.55));
+}
+
+.skate-orb__label {
+  font-size: max(13px, calc(22 * var(--u)));
+  font-weight: 900;
+  line-height: 1;
+  text-shadow:
+    0 1px 0 rgba(6, 40, 70, 0.6),
+    0 0 8px rgba(6, 40, 70, 0.45);
+}
+
+.boost-orb {
+  width: max(70px, calc(128 * var(--u)));
+  height: max(70px, calc(128 * var(--u)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: max(3px, calc(4 * var(--u))) solid #ffe3a3;
+  background: radial-gradient(circle at 50% 36%, #fff4b8 0%, #ffc247 34%, #ff8a1f 64%, #d9480f 100%);
+  box-shadow:
+    0 0 0 max(4px, calc(6 * var(--u))) rgba(255, 170, 60, 0.28),
+    0 10px 24px rgba(120, 40, 0, 0.35),
+    inset 0 -8px 16px rgba(160, 40, 0, 0.4),
+    inset 0 6px 10px rgba(255, 255, 255, 0.45);
+  color: #fff6d8;
+  cursor: pointer;
+  animation: boost-breathe 2.4s ease-in-out infinite;
+  transition: transform 0.08s ease-out;
+}
+
+.boost-orb:active:not(:disabled) {
+  transform: scale(0.93);
+}
+
+.boost-orb.is-burning {
+  animation-duration: 0.7s;
+  box-shadow:
+    0 0 0 max(4px, calc(6 * var(--u))) rgba(255, 210, 90, 0.5),
+    0 0 34px rgba(255, 170, 40, 0.85),
+    0 10px 24px rgba(120, 40, 0, 0.35),
+    inset 0 -8px 16px rgba(160, 40, 0, 0.4),
+    inset 0 6px 10px rgba(255, 255, 255, 0.5);
+}
+
+.boost-orb__art {
+  width: 44%;
+  height: auto;
+  filter: drop-shadow(0 2px 3px rgba(120, 30, 0, 0.45));
+}
+
+.boost-orb__label {
+  margin-top: -4%;
+  font-size: max(11px, calc(19 * var(--u)));
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-shadow:
+    0 1px 0 rgba(140, 50, 0, 0.8),
+    0 0 8px rgba(255, 240, 180, 0.7);
+}
+
+.hud-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: max(30px, calc(42 * var(--u)));
+  padding: 0 max(10px, calc(16 * var(--u)));
+  border-radius: var(--capsule-radius);
+  border: 1px solid var(--hud-border-strong);
+  background: var(--hud-glass);
+  backdrop-filter: var(--hud-blur);
+  -webkit-backdrop-filter: var(--hud-blur);
+  box-shadow:
+    0 6px 18px rgba(2, 8, 23, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  color: var(--text);
+  font-size: max(11px, calc(15 * var(--u)));
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.1s ease-out,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.hud-pill-btn svg {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+
+.hud-pill-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.hud-pill-btn:disabled,
+.skate-orb:disabled,
+.boost-orb:disabled {
+  cursor: default;
+  opacity: 0.72;
+  animation: none;
+}
+
+.hud-pill-btn--swap {
+  border-color: rgba(34, 211, 238, 0.8);
+  background: rgba(8, 47, 73, 0.86);
+}
+
+.hud-pill-btn--swap.is-glowing {
+  border-color: #fde047;
+  background: rgba(217, 119, 6, 0.94);
+  animation: swap-glow 1s ease-in-out infinite;
+}
+
+.pace-row {
+  display: flex;
+  gap: 6px;
+}
+
+.hud-pill-btn--pace {
+  min-width: max(62px, calc(96 * var(--u)));
+  color: var(--text-muted);
+}
+
+.hud-pill-btn--pace[aria-pressed='true'] {
+  color: #ffffff;
+  background: rgba(21, 128, 61, 0.9);
+  border-color: #86efac;
+}
+
+.hud-pill-btn--pace[data-testid='pace-btn-eco'][aria-pressed='true'] {
+  background: rgba(2, 132, 199, 0.92);
+  border-color: #7dd3fc;
+}

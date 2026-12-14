@@ -1,5 +1,5 @@
+import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
-import { Award, CheckCircle2, ShieldAlert } from 'lucide-react';
 import {
   EVSK_NORMS_SEC,
   EVSK_NORMS_TIERS,
@@ -11,7 +11,19 @@ import { getStadiumById } from '../../config/stadiums';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import type { SkaterCategory } from '../../types/domain';
+import { ART } from '../art';
+import { click } from '../click';
+import { ArtIcon } from '../components/ArtIcon';
+import { ScreenFrame } from '../components/ScreenFrame';
 import { formatRaceTime } from '../format';
+
+export interface EvskBookProps {
+  onBack?: () => void;
+  onOpenCareer?: () => void;
+  onOpenEvsk?: () => void;
+}
+
+const noop = () => {};
 
 const NORM_DISTANCES: readonly EvskNormDistance[] = [
   '500m',
@@ -22,7 +34,8 @@ const NORM_DISTANCES: readonly EvskNormDistance[] = [
   '10000m',
 ];
 
-export function EvskBook() {
+/** EVSK rank ladder in the hall of fame: glossy 3D shields + the norm table. */
+export function EvskBook({ onBack, onOpenCareer, onOpenEvsk }: EvskBookProps) {
   const career = useGameStore((s) => s.career);
   const [selectedDist, setSelectedDist] = useState<EvskNormDistance>('500m');
   const [selectedCat, setSelectedCat] = useState<SkaterCategory>(career.category);
@@ -33,131 +46,144 @@ export function EvskBook() {
   const pb = career.personalBests[selectedDist];
 
   return (
-    <div className="page-container">
-      <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-          <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 800 }}>{t(lang, 'evsk.title')}</h1>
-          <span className="badge-pill" style={{ background: 'rgba(34, 197, 94, 0.22)', border: '1px solid #4ade80', color: '#dcfce7' }}>
-            <Award size={14} />
-            {t(lang, 'evsk.currentRank')}: {t(lang, EVSK_RANKS[career.currentRank]?.nameKey ?? 'evsk.none_name')}
-          </span>
+    <ScreenFrame
+      testId="evsk-screen"
+      background={ART.backgrounds.hallOfFame}
+      title={t(lang, 'evsk.title')}
+      onBack={onBack ?? noop}
+      onOpenCareer={onOpenCareer ?? noop}
+      onOpenEvsk={onOpenEvsk ?? noop}
+      bodyClassName="evsk-body"
+      scroll
+    >
+      <section className="panel evsk-ladder">
+        <div className="evsk-current">
+          <div className="evsk-current__rays" aria-hidden="true" />
+          <ArtIcon src={ART.evskShield(career.currentRank)} alt="" className="evsk-current__shield" />
+          <div>
+            <div className="field-label">{t(lang, 'evsk.currentRank')}</div>
+            <div className="evsk-current__name">
+              {t(lang, EVSK_RANKS[career.currentRank]?.nameKey ?? 'evsk.none_name')}
+            </div>
+            <div className="evsk-current__sub tabular-nums">
+              {t(lang, 'leaderboard.time')}: {selectedDist} —{' '}
+              {pb && Number.isFinite(pb.timeSec) ? formatRaceTime(pb.timeSec) : '—'}
+            </div>
+          </div>
         </div>
 
         {!stadium.hasElectronicTiming && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              padding: '8px 11px',
-              borderRadius: '9px',
-              background: 'rgba(180, 83, 9, 0.25)',
-              border: '1px solid rgba(251, 191, 36, 0.45)',
-              fontSize: '12px',
-              color: '#fde68a',
-              fontWeight: 700,
-            }}
-          >
-            <ShieldAlert size={15} />
-            {t(lang, 'stadiums.timingCapNotice')}
+          <div className="alert-banner alert-banner--amber">
+            <ShieldAlert size={16} strokeWidth={3} />
+            <span>{t(lang, 'stadiums.timingCapNotice')}</span>
           </div>
         )}
 
-        <div className="field-label">{t(lang, 'evsk.earnedBadges')}</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+        <h2 className="panel__title">{t(lang, 'evsk.earnedBadges')}</h2>
+        <ol className="evsk-tiers">
           {EVSK_ORDER.map((rankId) => {
             const meta = EVSK_RANKS[rankId];
             const earned =
               rankId === 'none'
                 ? career.currentRank === 'none'
                 : career.earnedEvskBadges.includes(rankId);
+            const current = career.currentRank === rankId;
             return (
-              <span
+              <li
                 key={rankId}
                 data-testid={`evsk-tier-${rankId}`}
-                className="badge-pill"
-                style={{
-                  background: earned ? 'rgba(22, 163, 74, 0.35)' : 'rgba(15, 23, 42, 0.72)',
-                  border: `1px solid ${earned ? '#4ade80' : 'rgba(148, 163, 184, 0.25)'}`,
-                  color: earned ? '#dcfce7' : '#94a3b8',
-                }}
+                className={`evsk-tier${earned ? ' is-earned' : ''}${current ? ' is-current' : ''}`}
               >
-                {earned && <CheckCircle2 size={12} />}
-                {t(lang, meta.shortKey)} — {t(lang, meta.nameKey)}
-              </span>
+                <ArtIcon src={ART.evskShield(rankId)} alt="" className="evsk-tier__shield" />
+                <span className="evsk-tier__short">{t(lang, meta.shortKey)}</span>
+                <span className="evsk-tier__name">{t(lang, meta.nameKey)}</span>
+                {earned && <CheckCircle2 size={16} strokeWidth={3} className="evsk-tier__check" />}
+              </li>
             );
           })}
-        </div>
+        </ol>
       </section>
 
-      <section className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <h2 style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>{t(lang, 'evsk.distanceLabel')}</h2>
-
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <select
-              className="ice-select"
-              style={{ width: 'auto' }}
-              value={selectedDist}
-              onChange={(e) => setSelectedDist(e.target.value as EvskNormDistance)}
-            >
-              {NORM_DISTANCES.map((d) => (
-                <option key={d} value={d}>
-                  {t(lang, `distances.${d}`)}
-                </option>
-              ))}
-            </select>
-
-            <select
-              className="ice-select"
-              style={{ width: 'auto' }}
-              value={selectedCat}
-              onChange={(e) => setSelectedCat(e.target.value as SkaterCategory)}
-            >
-              <option value="men">{t(lang, 'common.men')}</option>
-              <option value="women">{t(lang, 'common.women')}</option>
-            </select>
+      <section className="panel evsk-norms">
+        <div className="evsk-norms__filters">
+          <div className="tile-row" role="group" aria-label={t(lang, 'evsk.distanceLabel')}>
+            {NORM_DISTANCES.map((dist) => (
+              <button
+                key={dist}
+                type="button"
+                className="tile tile--sm"
+                data-testid={`evsk-distance-${dist}`}
+                aria-pressed={selectedDist === dist}
+                onClick={click(() => setSelectedDist(dist))}
+              >
+                <span className="tile__label tabular-nums">
+                  {dist.replace('m', '')}
+                  {t(lang, 'common.metersShort')}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="tile-row" role="group" aria-label={t(lang, 'quickSetup.category')}>
+            {(['men', 'women'] as const).map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                className="tile tile--sm"
+                data-testid={`evsk-category-${cat}`}
+                aria-pressed={selectedCat === cat}
+                onClick={click(() => setSelectedCat(cat))}
+              >
+                <span className="tile__label">
+                  {t(lang, cat === 'men' ? 'common.men' : 'common.women')}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
 
         {!norms ? (
-          <div style={{ padding: '12px', borderRadius: '10px', background: 'rgba(180, 83, 9, 0.2)', color: '#fde68a', fontSize: '13px', fontWeight: 700 }}>
-            {t(lang, 'race.exhibitionNote')}
+          <div className="alert-banner alert-banner--amber">
+            <ShieldAlert size={16} strokeWidth={3} />
+            <span>{t(lang, 'race.exhibitionNote')}</span>
           </div>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-              <thead>
-                <tr style={{ color: '#94a3b8', textAlign: 'left', borderBottom: '1px solid rgba(148,163,184,0.25)' }}>
-                  <th style={{ padding: '7px 8px' }}>{t(lang, 'evsk.currentRank')}</th>
-                  <th style={{ padding: '7px 8px' }}>{t(lang, 'leaderboard.time')}</th>
-                  <th style={{ padding: '7px 8px' }}>{t(lang, 'stadiums.electronicTiming')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {EVSK_NORMS_TIERS.map((tierId, idx) => {
-                  const meta = EVSK_RANKS[tierId];
-                  const normSec = norms[idx];
-                  const metByPb = pb != null && pb.timeSec <= normSec;
-                  return (
-                    <tr key={tierId} style={{ borderBottom: '1px solid rgba(148,163,184,0.12)' }}>
-                      <td style={{ padding: '7px 8px', fontWeight: 800, color: metByPb ? '#4ade80' : '#f8fafc' }}>
-                        {t(lang, meta.shortKey)} ({t(lang, meta.nameKey)})
-                      </td>
-                      <td className="tabular-nums" style={{ padding: '7px 8px', fontWeight: 700, color: '#38bdf8' }}>
-                        {formatRaceTime(normSec)}
-                      </td>
-                      <td style={{ padding: '7px 8px', fontSize: '12px', color: meta.requiresElectronicTiming ? '#fbbf24' : '#4ade80' }}>
-                        {meta.requiresElectronicTiming ? t(lang, 'evsk.official') : t(lang, 'evsk.manualCap')}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <table className="glass-table evsk-table">
+            <thead>
+              <tr>
+                <th>{t(lang, 'evsk.currentRank')}</th>
+                <th>{t(lang, 'leaderboard.time')}</th>
+                <th>{t(lang, 'stadiums.electronicTiming')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {EVSK_NORMS_TIERS.map((tierId, idx) => {
+                const meta = EVSK_RANKS[tierId];
+                const normSec = norms[idx];
+                const metByPb = pb != null && pb.timeSec <= normSec;
+                return (
+                  <tr key={tierId} className={metByPb ? 'is-met' : undefined}>
+                    <td>
+                      <span className="evsk-table__rank">
+                        <ArtIcon src={ART.evskShield(tierId)} alt="" className="evsk-table__shield" />
+                        <span>
+                          <b>{t(lang, meta.shortKey)}</b>
+                          <small>{t(lang, meta.nameKey)}</small>
+                        </span>
+                      </span>
+                    </td>
+                    <td className="tabular-nums evsk-table__time">{formatRaceTime(normSec)}</td>
+                    <td className={meta.requiresElectronicTiming ? 'is-warn' : 'is-ok'}>
+                      {meta.requiresElectronicTiming
+                        ? t(lang, 'evsk.official')
+                        : t(lang, 'evsk.manualCap')}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
       </section>
-    </div>
+    </ScreenFrame>
   );
 }

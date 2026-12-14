@@ -1,0 +1,82 @@
+@media (max-width: 1279px) {
+  .coach-grid,
+  .training-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shop-grid,
+  .shop-grid--iap {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .evsk-body,
+  .career-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .camp-ribbon {
+    grid-template-columns: auto repeat(2, minmax(0, 1fr)) auto;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .staff-tab {
+    padding: 7px 16px;
+    font-size: 14px;
+  }
+  .coach-grid,
+  .training-grid,
+  .shop-grid,
+  .shop-grid--iap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-card__photo {
+    aspect-ratio: 16 / 10;
+  }
+  .camp-ribbon {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+  .camp-ribbon__title {
+    grid-column: 1 / -1;
+    justify-self: center;
+    font-size: 13px;
+  }
+  .camp-ribbon__rest {
+    grid-column: 1 / -1;
+    min-width: 0;
+    min-height: 52px;
+    font-size: 17px;
+  }
+  .camp-tile {
+    min-height: 84px;
+  }
+  .condition-panel__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .tile--sm {
+    min-height: 40px;
+  }
+  .career-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pb-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .field-label {
+    font-size: 11px;
+  }
+}
+
+
+@media (max-width: 767px) and (orientation: portrait) {
+  .meta-hud { flex-wrap: wrap; gap: 4px; }
+  .meta-hud .pill { padding-inline: 5px; font-size: 11px; gap: 3px; }
+  .meta-hud .round-btn { min-width: 32px; min-height: 32px; }
+  .condition-panel__rest .gbtn {
+    min-width: 0;
+    white-space: normal;
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .staff-tabs { min-width: 0; }
+}
