@@ -5,7 +5,6 @@ import {
   TUCK_GLIDE_SHARE,
 } from '../config/animation';
 import type { RacePhase, RaceSkaterState, SkaterSkinId } from '../types/domain';
-import { getArtImage } from './raceAssets';
 import { isPreStart, strideRate, type StridePose } from './skaterAnimation';
 import { drawSkatingFigure } from './skatingFigure';
 
@@ -25,14 +24,6 @@ export type SkaterView = 'side' | 'chase' | 'front';
 export const SKATER_SHEET_CELL_PX = 256;
 /** Real-life skater height used to scale the sprites in perspective. */
 export const SKATER_HEIGHT_M = 1.85;
-/** The drawn figure with its painted ground shadow occupies rows 10..245 of a 256 px cell. */
-const FIGURE_ROWS = 235;
-/** The painted shadow is centred on the projected point of the skates on the ice. */
-const FEET_ANCHOR = 0.93;
-
-export function skaterSheetPath(skin: SkaterSkinId, view: SkaterView): string {
-  return `./race/skater_${skin}_${view === 'side' ? 'sheet' : view}.webp`;
-}
 
 export interface SkaterPoseContext {
   phase: RacePhase;
@@ -170,6 +161,7 @@ export interface DrawSkaterParams {
   distanceToFinishM?: number;
   won?: boolean;
   animation?: StridePose;
+  simplifyTrim?: boolean;
 }
 
 const MASS_START_ACCENTS = ['#f59e0b', '#10b981', '#a855f7', '#ec4899', '#64748b'];
@@ -178,26 +170,26 @@ function resolveSuitPalette(
   skater: RaceSkaterState,
   suitColorHex?: string,
   packIndex = 0
-): { primary: string; secondary: string; helmet: string } {
+): { primary: string; secondary: string; shade: string } {
   if (skater.isGhost) {
     return {
       primary: '#22d3ee',
       secondary: '#a5f3fc',
-      helmet: '#67e8f9',
+      shade: '#67e8f9',
     };
   }
   if (skater.isPlayer || skater.teamId === 'player') {
     return {
       primary: suitColorHex ?? '#1d4ed8',
       secondary: '#38bdf8',
-      helmet: '#0f172a',
+      shade: '#0f172a',
     };
   }
   if (skater.teamId === 'opponent') {
     return {
       primary: '#dc2626',
       secondary: '#fb7185',
-      helmet: '#1e293b',
+      shade: '#1e293b',
     };
   }
   if (skater.id.startsWith('rival_')) {
@@ -205,13 +197,13 @@ function resolveSuitPalette(
     return {
       primary: accent,
       secondary: '#f8fafc',
-      helmet: '#0f172a',
+      shade: '#0f172a',
     };
   }
   return {
     primary: '#dc2626',
     secondary: '#fca5a5',
-    helmet: '#1e293b',
+    shade: '#1e293b',
   };
 }
 
@@ -273,13 +265,17 @@ export function drawIceSpray(
 }
 
 export interface BladeContact {
+  ice?: { x: number; y: number };
+  drive: number;
+  forward: number;
+  lateral: number;
   x: number;
   y: number;
   side: number;
 }
 
 /** Moving athletes return the projected support blade for the particle emitter.
- * Keep the painted cells for stationary starts, the photo and the podium celebration. */
+ * The same helmet-free fallback covers waiting, racing and finish poses. */
 export function drawSkater(
   ctx: CanvasRenderingContext2D,
   params: DrawSkaterParams
@@ -290,7 +286,6 @@ export function drawSkater(
     screenY,
     scale,
     facingRight,
-    isCurve,
     phase,
     renderClockSec,
     suitColorHex,
@@ -300,7 +295,6 @@ export function drawSkater(
     view = 'side',
     heightPx,
     distanceToFinishM = Number.POSITIVE_INFINITY,
-    won = false,
   } = params;
 
   const s = Math.max(0.32, Math.min(6, scale));
@@ -316,113 +310,46 @@ export function drawSkater(
   }
 
   let contact: BladeContact | undefined;
-  const sheet = skin ? getArtImage(skaterSheetPath(skin, view)) : null;
-  const moving =
-    view !== 'front' && (phase === 'running' || phase === 'photofinish') && skater.speedMs > 0;
-  if (!sheet || moving) {
-    const animation = params.animation ?? {
-      cycle: isPreStart(phase) ? 0 : (renderClockSec * strideRate(skater)) % 1,
-      lean: 0,
-      turn: 0,
-      burst: false,
-      impulse: 0,
-      tuck: 0,
-      effort: 0,
-    };
-    const kit = skin ?? {
-      suit: palette.primary,
-      shade: palette.helmet,
-      shine: palette.secondary,
-      trim: palette.secondary,
-      yoke: '#fff',
-      boot: '#f1f5f9',
-    };
-    ctx.save();
-    ctx.scale(dir, 1);
-    contact = drawSkatingFigure(
-      ctx,
-      sheet,
-      kit,
-      view === 'chase',
-      pixelHeight,
-      animation,
-      skater.distanceM,
-      distanceToFinishM
-    );
-    contact.x = screenX + dir * contact.x;
-    contact.y += screenY;
-    ctx.restore();
-  } else {
-    const frame = resolveSkaterFrame(view, skater, {
-      phase,
-      isCurve,
-      renderClockSec,
-      distanceToFinishM,
-      won,
-      animation: params.animation,
-    });
-    const cellPx = (pixelHeight * SKATER_SHEET_CELL_PX) / FIGURE_ROWS;
-    const sx = frame.col * SKATER_SHEET_CELL_PX;
-    const sy = frame.row * SKATER_SHEET_CELL_PX;
-    ctx.save();
-    if (view === 'chase' && params.animation) ctx.rotate(params.animation.lean);
-    ctx.scale(dir, 1);
-    ctx.drawImage(
-      sheet,
-      sx,
-      sy,
-      SKATER_SHEET_CELL_PX,
-      SKATER_SHEET_CELL_PX,
-      -cellPx * 0.5,
-      -cellPx * FEET_ANCHOR,
-      cellPx,
-      cellPx
-    );
-    ctx.restore();
-  }
+  const animation = params.animation ?? {
+    cycle: isPreStart(phase) ? 0 : (renderClockSec * strideRate(skater)) % 1,
+    lean: 0,
+    turn: 0,
+    burst: false,
+    impulse: 0,
+    tuck: 0,
+    effort: 0,
+  };
+  const kit = skin ?? {
+    suit: palette.primary,
+    shade: palette.shade,
+    shine: palette.secondary,
+    trim: palette.secondary,
+    yoke: '#fff',
+    boot: '#f1f5f9',
+  };
+  ctx.save();
+  ctx.scale(dir, 1);
+  contact = drawSkatingFigure(
+    ctx,
+    null,
+    kit,
+    view === 'chase',
+    pixelHeight,
+    animation,
+    skater.distanceM,
+    distanceToFinishM,
+    params.simplifyTrim,
+    view === 'front'
+  );
+  contact.x = screenX + dir * contact.x;
+  contact.y += screenY;
+  ctx.restore();
 
-  // Ghost pin and markers scale with the skater instead of staying screen-sized.
-  const ui = Math.max(0.6, Math.min(2.6, pixelHeight / 46));
-
-  // Ghost circular avatar pin + delta badge
   if (skater.isGhost) {
-    const pinY = -pixelHeight * 1.1;
-    ctx.globalAlpha = 0.96;
-
-    // Circular avatar pin
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = '#22d3ee';
-    ctx.lineWidth = 2 * ui;
-    ctx.beginPath();
-    ctx.arc(0, pinY, 11 * ui, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#cffafe';
-    ctx.font = `bold ${Math.round(10 * ui)}px Montserrat, "Segoe UI", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    const initial = (skater.name || 'G').trim().charAt(0).toUpperCase() || 'G';
-    ctx.fillText(initial, 0, pinY + 0.5);
-
-    if (typeof ghostDeltaSec === 'number' && Number.isFinite(ghostDeltaSec)) {
-      const ahead = ghostDeltaSec <= 0;
-      const sign = ahead ? '' : '+';
-      const label = `${sign}${ghostDeltaSec.toFixed(2)}s`;
-      const pillW = 48 * ui;
-      const pillH = 16 * ui;
-      const pillY = pinY - 22 * ui;
-
-      ctx.fillStyle = ahead ? 'rgba(22, 163, 74, 0.92)' : 'rgba(220, 38, 38, 0.92)';
-      drawRoundedRectPath(ctx, -pillW * 0.5, pillY, pillW, pillH, 8 * ui);
-      ctx.fill();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `700 ${Math.round(10 * ui)}px Montserrat, "Segoe UI", sans-serif`;
-      ctx.fillText(label, 0, pillY + pillH * 0.5 + 0.5);
-    }
-  } else if (skater.isPlayer && !sheet && s >= 0.55) {
-    // Subtle player marker triangle above the fallback figure's helmet
+    drawGhostPin(ctx, skater.name, pixelHeight, ghostDeltaSec);
+  } else if (skater.isPlayer && s >= 0.55) {
+    // Subtle player marker triangle above the fallback figure
+    const ui = markerScale(pixelHeight);
     const markerY = -pixelHeight * 1.08;
     ctx.fillStyle = 'rgba(56, 189, 248, 0.9)';
     ctx.beginPath();
@@ -435,4 +362,50 @@ export function drawSkater(
 
   ctx.restore();
   return contact;
+}
+
+const markerScale = (height: number) => Math.max(0.6, Math.min(2.6, height / 46));
+
+export function drawGhostPin(
+  ctx: CanvasRenderingContext2D,
+  name: string,
+  pixelHeight: number,
+  ghostDeltaSec?: number | null
+) {
+  const ui = markerScale(pixelHeight);
+  const pinY = -pixelHeight * 1.1;
+  ctx.globalAlpha = 0.96;
+
+  // Circular avatar pin
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = '#22d3ee';
+  ctx.lineWidth = 2 * ui;
+  ctx.beginPath();
+  ctx.arc(0, pinY, 11 * ui, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#cffafe';
+  ctx.font = `bold ${Math.round(10 * ui)}px Montserrat, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const initial = (name || 'G').trim().charAt(0).toUpperCase() || 'G';
+  ctx.fillText(initial, 0, pinY + 0.5);
+
+  if (typeof ghostDeltaSec === 'number' && Number.isFinite(ghostDeltaSec)) {
+    const ahead = ghostDeltaSec <= 0;
+    const sign = ahead ? '' : '+';
+    const label = `${sign}${ghostDeltaSec.toFixed(2)}s`;
+    const pillW = 48 * ui;
+    const pillH = 16 * ui;
+    const pillY = pinY - 22 * ui;
+
+    ctx.fillStyle = ahead ? 'rgba(22, 163, 74, 0.92)' : 'rgba(220, 38, 38, 0.92)';
+    drawRoundedRectPath(ctx, -pillW * 0.5, pillY, pillW, pillH, 8 * ui);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 ${Math.round(10 * ui)}px Montserrat, "Segoe UI", sans-serif`;
+    ctx.fillText(label, 0, pillY + pillH * 0.5 + 0.5);
+  }
 }

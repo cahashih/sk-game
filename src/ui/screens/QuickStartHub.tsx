@@ -1,25 +1,16 @@
-import { Play, Settings, Sparkles, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { MapPin, Play, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
-import { getCoachById } from '../../config/coaches';
 import { DISTANCES_CONFIG } from '../../config/distances';
 import { getStadiumById } from '../../config/stadiums';
 import { clampTrackLength, isValidTrackLength } from '../../config/tracks';
 import { t } from '../../i18n';
-import { getEffectiveAthleteStats, isHighFatigue } from '../../meta/careerLogic';
+import { isHighFatigue } from '../../meta/careerLogic';
 import { useGameStore } from '../../store/gameStore';
 import { ART } from '../art';
 import { click } from '../click';
-import { ArtIcon } from '../components/ArtIcon';
+import { CampusHeader, AthleteRatings } from '../components/CampusHeader';
 import { CampusDock, CampusScene, type DockKey } from '../components/CampusNavigation';
-import {
-  AvatarButton,
-  CoinsPill,
-  EnergyPill,
-  LangButton,
-  MuteButton,
-  RankShieldButton,
-} from '../components/HudBits';
 import { RaceSetupModal } from '../components/RaceSetupModal';
 import { SetupMirrors } from '../components/SetupMirrors';
 import { formatCentiseconds } from '../format';
@@ -38,12 +29,8 @@ export interface QuickStartHubProps {
   initialCustomTrackInput?: string;
 }
 
-function computePctRing(val: number): number {
-  return Math.max(20, Math.min(99, Math.round(45 + val * 2.2)));
-}
-
-function bignum(value: number, lang: 'ru' | 'en' | 'tr'): string {
-  return `${value}${t(lang, 'common.metersShort')}`;
+function formatMetres(value: number, lang: 'ru' | 'en' | 'tr'): string {
+  return `${value}\u00a0${t(lang, 'common.metersShort')}`;
 }
 
 export function QuickStartHub({
@@ -67,6 +54,8 @@ export function QuickStartHub({
     initialCustomTrackInput ?? String(career.selectedTrackLengthM)
   );
   const [setupOpen, setSetupOpen] = useState(false);
+  // Keep the dialog's focus trap mounted while the selected event changes.
+  const closeSetup = useCallback(() => setSetupOpen(false), []);
 
   useEffect(() => {
     setCustomInput(String(career.selectedTrackLengthM));
@@ -84,14 +73,9 @@ export function QuickStartHub({
   }, [stadium, selectedDistanceId, category, suit]);
   const distCfg = DISTANCES_CONFIG[career.selectedDistanceId];
   const trackLengthM = Math.round(career.selectedTrackLengthM);
-  const coach = getCoachById(career.activeCoachId);
   const highFatigue = isHighFatigue(career.fatigue);
   const isExhibition = !distCfg.officialEvskCategories.includes(career.category);
-  const effStats = getEffectiveAthleteStats(career);
-
-  const speedPct = computePctRing((effStats.pushPower + effStats.explosiveStart) * 0.5);
-  const staminaPct = computePctRing(effStats.lactateThreshold);
-  const controlPct = computePctRing((effStats.curveTech + effStats.composure) * 0.5);
+  const portrait = ART.backgrounds.hubMobile(category);
 
   const handleTrackPresetChange = (val: string | number | 'custom') => {
     soundEngine.unlock();
@@ -162,9 +146,12 @@ export function QuickStartHub({
     city: t(lang, stadium.cityKey),
     stadium: t(lang, stadium.nameKey),
     distance: t(lang, distCfg.nameKey),
-    oval: bignum(trackLengthM, lang),
+    oval: formatMetres(trackLengthM, lang),
     division: t(lang, career.category === 'men' ? 'common.men' : 'common.women'),
-    ice: t(lang, `workshop.bend${stadium.iceHardness[0].toUpperCase()}${stadium.iceHardness.slice(1)}`),
+    ice: t(
+      lang,
+      `workshop.bend${stadium.iceHardness[0].toUpperCase()}${stadium.iceHardness.slice(1)}`
+    ),
     bend: t(lang, `workshop.bend${career.bladeBend[0].toUpperCase()}${career.bladeBend.slice(1)}`),
     sharp: String(Math.round(career.bladeSharpnessPct)),
   });
@@ -178,45 +165,12 @@ export function QuickStartHub({
   };
   return (
     <div className="hub" data-testid="quick-hub">
-      <CampusScene {...{ lang, dockTargets, handleStart }} />
-
-      <div className="hub-panel-bg" aria-hidden="true" />
-
-      {/* Floating HUD: avatar + resources on the left, round system buttons on the right */}
-      <header className="hub-top">
-        <AvatarButton caption={t(lang, 'nav.career')} onOpen={onOpenCareer} />
-        <div className="res-strip">
-          <CoinsPill />
-          <RankShieldButton testId="hub-rank-shield" onOpen={onOpenEvsk} />
-          <EnergyPill />
-        </div>
-        <div className="hub-rounds">
-          <button
-            type="button"
-            className="round-btn round-btn--lb"
-            data-testid="nav-leaderboards"
-            aria-label={t(lang, 'nav.leaderboards')}
-            title={t(lang, 'nav.leaderboards')}
-            onClick={click(onOpenLeaderboards ?? onOpenStadiums)}
-          >
-            <ArtIcon src={ART.icon('trophy')} alt="" className="round-btn__art" />
-            <span className="round-btn__text">{t(lang, 'nav.leaderboards')}</span>
-          </button>
-          <button
-            type="button"
-            className="round-btn round-btn--shop"
-            data-testid="nav-shop"
-            aria-label={t(lang, 'nav.shop')}
-            title={t(lang, 'nav.shop')}
-            onClick={click(onOpenShop ?? onOpenStadiums)}
-          >
-            <ArtIcon src={ART.icon('shop')} alt="" className="round-btn__art" />
-            <span className="round-btn__text">{t(lang, 'nav.shop')}</span>
-          </button>
-          <LangButton />
-          <MuteButton />
-        </div>
-      </header>
+      <CampusScene {...{ lang, dockTargets, portrait, handleStart }} />
+      <CampusHeader
+        {...{ lang, portrait, onOpenCareer, onOpenEvsk }}
+        onOpenLeaderboards={onOpenLeaderboards ?? onOpenStadiums}
+        onOpenShop={onOpenShop ?? onOpenStadiums}
+      />
 
       {activeGhost && (
         <div className="ghost-banner" data-testid="quick-ghost-banner">
@@ -238,56 +192,7 @@ export function QuickStartHub({
         </div>
       )}
 
-      {/* Stat rings over the mobile hero */}
-      <div className="hub-rings" aria-hidden="true">
-        {[
-          { label: t(lang, 'quickSetup.statSpeed'), pct: speedPct },
-          { label: t(lang, 'quickSetup.statStamina'), pct: staminaPct },
-          { label: t(lang, 'quickSetup.statControl'), pct: controlPct },
-        ].map((ring) => (
-          <div key={ring.label} className="stat-ring">
-            <svg viewBox="0 0 100 100" className="stat-ring__svg">
-              <circle cx="50" cy="50" r="42" className="stat-ring__track" />
-              <circle
-                cx="50"
-                cy="50"
-                r="42"
-                className="stat-ring__value"
-                strokeDasharray={`${(ring.pct / 100) * 264} 264`}
-              />
-            </svg>
-            <b className="stat-ring__num tabular-nums">{ring.pct}%</b>
-            <span className="stat-ring__label">{ring.label}</span>
-          </div>
-        ))}
-      </div>
-
-      <CampusDock {...{ lang, dockTargets }} coachId={coach.id} />
-
-      {/* Selected arena plaque: opens the race setup window */}
-      <button
-        type="button"
-        className="pill plaque"
-        data-testid="btn-open-setup"
-        aria-label={`${t(lang, 'quickSetup.title')}: ${t(lang, stadium.cityKey)}, ${t(lang, distCfg.nameKey)}`}
-        onClick={openSetup}
-      >
-        <ArtIcon src={ART.icon('map')} alt="" className="pill__art" />
-        <span className="plaque__text plaque__text--d">
-          {t(lang, stadium.cityKey)} • {t(lang, distCfg.nameKey)} • {bignum(trackLengthM, lang)}
-        </span>
-        <span className="plaque__text plaque__text--m">
-          {t(lang, 'hub.eventLine', {
-            city: t(lang, stadium.cityKey),
-            distance:
-              distCfg.id === 'mass_start' || distCfg.id === 'team_pursuit'
-                ? t(lang, distCfg.nameKey)
-                : bignum(Number(distCfg.id.replace('m', '')), lang),
-          })}
-        </span>
-        <Settings className="plaque__gear" strokeWidth={2.8} aria-hidden="true" />
-      </button>
-
+      <AthleteRatings />
       <div className="hub-flags">
         {isExhibition && (
           <span className="chip chip--amber" data-testid="hub-exhibition-flag">
@@ -301,16 +206,37 @@ export function QuickStartHub({
         )}
       </div>
 
-      <button
-        type="button"
-        className="gbtn gbtn--green gbtn--xl start-cta"
-        data-testid="btn-start-race"
-        onClick={handleStart}
-      >
-        <Play fill="#fff" />
-        <ArtIcon src={ART.icon('workshop')} alt="" className="gbtn__art" />
-        <span data-testid="btn-quick-race">{t(lang, 'hub.start')}</span>
-      </button>
+      <CampusDock {...{ lang, dockTargets }} />
+
+      <section className="hub-entry" aria-label={t(lang, 'nav.quick')}>
+        <button
+          type="button"
+          className="plaque"
+          data-testid="btn-open-setup"
+          aria-label={`${t(lang, 'quickSetup.title')}: ${t(lang, stadium.cityKey)}, ${t(lang, distCfg.nameKey)}`}
+          title={t(lang, 'quickSetup.title')}
+          onClick={openSetup}
+        >
+          <MapPin aria-hidden="true" />
+          <span className="plaque__course">
+            <span>{t(lang, stadium.cityKey)}</span>
+            <strong>{t(lang, distCfg.nameKey)}</strong>
+          </span>
+          <span className="plaque__lap">
+            {t(lang, 'hub.lapLength', { length: formatMetres(trackLengthM, lang) })}
+          </span>
+          <SlidersHorizontal aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="start-cta"
+          data-testid="btn-start-race"
+          onClick={handleStart}
+        >
+          <Play aria-hidden="true" fill="currentColor" />
+          <span data-testid="btn-quick-race">{t(lang, 'hub.start')}</span>
+        </button>
+      </section>
 
       {/* Screen-reader summary of the current quick race setup */}
       <span className="sr-only" data-testid="quick-setup-summary">
@@ -320,7 +246,7 @@ export function QuickStartHub({
       <SetupMirrors {...form} />
       <RaceSetupModal
         open={setupOpen}
-        onClose={() => setSetupOpen(false)}
+        onClose={closeSetup}
         onStart={handleStart}
         onChangeStadium={changeStadium}
         {...form}

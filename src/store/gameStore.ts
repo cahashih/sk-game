@@ -8,7 +8,8 @@ import {
 } from '@yandex-sdk';
 import { create } from 'zustand';
 import { soundEngine } from '../audio/SoundEngine';
-import { createInitialCareerState } from '../config/athlete';
+import { HOME_RINK } from '../config/stadiums';
+import { createHomeCareer } from '../config/athlete';
 import {
   type MetaActionResult,
   type RaceOutcomeExtra,
@@ -165,7 +166,7 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
     };
 
     return {
-      career: createInitialCareerState(),
+      career: createHomeCareer(),
       hydrated: false,
       platformId: 'mock',
       isMockMode: true,
@@ -180,7 +181,7 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
           activePlatform = customPlatform;
         }
         const info = await activePlatform.init();
-        const baseInitial = createInitialCareerState();
+        const baseInitial = createHomeCareer();
         const fallback: CareerState = {
           ...baseInitial,
           lang: info.lang,
@@ -191,6 +192,9 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
         const resolvedLang = info.hasExplicitLaunchLang ? info.lang : loaded.lang;
         const finalCareer: CareerState = {
           ...loaded,
+          unlockedStadiumIds: loaded.unlockedStadiumIds.includes(HOME_RINK.id)
+            ? loaded.unlockedStadiumIds
+            : [HOME_RINK.id, ...loaded.unlockedStadiumIds],
           lang: resolvedLang,
         };
 
@@ -406,7 +410,7 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
       },
 
       resetCareer: () => {
-        const fresh = createInitialCareerState();
+        const fresh = createHomeCareer();
         activePlatform.setNoAds(false);
         activePlatform.getBridge().audioGuard.setUserMuted(fresh.soundMuted);
         set({

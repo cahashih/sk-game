@@ -29,10 +29,12 @@ export const SIDE_VIEW = {
 /** Chase camera: high behind the skater, looking along the lane. */
 export const CHASE_VIEW = {
   backM: 6.5,
-  heightM: 3.6,
+  heightM: 3.13,
+  portraitHeightM: 2.64,
+  rearReachM: 0.53,
   skaterHeightRatio: 0.3,
   portraitSkaterHeightRatio: 0.24,
-  feetY: 0.86,
+  feetY: 0.806,
   zoomMin: 0.62,
   rangeBackM: 9,
   rangeFwdM: 85,
@@ -74,7 +76,11 @@ export const RIBBON_SCALE_REF = 2.7;
 export const FINISH_HOLD_MS = 2100;
 export const FLASH_SEC = 0.45;
 export const PUSH_FEEDBACK_SEC = 0.95;
+export const HUD_HINT = { startSec: 0.9, rhythmSec: 3, warningSec: 3.2 } as const;
 export const MAX_FRAME_SEC = 0.05;
+// Keep race time on slow devices down to 10 fps. Physics still subdivides
+// these frames and visibility pauses never accumulate any catch-up.
+export const MAX_RACE_FRAME_SEC = 0.1;
 export const STEER_THRESHOLD_PX = 18;
 export const START_RUN_DISTANCE_M = 40;
 export const TUCK_GLIDE_SHARE = 0.55;
@@ -128,3 +134,46 @@ export const SKATING_POSE = {
   readyScale: 1.17,
   chaseScale: 1.33,
 };
+
+export const BROADCAST = {
+  packOpening: {
+    holdM: 3,
+    fadeM: 25,
+    yaw: -1.32,
+    distanceM: 10,
+    anchor: 0.64,
+    portrait: 0.78,
+    scale: 0.73,
+  },
+  lowHeight: 0.91,
+  lowZoom: 1.24,
+  lowZoomMin: 1,
+  thumbDeckPx: 250,
+  portraitFeetMax: 0.69,
+  portraitFeetMin: 0.6,
+  detailedFieldSize: 3,
+  lowDistanceM: 14.5,
+  lowYaw: 1.25,
+  // Screen-space separation in mean skater heights, depth in metres.
+  foreground: { clear: 0.94, covered: 0.27, opacity: 0.24, depthM: 1 },
+  chaseZoom: 1.09,
+  autoStartM: 39,
+  autoFinishM: 56,
+  enterCurveM: 7,
+  leaveCurveM: 5,
+  changeSec: 0.22,
+  speedZoom: 0.054,
+  speedRef: 15,
+  blurThreshold: 0.65,
+  blurAlpha: 0.19,
+  blurReachPx: 3.2,
+  reaction: 3.2,
+  trailPeriodSec: 0.032,
+  trailLifeSec: 1.18,
+  maxTrailGapM: 3.5,
+  replayClearancePx: 177,
+  replaySec: 3.6,
+  replayStepSec: 1 / 35,
+  replaySpeed: 0.45,
+  replayStartM: 95,
+} as const;

@@ -202,16 +202,16 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     iceQualityStars: 3,
     hasElectronicTiming: true,
     maxEvskRank: '1_adult',
-    unlockCostCoins: 140,
-    requiredRank: '2_jun',
+    unlockCostCoins: 0,
+    requiredRank: 'none',
     mapCoords: { x: 20.2, y: 47.6 },
     media: {
       localPath: './arenas/vologda_lokomotiv.webp',
       fallbackSvgPath: './arenas/vologda_lokomotiv.svg',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Vologda_Dynamo_Stadium_13.jpg',
-      author: 'Sergeev Pavel',
-      license: 'Public domain',
-      title: 'File:Vologda Dynamo Stadium 13.jpg',
+      sourceUrl: 'https://sport.rambler.ru/winter/47636925-konkobezhtsy-pristupili-k-trenirovkam-na-otremontirovannoy-ledovoy-dorozhke-na-st-lokomotiv-v-vologde/',
+      author: credits.vologda_lokomotiv.author,
+      license: '© 2021',
+      title: 'Lokomotiv, Vologda · 24.11.2021',
     },
   },
   {
@@ -1039,3 +1039,7 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
 export function getStadiumById(id: string): StadiumConfig {
   return STADIUMS_CONFIG.find((s) => s.id === id) ?? STADIUMS_CONFIG[0];
 }
+
+// Keep catalogue indices stable for the simulation and existing records.
+export const HOME_RINK = getStadiumById('vologda_lokomotiv');
+export const MAP_STADIUMS = [HOME_RINK, ...STADIUMS_CONFIG.filter(s => s.id !== HOME_RINK.id)];

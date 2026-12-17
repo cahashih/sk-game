@@ -7,6 +7,7 @@ export const BEND_TUNE_COST_COINS = 25;
 
 export const BLADE_BEND_PRESETS: readonly BladeBendPreset[] = ['soft', 'medium', 'hard'];
 
+/** Stable original progression and save IDs. The workshop also offers specialisations. */
 export const EQUIPMENT_ITEMS: readonly EquipmentItemConfig[] = [
   // Blades
   {
@@ -201,8 +202,149 @@ export const EQUIPMENT_ITEMS: readonly EquipmentItemConfig[] = [
   },
 ];
 
+/** Alternative builds trade one attribute for another within each rank. */
+const SPECIALIST_ITEMS: readonly EquipmentItemConfig[] = [
+  {
+    id: 'blades_t2_glide',
+    slot: 'blades',
+    tier: 2,
+    nameKey: 'workshop.blades_t2_glide',
+    descKey: 'workshop.blades_t2_glide_desc',
+    costCoins: 190,
+    requiredRank: '3_jun',
+    glideBonus: 0.04,
+    curveGripBonus: 0.005,
+    aeroBonus: 0,
+    pushBonus: 0,
+  },
+  {
+    id: 'blades_t3_turn',
+    slot: 'blades',
+    tier: 3,
+    nameKey: 'workshop.blades_t3_turn',
+    descKey: 'workshop.blades_t3_turn_desc',
+    costCoins: 470,
+    requiredRank: '3_adult',
+    glideBonus: 0.015,
+    curveGripBonus: 0.06,
+    aeroBonus: 0,
+    pushBonus: 0.005,
+  },
+  {
+    id: 'boots_t2_arc',
+    slot: 'boots',
+    tier: 2,
+    nameKey: 'workshop.boots_t2_arc',
+    descKey: 'workshop.boots_t2_arc_desc',
+    costCoins: 125,
+    requiredRank: 'none',
+    glideBonus: 0,
+    curveGripBonus: 0.035,
+    aeroBonus: 0,
+    pushBonus: 0,
+  },
+  {
+    id: 'boots_t3_drive',
+    slot: 'boots',
+    tier: 3,
+    nameKey: 'workshop.boots_t3_drive',
+    descKey: 'workshop.boots_t3_drive_desc',
+    costCoins: 410,
+    requiredRank: '3_adult',
+    glideBonus: 0,
+    curveGripBonus: 0.01,
+    aeroBonus: 0,
+    pushBonus: 0.065,
+  },
+  {
+    id: 'boots_t3_flow',
+    slot: 'boots',
+    tier: 3,
+    nameKey: 'workshop.boots_t3_flow',
+    descKey: 'workshop.boots_t3_flow_desc',
+    costCoins: 490,
+    requiredRank: '2_adult',
+    glideBonus: 0.04,
+    curveGripBonus: 0.015,
+    aeroBonus: 0.02,
+    pushBonus: 0.005,
+  },
+  {
+    id: 'suit_t2_flash',
+    slot: 'suit',
+    tier: 2,
+    nameKey: 'workshop.suit_t2_flash',
+    descKey: 'workshop.suit_t2_flash_desc',
+    costCoins: 150,
+    requiredRank: 'none',
+    glideBonus: 0,
+    curveGripBonus: 0,
+    aeroBonus: 0.01,
+    pushBonus: 0.02,
+  },
+  {
+    id: 'suit_t3_tide',
+    slot: 'suit',
+    tier: 3,
+    nameKey: 'workshop.suit_t3_tide',
+    descKey: 'workshop.suit_t3_tide_desc',
+    costCoins: 510,
+    requiredRank: '2_adult',
+    glideBonus: 0.025,
+    curveGripBonus: 0,
+    aeroBonus: 0.045,
+    pushBonus: 0,
+  },
+  {
+    id: 'visor_t2_amber',
+    slot: 'visor',
+    tier: 2,
+    nameKey: 'workshop.visor_t2_amber',
+    descKey: 'workshop.visor_t2_amber_desc',
+    costCoins: 85,
+    requiredRank: 'none',
+    glideBonus: 0,
+    curveGripBonus: 0.015,
+    aeroBonus: 0,
+    pushBonus: 0,
+  },
+  {
+    id: 'visor_t2_ice',
+    slot: 'visor',
+    tier: 2,
+    nameKey: 'workshop.visor_t2_ice',
+    descKey: 'workshop.visor_t2_ice_desc',
+    costCoins: 180,
+    requiredRank: '2_jun',
+    glideBonus: 0,
+    curveGripBonus: 0,
+    aeroBonus: 0.025,
+    pushBonus: 0,
+  },
+  {
+    id: 'visor_t3_prism',
+    slot: 'visor',
+    tier: 3,
+    nameKey: 'workshop.visor_t3_prism',
+    descKey: 'workshop.visor_t3_prism_desc',
+    costCoins: 375,
+    requiredRank: '2_adult',
+    glideBonus: 0,
+    curveGripBonus: 0.035,
+    aeroBonus: 0.015,
+    pushBonus: 0,
+  },
+];
+
+export const EQUIPMENT_CATALOG: readonly EquipmentItemConfig[] = [
+  ...EQUIPMENT_ITEMS,
+  ...SPECIALIST_ITEMS,
+].sort((a, b) => a.tier - b.tier || a.costCoins - b.costCoins);
+
+const EQUIPMENT_BY_ID = new Map(EQUIPMENT_CATALOG.map((item) => [item.id, item]));
+
 export const GEAR_SLOTS: readonly GearSlot[] = ['blades', 'boots', 'suit', 'visor'];
 
 export function getEquipmentById(id: string): EquipmentItemConfig | undefined {
-  return EQUIPMENT_ITEMS.find((item) => item.id === id);
+  return EQUIPMENT_BY_ID.get(id);
 }

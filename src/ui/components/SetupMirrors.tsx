@@ -4,6 +4,7 @@ import { TRACK_PRESETS } from '../../config/tracks';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import type { CameraPreference, DistanceId, SkaterCategory } from '../../types/domain';
+import { cameraForDistance } from '../race/cameraOptions';
 
 import type { RaceSetupModalProps } from './RaceSetupModal';
 type Props = Pick<
@@ -140,12 +141,18 @@ export function SetupMirrors({
         data-testid="select-camera-mode"
         className="sr-only"
         tabIndex={-1}
-        value={career.cameraPref}
+        value={cameraForDistance(career.selectedDistanceId, career.cameraPref)}
         onChange={(e) => setCameraPref(e.target.value as CameraPreference)}
       >
         <option value="auto">{t(lang, 'quickSetup.cameraAuto')}</option>
+        <option value="ice_level">{t(lang, 'quickSetup.cameraIce')}</option>
         <option value="tv_oval">{t(lang, 'quickSetup.cameraTv')}</option>
-        <option value="chase_cam">{t(lang, 'quickSetup.cameraChase')}</option>
+        <option
+          value="chase_cam"
+          disabled={!DISTANCES_CONFIG[career.selectedDistanceId].supportsChaseCam}
+        >
+          {t(lang, 'quickSetup.cameraChase')}
+        </option>
       </select>
     </div>
   );

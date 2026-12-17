@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
-import { STADIUMS_CONFIG } from '../../config/stadiums';
+import { MAP_STADIUMS } from '../../config/stadiums';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import type { StadiumConfig, StadiumRegionId } from '../../types/domain';
@@ -81,8 +81,8 @@ export function StadiumsMap({ onSelectForRace, onBack, onOpenCareer, onOpenEvsk 
 
   const lang = career.lang;
 
-  const rfArenas = useMemo(() => STADIUMS_CONFIG.filter((s) => s.region !== 'world'), []);
-  const worldArenas = useMemo(() => STADIUMS_CONFIG.filter((s) => s.region === 'world'), []);
+  const rfArenas = useMemo(() => MAP_STADIUMS.filter((s) => s.region !== 'world'), []);
+  const worldArenas = useMemo(() => MAP_STADIUMS.filter((s) => s.region === 'world'), []);
   // World arenas lie outside the map sheet: they get the plaque instead of map pins.
   const pinnedArenas =
     regionFilter === 'all'
@@ -97,9 +97,9 @@ export function StadiumsMap({ onSelectForRace, onBack, onOpenCareer, onOpenEvsk 
   );
 
   const previewStadium =
-    STADIUMS_CONFIG.find((s) => s.id === focusedId) ??
-    STADIUMS_CONFIG.find((s) => s.id === career.selectedStadiumId) ??
-    STADIUMS_CONFIG[0];
+    MAP_STADIUMS.find((s) => s.id === focusedId) ??
+    MAP_STADIUMS.find((s) => s.id === career.selectedStadiumId) ??
+    MAP_STADIUMS[0];
 
   const mediaSrc = (stadium: StadiumConfig): string =>
     failedMedia[stadium.id] ? stadium.media.fallbackSvgPath : stadium.media.localPath;

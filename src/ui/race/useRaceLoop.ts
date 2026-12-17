@@ -1,15 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
-import { FINISH_HOLD_MS, MAX_FRAME_SEC, PUSH_FEEDBACK_SEC } from '../../config/animation';
+import {
+  FINISH_HOLD_MS,
+  HUD_HINT,
+  MAX_RACE_FRAME_SEC,
+  PUSH_FEEDBACK_SEC,
+} from '../../config/animation';
 import { CROSSOVER_OBSTRUCTION_PENALTY_SEC } from '../../config/balance';
 import { getStadiumById } from '../../config/stadiums';
+import { POWER } from '../../config/raceControl';
+import { normalizePower, powerMode } from '../../engine/powerControl';
 import { recordGhostStep, type GhostBuffer } from '../../engine/ghostRecorder';
 import { stepRaceSimulation } from '../../engine/raceSimulation';
 import { t } from '../../i18n';
+import { FinishReplay } from '../../render/finishReplay';
+import { RaceModels } from '../../render/raceModels';
 import { OvalRenderer } from '../../render/OvalRenderer';
 import { platformService } from '../../sdk/platform';
 import { useGameStore } from '../../store/gameStore';
 import type { FootSide, GhostRun, PaceMode, RaceSimulationState } from '../../types/domain';
+import { nextCamera } from './cameraOptions';
 import { commitFinish } from './commitFinish';
 import { createInitialSimFromStore, preloadRaceArtPlan } from './prepareRace';
 
@@ -28,7 +38,7 @@ export function useRaceLoop() {
   const [initialRace] = useState(createInitialSimFromStore);
 
   const [simState, setSimState] = useState<RaceSimulationState>(initialRace.sim);
-  const [paceMode, setPaceMode] = useState<PaceMode>('cruise');
+  const [powerPct, setPowerPct] = useState<number>(POWER.cruise);
   const [rhythmBanner, setRhythmBanner] = useState<string>('');
   const [warningBanner, setWarningBanner] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState<boolean>(() => platformService.isPaused());
@@ -41,18 +51,21 @@ export function useRaceLoop() {
   );
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const renderer = useState(() => new OvalRenderer())[0];
+  const [replay] = useState(() => new FinishReplay());
+  const [models] = useState(() => new RaceModels());
+  const renderer = useState(() => new OvalRenderer(models))[0];
   const simRef = useRef<RaceSimulationState>(initialRace.sim);
   const ghostBufferRef = useRef<GhostBuffer>(initialRace.ghostBuffer);
   const art = initialRace.art;
   const processedEventsRef = useRef<number>(0);
-  const paceRef = useRef<PaceMode>('cruise');
+  const powerRef = useRef<number>(POWER.cruise);
   const steerRef = useRef<number>(0);
   const pushPendingRef = useRef<FootSide | null>(null);
   const nextFootRef = useRef<FootSide>('L');
   const ready = useRef(false);
   const push = useCallback((side?: FootSide) => {
-    if (!ready.current || raceEndedRef.current || pausedRef.current || pushPendingRef.current) return;
+    if (!ready.current || raceEndedRef.current || pausedRef.current || pushPendingRef.current)
+      return;
     soundEngine.unlock();
     pushPendingRef.current = side ?? nextFootRef.current;
   }, []);
@@ -86,43 +99,59 @@ export function useRaceLoop() {
       pausedRef.current = paused;
       setIsPaused(paused);
       if (paused) {
+        soundEngine.stopSkating();
         pushPendingRef.current = null;
         swapPendingRef.current = false;
         steerRef.current = 0;
         platformService.gameplayStop();
       } else if (ready.current && !raceEndedRef.current) platformService.gameplayStart();
     });
-    void preloadRaceArtPlan(art).then(() => {
+    void Promise.all([preloadRaceArtPlan(art), models.prepare()]).then(() => {
       if (disposed) return;
       ready.current = true;
       if (!pausedRef.current) platformService.gameplayStart();
     });
     return () => {
       disposed = true;
+      models.dispose();
+      soundEngine.stopSkating();
       ready.current = false;
       unsubPause();
       platformService.gameplayStop();
       platformService.removePauseReason('menu');
     };
-  }, [art]);
+  }, [art, models]);
   const togglePause = useCallback(() => {
     if (platformService.isPaused()) platformService.removePauseReason('menu');
     else platformService.addPauseReason('menu');
   }, []);
   const swapLane = useCallback(() => {
+    if (!ready.current || raceEndedRef.current || pausedRef.current) return;
     soundEngine.unlock();
     swapPendingRef.current = true;
   }, []);
-  const changePace = useCallback((mode: PaceMode) => {
-    paceRef.current = mode;
-    setPaceMode(mode);
+  const changePower = useCallback((pct: number) => {
+    if (pausedRef.current || raceEndedRef.current) return;
+    powerRef.current = normalizePower(pct);
+    setPowerPct(powerRef.current);
   }, []);
+  const changePace = useCallback((mode: PaceMode) => changePower(POWER[mode]), [changePower]);
 
   // Keyboard controls
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (raceEndedRef.current || e.repeat) return;
+      if (raceEndedRef.current) return;
+      if (
+        !pausedRef.current &&
+        (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'KeyW' || e.code === 'KeyS')
+      ) {
+        e.preventDefault();
+        const up = e.code === 'ArrowUp' || e.code === 'KeyW';
+        changePower(powerRef.current + (up ? POWER.step : -POWER.step));
+        return;
+      }
+      if (e.repeat) return;
       if (e.code === 'Escape' || e.code === 'KeyP') {
         e.preventDefault();
         togglePause();
@@ -140,15 +169,15 @@ export function useRaceLoop() {
         changePace('cruise');
       } else if (e.code === 'Digit3' || e.code === 'Numpad3') {
         changePace('spurt');
-      } else if (
-        e.code === 'KeyX' ||
-        e.code === 'ShiftLeft' ||
-        e.code === 'ShiftRight' ||
-        e.code === 'ArrowUp' ||
-        e.code === 'ArrowDown'
-      ) {
+      } else if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         e.preventDefault();
         swapLane();
+      } else if (
+        e.target instanceof HTMLInputElement &&
+        e.target.type === 'range' &&
+        (e.code === 'ArrowLeft' || e.code === 'ArrowRight')
+      ) {
+        return;
       } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
         e.preventDefault();
         push('L');
@@ -161,7 +190,12 @@ export function useRaceLoop() {
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === 'KeyA' || e.code === 'ArrowLeft' || e.code === 'KeyD' || e.code === 'ArrowRight') {
+      if (
+        e.code === 'KeyA' ||
+        e.code === 'ArrowLeft' ||
+        e.code === 'KeyD' ||
+        e.code === 'ArrowRight'
+      ) {
         steerRef.current = 0;
       }
     };
@@ -172,7 +206,7 @@ export function useRaceLoop() {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [push, togglePause, changePace, swapLane]);
+  }, [push, togglePause, changePace, changePower, swapLane]);
 
   // Main simulation + Canvas render loop
   useEffect(() => {
@@ -180,9 +214,14 @@ export function useRaceLoop() {
     let rafId = 0;
     let lastTs = performance.now();
     let feedbackSec = 0;
+    let warningSec = 0;
+    const warn = (message: string) => {
+      warningSec = HUD_HINT.warningSec;
+      setWarningBanner(message);
+    };
 
     const frame = (now: number) => {
-      const dtSec = Math.min(MAX_FRAME_SEC, Math.max(0.001, (now - lastTs) / 1000));
+      const dtSec = Math.min(MAX_RACE_FRAME_SEC, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
 
       if (!ready.current || pausedRef.current) {
@@ -197,7 +236,8 @@ export function useRaceLoop() {
         const input = {
           pushTriggered: side !== null,
           swapLaneRequested: swapPendingRef.current,
-          paceMode: paceRef.current,
+          powerPct: powerRef.current,
+          paceMode: powerMode(powerRef.current),
           steerLateral: steerRef.current,
         };
         pushPendingRef.current = null;
@@ -213,6 +253,10 @@ export function useRaceLoop() {
         if (feedbackSec > 0) {
           feedbackSec -= dtSec;
           if (feedbackSec <= 0) setRhythmBanner('');
+        }
+        if (warningSec > 0) {
+          warningSec -= dtSec;
+          if (warningSec <= 0) setWarningBanner(null);
         }
         // Incremental audio & HUD event processing
         if (curr.events.length > processedEventsRef.current) {
@@ -231,19 +275,19 @@ export function useRaceLoop() {
             } else if (evt.type === 'push_miss') {
               setRhythmBanner(t(curLang, 'race.rhythmMiss'));
             } else if (evt.type === 'block_hit') {
-              setWarningBanner(t(curLang, 'race.blockHit'));
+              warn(t(curLang, 'race.blockHit'));
             } else if (evt.type === 'crossover_violation') {
               if (evt.skaterId === 'player' && evt.detail === 'obstruction') {
-                setWarningBanner(
+                warn(
                   t(curLang, 'race.obstructionPenaltyWarning', {
                     sec: CROSSOVER_OBSTRUCTION_PENALTY_SEC.toFixed(2),
                   })
                 );
               }
             } else if (evt.type === 'bonk') {
-              setWarningBanner(t(curLang, 'race.bonkWarning'));
+              warn(t(curLang, 'race.bonkWarning'));
             } else if (evt.type === 'bell_lap') {
-              setWarningBanner(t(curLang, 'race.bellLap'));
+              warn(t(curLang, 'race.bellLap'));
             }
           }
         }
@@ -280,15 +324,13 @@ export function useRaceLoop() {
           const stadium = getStadiumById(curr.stadiumId);
 
           renderer.render(ctx, cssW, cssH, curr, stadium, dtSec, {
+            ...art,
             nextFoot: nextFootRef.current,
             ghostRun: storeActiveGhostRef.current,
-            suitColorHex: art.suitColorHex,
-            playerSkin: art.playerSkin,
-            rivalSkins: art.rivalSkins,
-            panorama: art.panorama,
-            weather: art.weather,
             won: wonRef.current,
           });
+          soundEngine.skate(curr, renderer.poses, art.fixedBlade);
+          replay.capture(curr, renderer.poses);
           ctx.restore();
         }
       }
@@ -300,7 +342,7 @@ export function useRaceLoop() {
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [art, renderer, resultsReady]);
+  }, [art, renderer, replay, resultsReady]);
 
   const isRaceEnded = simState.phase === 'finished' || simState.phase === 'dq';
 
@@ -319,7 +361,7 @@ export function useRaceLoop() {
 
     canvasRef,
     simState,
-    paceMode,
+    paceMode: powerMode(powerPct),
     rhythmBanner,
     warningBanner,
     isPaused,
@@ -328,6 +370,8 @@ export function useRaceLoop() {
     nextFoot: nextFootRef.current,
     isMobileViewport,
     controls: {
+      powerPct,
+      onPowerChange: changePower,
       onPush: push,
       onSwapLane: swapLane,
       onPaceChange: (mode: PaceMode) => {
@@ -349,12 +393,15 @@ export function useRaceLoop() {
       onToggleCamera: () => {
         soundEngine.unlock();
         soundEngine.playUiClick();
-        const nextPref = career.cameraPref === 'chase_cam' ? 'tv_oval' : 'chase_cam';
+        const current = simRef.current;
+        const nextPref = nextCamera(current.distanceId, current.cameraPref);
         setCameraPref(nextPref);
         simRef.current = { ...simRef.current, cameraPref: nextPref };
         setSimState(simRef.current);
       },
     },
+    replay,
+    models,
     resultsReady,
     recordedGhost,
   };

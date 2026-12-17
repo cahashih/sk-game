@@ -25,7 +25,6 @@ export const RACE_PROPS = {
   crossoverCone: './race/props/prop_crossover_cone.webp',
   zamboni: './race/props/prop_zamboni.webp',
   rinksideCoach: './race/props/prop_rinkside_coach.webp',
-  winterSpruce: './race/props/prop_winter_spruce.webp',
 } as const;
 
 export const RACE_PROP_SOURCES: readonly string[] = Object.values(RACE_PROPS);

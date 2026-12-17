@@ -1,3 +1,4 @@
+import { HOME_RINK } from './stadiums';
 import type { AthleteStatKey, CareerState } from '../types/domain';
 
 export const STAT_MIN_LEVEL = 1;
@@ -152,5 +153,17 @@ export function createInitialCareerState(): CareerState {
     stadiumRecords: {},
     savedGhosts: {},
     earnedEvskBadges: [],
+  };
+}
+
+/** New profiles start on a full-length oval. Preserve the legacy save template. */
+export function createHomeCareer(): CareerState {
+  const base = createInitialCareerState();
+  return {
+    ...base,
+    selectedStadiumId: HOME_RINK.id,
+    selectedTrackLengthM: HOME_RINK.lapLengthM,
+    bladeBend: HOME_RINK.iceHardness,
+    unlockedStadiumIds: [HOME_RINK.id, ...base.unlockedStadiumIds],
   };
 }

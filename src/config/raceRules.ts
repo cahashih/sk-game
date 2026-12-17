@@ -9,7 +9,7 @@ export const AI_PACING = {
   ceiling: 86,
   short: { recover: 70, stop: 82 },
   km: { finishM: 350, recover: 66, stop: 82, rest: 78, attack: 68 },
-  mass: { sprintProgress: 0.72, recover: 62, restart: 60, stop: 82, attack: 66 },
+  mass: { openingAttackM: 85, sprintProgress: 0.72, recover: 62, restart: 60, stop: 82, attack: 66 },
   team: {
     leaderGap: 0.6,
     recover: 60,

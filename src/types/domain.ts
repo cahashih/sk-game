@@ -15,7 +15,7 @@ export type LaneId = 'inner' | 'outer';
 export type ArmbandColor = 'white' | 'red';
 export type PaceMode = 'eco' | 'cruise' | 'spurt';
 export type SkaterCategory = 'men' | 'women';
-export type CameraPreference = 'auto' | 'tv_oval' | 'chase_cam';
+export type CameraPreference = 'auto' | 'tv_oval' | 'chase_cam' | 'ice_level';
 
 export type EvskRankId =
   | 'none'
@@ -182,6 +182,8 @@ export type RaceSimEventType =
   | 'push_perfect'
   | 'push_good'
   | 'push_miss'
+  | 'turn_enter'
+  | 'turn_fall'
   | 'crossover_enter'
   | 'crossover_complete'
   | 'crossover_violation'
@@ -231,6 +233,14 @@ export interface RaceSkaterState {
 }
 
 export interface RaceSimulationState {
+  control?: {
+    powerPct: number;
+    taps: number;
+    starting: boolean;
+    turn: 'idle' | 'approach' | 'open' | 'locked' | 'fall';
+    seconds: number;
+    fallRemaining: number;
+  };
   phase: RacePhase;
   distanceId: DistanceId;
   category: SkaterCategory;
@@ -255,6 +265,8 @@ export interface RaceSimulationState {
 }
 
 export interface RaceInputState {
+  /** Omitted by legacy callers which score manual strokes. */
+  powerPct?: number;
   pushTriggered: boolean;
   paceMode: PaceMode;
   swapLaneRequested: boolean;

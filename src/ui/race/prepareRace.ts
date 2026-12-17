@@ -1,20 +1,22 @@
 import { DISTANCES_CONFIG } from '../../config/distances';
 import {
-  MAX_WIND_GUST_FACTOR,
+  VENUE_VIEWS,
   resolvePlayerSkin,
   resolveRacePanorama,
   resolveRaceWeather,
   resolveRivalSkin,
-  SNOWSTORM_WIND_MPS,
   type RaceWeather,
 } from '../../config/raceArt';
 import { FIELD } from '../../config/raceRules';
-import { getStadiumById, STADIUMS_CONFIG } from '../../config/stadiums';
+import { getStadiumById, HOME_RINK, STADIUMS_CONFIG } from '../../config/stadiums';
 import { createGhostBuffer, type GhostBuffer } from '../../engine/ghostRecorder';
 import { createRaceSimulation } from '../../engine/raceSimulation';
 import { buildPlayerSkaterProfile } from '../../meta/careerLogic';
+import { warmModels } from '../../render/raceModels';
 import { preloadRaceArt } from '../../render/raceAssets';
-import { skaterSheetPath } from '../../render/SkaterPainter';
+import { getEquipmentById } from '../../config/equipment';
+import { resolveEquipmentLook, type EquipmentLook } from '../../config/equipmentLook';
+import { avatarForSkin } from '../art';
 import { panoramaPath, RACE_PROP_SOURCES } from '../../render/trackPaint';
 import { useGameStore } from '../../store/gameStore';
 import type {
@@ -28,15 +30,23 @@ import type {
   SkaterSkinId,
   StadiumConfig,
 } from '../../types/domain';
+import { cameraForDistance } from './cameraOptions';
 
 function buildOpponentProfile(stadiumId: string): SkaterProfile {
   const career = useGameStore.getState().career;
   const statsVals = Object.values(career.stats);
   const avgStat = statsVals.reduce((a, b) => a + b, 0) / Math.max(1, statsVals.length);
-  const stadiumTier = Math.max(1, STADIUMS_CONFIG.findIndex((s) => s.id === stadiumId) + 1);
+  // The new home rink has the same entry difficulty as the training yard.
+  const stadiumTier =
+    stadiumId === HOME_RINK.id
+      ? 1
+      : Math.max(1, STADIUMS_CONFIG.findIndex((s) => s.id === stadiumId) + 1);
   const rivalLevel = Math.max(
     1,
-    Math.min(FIELD.maxLevel, Math.round(avgStat * FIELD.statWeight + stadiumTier * FIELD.tierWeight))
+    Math.min(
+      FIELD.maxLevel,
+      Math.round(avgStat * FIELD.statWeight + stadiumTier * FIELD.tierWeight)
+    )
   );
   const stadium = getStadiumById(stadiumId);
 
@@ -68,9 +78,13 @@ function buildOpponentProfile(stadiumId: string): SkaterProfile {
 
 /** Everything the renderer needs to know about the look of one race. */
 export interface RaceArtPlan {
+  stadiumId: string;
   weather: RaceWeather;
   panorama: RacePanoramaId;
   playerSkin: SkaterSkinId;
+  bootTier: number;
+  equipment: EquipmentLook;
+  fixedBlade: boolean;
   rivalSkins: Readonly<Record<string, SkaterSkinId>>;
   suitColorHex: string | undefined;
 }
@@ -81,6 +95,7 @@ function buildRaceArtPlan(
   sim: RaceSimulationState
 ): RaceArtPlan {
   const weather = resolveRaceWeather(params.stadium, params.seed);
+  const equipment = resolveEquipmentLook(career.equippedGear);
   const rivalSkins: Record<string, SkaterSkinId> = {};
   let rivalCounter = 0;
   for (const skater of sim.skaters) {
@@ -94,23 +109,26 @@ function buildRaceArtPlan(
   }
   return {
     weather,
+    stadiumId: params.stadium.id,
     panorama: resolveRacePanorama(params.stadium, params.distanceId, weather),
+    bootTier: getEquipmentById(career.equippedGear.boots)?.tier ?? 0,
+    equipment,
+    fixedBlade: career.equippedGear.blades === 'blades_t1_steel',
     playerSkin: resolvePlayerSkin(params.category, career.equippedGear.suit),
     rivalSkins,
-    suitColorHex: params.playerProfile.suitColorHex,
+    suitColorHex: equipment.suit?.suit ?? params.playerProfile.suitColorHex,
   };
 }
 
 export function preloadRaceArtPlan(
-  plan: Pick<RaceArtPlan, 'panorama' | 'playerSkin' | 'rivalSkins'>
+  plan: Pick<RaceArtPlan, 'panorama' | 'playerSkin' | 'rivalSkins'> & { stadiumId?: string }
 ): Promise<void> {
-  const sources: string[] = [panoramaPath(plan.panorama), ...RACE_PROP_SOURCES];
+  const sources = [
+    ...(VENUE_VIEWS[plan.stadiumId ?? ''] ?? [panoramaPath(plan.panorama)]),
+    ...RACE_PROP_SOURCES,
+  ];
   for (const skin of new Set([plan.playerSkin, ...Object.values(plan.rivalSkins)])) {
-    sources.push(
-      skaterSheetPath(skin, 'side'),
-      skaterSheetPath(skin, 'chase'),
-      skaterSheetPath(skin, 'front')
-    );
+    sources.push(avatarForSkin(skin));
   }
   return preloadRaceArt(sources);
 }
@@ -122,18 +140,18 @@ export function warmRaceSelection(
   suit: string
 ) {
   const count = DISTANCES_CONFIG[distanceId].packSize;
-  const kits = Array.from({ length: distanceId === 'team_pursuit' ? count / 2 : count - 1 }, (_, i) =>
-    resolveRivalSkin(i, { category, stadium, distanceId })
+  const kits = Array.from(
+    { length: distanceId === 'team_pursuit' ? count / 2 : count - 1 },
+    (_, i) => resolveRivalSkin(i, { category, stadium, distanceId })
   );
   const plan = {
+    stadiumId: stadium.id,
     panorama: resolveRacePanorama(stadium, distanceId),
     playerSkin: resolvePlayerSkin(category, suit),
     rivalSkins: Object.fromEntries(kits.entries()),
   };
+  void warmModels();
   void preloadRaceArtPlan(plan);
-  if (!stadium.indoor && stadium.baseWindMs * MAX_WIND_GUST_FACTOR >= SNOWSTORM_WIND_MPS) {
-    void preloadRaceArt([panoramaPath('snowstorm')]);
-  }
 }
 export function createInitialSimFromStore(seedOffset = 0): {
   sim: RaceSimulationState;
@@ -154,7 +172,7 @@ export function createInitialSimFromStore(seedOffset = 0): {
     opponentProfile,
     ghostRun: store.activeGhost,
     category: career.category,
-    cameraPref: career.cameraPref,
+    cameraPref: cameraForDistance(career.selectedDistanceId, career.cameraPref),
     coachId: career.activeCoachId,
     assistantCoachId: career.secondCoachSlotUnlocked ? career.assistantCoachId : null,
     seed: (Date.now() + seedOffset) >>> 0,

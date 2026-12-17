@@ -1,5 +1,28 @@
 import { BOOST_BURST_SEC, SKATING_POSE, STRIDE } from '../config/animation';
-import type { RacePhase, RaceSkaterState } from '../types/domain';
+import { MOTION, PACK_STYLES, TECHNIQUES, type Technique } from '../config/skatingMotion';
+import { POWER, TURN } from '../config/raceControl';
+import type { DistanceId, RacePhase, RaceSkaterState } from '../types/domain';
+
+function ramp(t: number) {
+  const u = Math.min(1, Math.max(0, t));
+  return u * u * (3 - 2 * u);
+}
+
+/** 0 = hands behind the back, 1 = outside arm, 2 = both arms. */
+export function armDrive(distance: DistanceId, metres: number, power: number, bend: number) {
+  if (distance === '500m') return 2;
+  const launch = 1 - ramp(metres / POWER.launchArmsM);
+  const inside = ramp((power - POWER.armRelease) / (POWER.bothArms - POWER.armRelease));
+  const outside =
+    distance === '1000m'
+      ? 1
+      : Math.max(bend, ramp((power - POWER.eco) / (POWER.outsideArm - POWER.eco)));
+  return Math.max(2 * launch, outside + inside, distance === '1000m' ? 1 + launch : 0);
+}
+
+export function fallPose(remaining: number) {
+  return ramp((TURN.fallSec - remaining) / TURN.dropSec) * ramp(remaining / TURN.riseSec);
+}
 
 export function isPreStart(phase: RacePhase): boolean {
   return phase === 'countdown' || phase === 'marks' || phase === 'ready' || phase === 'hold';
@@ -7,11 +30,37 @@ export function isPreStart(phase: RacePhase): boolean {
 
 export function strideRate(skater: RaceSkaterState): number {
   const launch = Math.max(0, 1 - skater.distanceM / STRIDE.launchDistance);
-  const cruising = Math.max(STRIDE.minHz, skater.cadenceRpm / 60 + skater.speedMs * STRIDE.speedGain);
+  const cruising = Math.max(
+    STRIDE.minHz,
+    skater.cadenceRpm / 60 + skater.speedMs * STRIDE.speedGain
+  );
   return Math.min(STRIDE.maxHz, cruising + launch * (STRIDE.launchHz - cruising));
 }
 
+export function bankAngle(speedMs: number, radiusM: number) {
+  return Math.min(MOTION.maxBank, Math.atan2(speedMs ** 2, MOTION.gravity * Math.max(1, radiusM)));
+}
+
+export function ridingStyle(skater: RaceSkaterState): Technique {
+  if (skater.isPlayer || skater.isGhost) return 'allround';
+  const slot = Number(skater.id.split('_').at(-1)) || 1;
+  return PACK_STYLES[slot % PACK_STYLES.length];
+}
+
 export interface StridePose {
+  arms?: number;
+  fall?: number;
+  supportSide?: number;
+  style?: Technique;
+  fatigue?: number;
+  breath?: number;
+  speed?: number;
+  frequency?: number;
+  settle?: number;
+  coast?: number;
+  won?: boolean;
+  women?: boolean;
+  ice?: boolean;
   cycle: number;
   burst: boolean;
   lean: number;
@@ -22,6 +71,12 @@ export interface StridePose {
 }
 
 interface Motion {
+  arms: number;
+  fatigue: number;
+  bank: number;
+  breathing: number;
+  style: Technique;
+  settle: number;
   time: number;
   cycle: number;
   pace: RaceSkaterState['paceMode'];
@@ -47,13 +102,27 @@ export class SkaterAnimation {
     curve: boolean,
     now: number,
     pushed = false,
-    rhythmPhase?: number
+    rhythmPhase?: number,
+    radiusM = 25,
+    distance?: DistanceId,
+    power: number = POWER[skater.paceMode],
+    fallRemaining = 0
   ): StridePose {
     let m = this.motion.get(skater.id);
-    if (!m || now < m.time || isPreStart(phase)) {
+    if (!m || now < m.time) {
+      const style = ridingStyle(skater);
       m = {
+        arms: distance ? armDrive(distance, skater.distanceM, power, Number(curve)) : 2,
+        style,
+        fatigue: 0,
+        breathing: 0,
+        bank: 0,
+        settle: 0,
         time: now,
-        cycle: rhythmPhase === undefined ? 0 : (rhythmPhase + STRIDE.pushOffset) % 1,
+        cycle:
+          rhythmPhase === undefined
+            ? PACK_STYLES.indexOf(style) * 0.193
+            : (rhythmPhase + STRIDE.pushOffset) % 1,
         pace: skater.paceMode,
         since: now,
         turn: 0,
@@ -70,29 +139,60 @@ export class SkaterAnimation {
       m.pace = skater.paceMode;
       m.since = now;
     }
+    if (isPreStart(phase)) {
+      m.since = now;
+      m.impulse = 0;
+      m.turn = 0;
+      if (rhythmPhase !== undefined) m.cycle = (rhythmPhase + STRIDE.pushOffset) % 1;
+    }
     const follow = 1 - Math.exp(-STRIDE.leanRate * dt);
     m.rate += (strideRate(skater) - m.rate) * follow;
     const racing = phase === 'running' || phase === 'photofinish';
-    if (racing && skater.speedMs > 0) {
-      let hz = m.rate;
+    const strain = Math.max(0, Math.min(1, (skater.lactatePct - 24) / 76));
+    m.fatigue += (strain - m.fatigue) * (1 - Math.exp(-MOTION.fatigueResponse * dt));
+    m.breathing =
+      (m.breathing + dt * (0.34 + 0.42 * m.fatigue + Math.max(0, skater.heartRateBpm - 95) / 310)) %
+      1;
+    m.settle +=
+      (Number(phase === 'ready' || phase === 'hold' || racing) - m.settle) *
+      (1 - Math.exp((-4 * dt) / MOTION.settlingSec));
+    let hz = m.rate * TECHNIQUES[m.style].cadence;
+    if (racing && skater.speedMs > 0 && fallRemaining <= 0) {
       if (rhythmPhase !== undefined && dt > 0) {
         // Phase lock with a rate limit: no reversal or jump on rhythm/pace changes.
         const target = rhythmPhase + STRIDE.pushOffset;
         const cadence = skater.cadenceRpm / 60;
         const delta = target - m.cycle - cadence * dt;
         const correction = (delta - Math.round(delta)) * STRIDE.syncGain;
-        hz = cadence + Math.max(-STRIDE.maxCorrectionHz, Math.min(STRIDE.maxCorrectionHz, correction));
+        hz =
+          cadence + Math.max(-STRIDE.maxCorrectionHz, Math.min(STRIDE.maxCorrectionHz, correction));
       }
-      m.cycle = (m.cycle + dt * Math.min(STRIDE.maxHz, Math.max(STRIDE.minHz, hz))) % 1;
+      hz = Math.min(STRIDE.maxHz, Math.max(STRIDE.minHz, hz));
+      m.cycle = (m.cycle + dt * hz) % 1;
     }
     m.turn += (Number(curve && racing) - m.turn) * follow;
-    m.tuck += (Number(skater.inDraft || m.pace === 'eco') - m.tuck) * follow;
+    m.bank +=
+      (bankAngle(skater.speedMs, radiusM) - m.bank) * (1 - Math.exp(-MOTION.bankResponse * dt));
+    if (distance) {
+      const target = armDrive(distance, skater.distanceM, power, m.turn);
+      m.arms += (target - m.arms) * (1 - Math.exp(-POWER.armResponse * dt));
+    }
+    const tuck = distance ? m.arms < 1 : m.pace !== 'spurt' && (skater.inDraft || m.pace === 'eco');
+    m.tuck += (Number(tuck) - m.tuck) * (1 - Math.exp(-MOTION.maxTuckRate * dt));
     m.effort += (Number(m.pace === 'spurt') - m.effort) * follow;
     m.impulse = pushed ? 1 : m.impulse * Math.exp(-SKATING_POSE.pushDecay * dt);
     return {
+      arms: distance ? m.arms : undefined,
+      fall: fallPose(fallRemaining),
       cycle: m.cycle,
+      settle: m.settle,
+      style: m.style,
+      speed: skater.speedMs,
+      frequency: hz,
+      breath: Math.sin(m.breathing * Math.PI * 2),
+      fatigue: m.fatigue,
       burst: m.pace === 'spurt' && now - m.since < BOOST_BURST_SEC,
-      lean: -m.turn * (SKATING_POSE.turnBank + STRIDE.rollRad * Math.sin(m.cycle * Math.PI * 2)),
+      lean: -m.turn * (m.bank * (1 + STRIDE.rollRad * Math.sin(m.cycle * Math.PI * 2))),
       turn: m.turn,
       tuck: m.tuck,
       impulse: m.impulse,

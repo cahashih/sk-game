@@ -1,4 +1,5 @@
 import { SKATING_POSE as P, STRIDE } from '../config/animation';
+import { MOTION, TECHNIQUES } from '../config/skatingMotion';
 import type { StridePose } from './skaterAnimation';
 
 // Athlete coordinates in metres: x forward, y right, z above the ice.
@@ -12,6 +13,9 @@ export interface SkateLeg {
   knee: Joint;
   ankle: Joint;
   yaw: number;
+  edge: number;
+  clap: number;
+  drive: number;
   pitch: number;
   contact: boolean;
 }
@@ -61,94 +65,203 @@ function kneeBetween(hip: Joint, ankle: Joint, yaw: number): Joint {
 
 export function skatingPose(m: StridePose, distanceM: number, remainingM: number): SkatingPose {
   const phase = tau * m.cycle;
+  const style = TECHNIQUES[m.style ?? 'allround'];
+  const coast = smooth(m.coast ?? 0);
   const release = smooth(distanceM / STRIDE.releaseDistance);
   const launch = 1 - smooth(distanceM / STRIDE.launchDistance);
-  const finish = 1 - smooth(remainingM / P.finishReachM);
-  const power = Math.min(1, launch + m.effort + 0.35 * m.impulse);
-  const tilt = Math.sin(m.lean);
-  const transfer = -release * Math.cos(phase) * P.transfer * (1 - m.turn * 0.52) * (1 - finish);
-  const bob = release * 0.024 * Math.cos(2 * phase);
+  const sprint = 1 - smooth(distanceM / MOTION.startStepsM);
+  const finish = (1 - smooth(remainingM / P.finishReachM)) * (1 - coast);
+  const power = Math.min(1, launch + m.effort + 0.28 * m.impulse) * (1 - coast);
+  const fatigue = smooth(m.fatigue ?? 0);
+  const breathe = (m.breath ?? 0) * (0.004 + 0.014 * fatigue + coast * 0.009);
+  const waiting = (1 - release) * (1 - (m.settle ?? 1));
+  const tilt = Math.sin(m.lean) * (1 - coast);
+  const tuck = m.tuck * (1 - power) * (1 - coast);
+  const amplitude = release * (1 - finish) * (1 - coast);
+  // Load the supporting knee before driving. The hips lead, shoulders counter-rotate.
+  const roll = Math.sin(phase - 0.22) * amplitude;
+  const transfer =
+    -Math.cos(phase - 0.46) * amplitude * P.transfer * (1 - m.turn * 0.58) * (1 + 0.18 * fatigue);
+  const bob = amplitude * (0.021 + 0.009 * power) * Math.cos(2 * phase + 0.54);
   const hip = {
-    x: -0.17,
-    y: transfer + tilt * 0.62,
-    z: 0.66 + bob + 0.04 * launch - 0.09 * finish - 0.035 * m.tuck,
+    x: -0.15 - 0.03 * tuck + 0.066 * coast,
+    y: transfer + tilt * 0.51 + waiting * breathe * 4,
+    z:
+      0.658 +
+      bob +
+      0.05 * launch -
+      0.075 * finish -
+      0.036 * tuck -
+      0.086 * tilt * tilt +
+      0.038 * fatigue +
+      0.18 * coast +
+      0.036 * waiting,
   };
   const chest = {
-    x: hip.x + mix(0.365, 0.49, release) + 0.045 * m.tuck,
-    y: transfer + tilt * 1.1 + 0.045 * Math.sin(phase),
-    z: hip.z + 0.225 + 0.09 * launch - 0.055 * m.tuck - 0.055 * finish,
+    x: hip.x + mix(0.373, 0.493, release) + 0.04 * tuck - 0.25 * coast - 0.024 * fatigue,
+    y: transfer + tilt * 0.965 + roll * (0.028 + 0.058 * fatigue) * style.sweep,
+    z:
+      hip.z +
+      0.216 +
+      0.087 * launch -
+      0.068 * tuck -
+      0.082 * finish -
+      style.drop +
+      breathe +
+      0.082 * fatigue +
+      0.244 * coast +
+      0.04 * waiting,
   };
-  const head = { x: chest.x + 0.19, y: chest.y + tilt * 0.18, z: chest.z + 0.105 };
+  const head = {
+    x: chest.x + 0.192 - 0.075 * coast,
+    y: mix(chest.y, transfer + tilt * 0.965, 0.43) + tilt * 0.176 - m.turn * 0.035,
+    z: chest.z + 0.105 - 0.63 * bob - 0.55 * breathe + 0.075 * coast,
+  };
 
   function leg(side: -1 | 1): SkateLeg {
     const p = (m.cycle + (side === 1 ? 0.5 : 0)) % 1;
-    const drive = smooth((p - P.glide) / (P.contact - P.glide));
+    const start = MOTION.driveStart + 0.052 * tuck - 0.104 * sprint;
+    const u = (p - start) / (P.contact - start);
+    const drive = smooth(u);
     const recovery = Math.max(0, (p - P.contact) / (1 - P.contact));
     const fold = smooth(recovery);
     const swing = Math.sin(Math.PI * recovery) ** 2;
     const extension = drive * (1 - fold);
-    // Glide on one blade before extending laterally. The returning right blade
-    // passes in front of the left; the left pushes underneath the body.
     const inside = side === -1;
-    const crossing = inside ? P.turnCross * extension : -P.turnCross * (1 - extension);
-    const under = inside ? m.turn * extension : 0;
-    const base = { ...hip, y: hip.y + side * P.hipHalfWidth };
+    const base = {
+      x: hip.x - side * 0.043 * roll,
+      y: hip.y + side * P.hipHalfWidth * (m.women ? 1.06 : 1),
+      z: hip.z + side * roll * 0.012,
+    };
+    // On the bend the outside skate returns across the inside skate. The
+    // inside pushes under the hips while the outside sets down further ahead.
+    const length = style.stride * (1 - 0.18 * fatigue);
+    const span = (0.252 + 0.052 * power) * length;
+    const back = (0.478 + 0.119 * sprint + 0.046 * power) * length;
+    const cross = (inside ? P.turnCross + 0.167 : P.turnCross) * m.turn;
+    const spread = side * span + cross;
     const ankle = {
       x:
         hip.x +
-        mix(0.105, -0.425 - 0.08 * power, extension) -
-        0.125 * swing +
-        (inside ? -0.06 : 0.1) * m.turn * (1 - extension),
-      y: side * (0.14 + 0.225 * extension - 0.095 * swing) + m.turn * crossing + under * 0.17,
-      z: P.ankle + P.recoveryLift * swing * (1 + 0.32 * power),
+        0.106 -
+        back * extension -
+        0.157 * swing +
+        (inside ? -0.066 : 0.111) * m.turn * (1 - extension),
+      y:
+        side * (0.137 - (0.092 + 0.034 * tuck) * swing) +
+        spread * extension -
+        (inside ? 0 : cross) +
+        m.turn * (inside ? 0.061 : -0.097) * swing,
+      z: P.ankle + P.recoveryLift * swing * (0.84 + 0.4 * power - 0.21 * tuck),
     };
-    // Unfold from the crouch in the painted start pose, both blades initially grounded.
     ankle.x = mix(inside ? 0.045 : -0.115, ankle.x, release);
     ankle.y = mix(side * 0.18, ankle.y, release);
     ankle.z = mix(P.ankle, ankle.z, release);
-    ankle.x = mix(ankle.x, hip.x + (inside ? 0.62 : -0.6), finish);
+    ankle.x = mix(ankle.x, hip.x + (inside ? 0.624 : -0.61), finish);
     ankle.y = mix(ankle.y, side * 0.1, finish);
     ankle.z = mix(ankle.z, P.ankle, finish);
-    // Constrain the reach in the ice plane, keeping the support blade grounded.
+    ankle.x = mix(ankle.x, inside ? 0.14 : -0.127, coast);
+    ankle.y = mix(ankle.y, side * 0.163, coast);
+    ankle.z = mix(ankle.z, P.ankle, coast);
     const maxPlanar = Math.sqrt((P.thigh + P.shin - 0.012) ** 2 - (base.z - ankle.z) ** 2);
     const reach = Math.hypot(ankle.x - base.x, ankle.y - base.y);
     if (reach > maxPlanar) {
       ankle.x = base.x + ((ankle.x - base.x) * maxPlanar) / reach;
       ankle.y = base.y + ((ankle.y - base.y) * maxPlanar) / reach;
     }
-    const yaw = (side * (0.06 + extension * (0.32 + launch * 0.25)) - 0.12 * m.turn) * (1 - finish);
+    // Align the cutting edge with the tangent of the drive path. On recovery
+    // the blade is free to rotate back beneath the centre of mass.
+    const velocity =
+      u > 0 && u < 1 ? (6 * u * (1 - u) * (m.frequency ?? 1)) / (P.contact - start) : 0;
+    const tangent = Math.atan2(velocity * spread, Math.max(1.7, (m.speed ?? 13) - velocity * back));
+    const yaw =
+      (tangent + side * (0.033 + 0.21 * sprint + 0.19 * swing) - 0.061 * m.turn) *
+      (1 - finish) *
+      (1 - coast);
+    const clapOpen =
+      smooth((p - MOTION.toeRelease) / (P.contact - MOTION.toeRelease)) *
+      (1 - smooth(recovery / MOTION.springEnd));
     return {
       hip: base,
-      knee: kneeBetween(base, ankle, yaw),
+      knee: kneeBetween(base, ankle, yaw + side * (0.09 + 0.18 * power) * extension + tilt * 0.21),
       ankle,
       yaw,
-      pitch: 0.55 * swing * release * (1 - finish),
-      contact: release === 0 || p <= P.contact || finish === 1,
+      pitch: 0.47 * swing * amplitude,
+      contact: release === 0 || p <= P.contact || finish === 1 || coast === 1,
+      edge:
+        Math.min(
+          MOTION.edgeLimit,
+          Math.max(-MOTION.edgeLimit, tilt * 0.81 - side * extension * 0.36)
+        ) * amplitude,
+      clap: MOTION.clapAngle * clapOpen * amplitude,
+      drive: drive * (1 - fold) * amplitude,
     };
   }
   function arm(side: -1 | 1): SkateArm {
     const stroke = side * mix(-1, Math.cos(phase - 0.32), release);
     const reach = 0.5 + 0.5 * stroke;
-    const tucked = Math.max(m.tuck, side === -1 ? m.turn : 0) * (1 - 0.9 * power);
+    const tucked =
+      m.arms === undefined
+        ? Math.max(tuck, side === -1 ? m.turn * (1 - 0.88 * power) * (1 - coast) : 0)
+        : Math.max(0, Math.min(1, (side === -1 ? 2 : 1) - m.arms)) * amplitude;
     const shoulder = {
-      x: chest.x + 0.056 * stroke,
-      y: chest.y + side * P.shoulderHalfWidth,
-      z: chest.z + side * 0.055 * Math.sin(phase),
+      x: chest.x + 0.067 * stroke + 0.033 * side * roll,
+      y: chest.y + side * P.shoulderHalfWidth * (m.women ? 0.9 : 1) * style.build,
+      z: chest.z + side * (0.04 * roll - 0.117 * tilt),
     };
-    const swing = 1 - tucked;
-    const angle = mix(-3.2, -1.16, reach * swing);
+    const pendulum = style.sweep * (1 - 0.18 * fatigue);
+    const angle = mix(-3.06, -1.16, reach) * pendulum + (1 - pendulum) * -2.1;
+    const behind = side === -1;
+    const open = behind && m.won;
+    // Unwind the near arm downwards and lift the far arm behind the shoulder.
+    const upper = mix(mix(angle, -3.38, tucked), open ? 1.15 - tau : -1.98, coast);
     const elbow = {
-      x: shoulder.x + 0.31 * Math.cos(angle),
-      y: shoulder.y + side * (0.045 + 0.106 * swing),
-      z: shoulder.z + 0.31 * Math.sin(angle) + 0.085 * tucked,
+      x: shoulder.x + 0.303 * Math.cos(upper),
+      y: shoulder.y + side * (0.086 + 0.079 * power - 0.041 * tucked),
+      z: shoulder.z + 0.303 * Math.sin(upper),
     };
-    const forearm = mix(side === -1 ? -1.35 : -2.72, mix(-2.72, 0.77 + power * 0.14, reach), release);
+    const forearm = mix(behind ? -1.35 : -2.72, mix(-2.81, 0.73 + 0.17 * power, reach), release);
+    const follow = mix(forearm, open ? 1.35 : -1.17, coast);
     const hand = {
-      x: mix(elbow.x + 0.305 * Math.cos(forearm), hip.x + 0.08, tucked),
-      y: mix(elbow.y - side * 0.18 * reach, hip.y + side * 0.02, tucked),
-      z: mix(elbow.z + 0.305 * Math.sin(forearm), hip.z + 0.19, tucked),
+      x: mix(elbow.x + 0.3 * Math.cos(follow), hip.x + 0.094, tucked),
+      y: mix(elbow.y - side * 0.197 * reach, hip.y + side * 0.029, tucked),
+      z: mix(elbow.z + 0.3 * Math.sin(follow), hip.z + 0.191 + side * 0.03, tucked),
     };
+    // Keep the forearm at constant length even when the wrist folds onto the back.
+    const d = Math.hypot(hand.x - elbow.x, hand.y - elbow.y, hand.z - elbow.z);
+    const scale = 0.313 / Math.max(0.001, d);
+    for (const axis of ['x', 'y', 'z'] as const)
+      hand[axis] = elbow[axis] + (hand[axis] - elbow[axis]) * scale;
     return { shoulder, elbow, hand };
   }
-  return { hip, chest, head, left: leg(-1), right: leg(1), leftArm: arm(-1), rightArm: arm(1) };
+  const pose = {
+    hip,
+    chest,
+    head,
+    left: leg(-1),
+    right: leg(1),
+    leftArm: arm(-1),
+    rightArm: arm(1),
+  };
+  if (m.fall) {
+    const slide = (point: Joint, x: number, y: number, z: number) => {
+      point.x = mix(point.x, x, m.fall!);
+      point.y = mix(point.y, y, m.fall!);
+      point.z = mix(point.z, z, m.fall!);
+    };
+    slide(hip, -0.08, -0.18, 0.2);
+    slide(chest, 0.35, -0.39, 0.31);
+    slide(head, 0.56, -0.46, 0.43);
+    for (const sign of [-1, 1]) {
+      const limb = sign < 0 ? pose.left : pose.right;
+      const arm = sign < 0 ? pose.leftArm : pose.rightArm;
+      slide(limb.hip, -0.08, -0.18, 0.2 + 0.09 * sign);
+      slide(limb.knee, -0.11, 0.22, 0.18 + 0.09 * sign);
+      slide(limb.ankle, -0.4 + 0.23 * sign, 0.25 + 0.16 * sign, 0.11);
+      slide(arm.shoulder, 0.33, -0.39, 0.32 + 0.16 * sign);
+      slide(arm.elbow, 0.31, -0.47 + 0.17 * sign, 0.21 + 0.12 * sign);
+      slide(arm.hand, 0.58, -0.45 + 0.16 * sign, 0.1 + 0.05 * sign);
+    }
+  }
+  return pose;
 }

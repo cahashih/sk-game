@@ -89,16 +89,6 @@
   letter-spacing: 0.04em;
 }
 
-@keyframes boost-breathe {
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-  50% {
-    filter: brightness(1.12);
-  }
-}
-
 @keyframes swap-glow {
   0%,
   100% {
@@ -125,108 +115,50 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boost-orb,
-  .boost-orb.is-burning,
   .hud-pill-btn--swap.is-glowing,
   .race-finish-banner {
     animation: none;
   }
 }
 
-/* ---------------------------------------------------------------
-   Phones: smaller glass, the telemetry chips stay out of the way
-   --------------------------------------------------------------- */
-@media (max-width: 640px), (max-width: 820px) and (orientation: portrait) {
-  .race-hud {
-    --hud-centre-half: 84px;
-  }
-
-  .race-hud__meta {
-    display: none;
-  }
-
-  .race-hud__lap-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-
-  .race-hud__status {
-    max-width: calc(100vw - 102px);
-  }
-
-  .hud-pill {
-    height: 26px;
-    padding: 0 10px;
-    font-size: 12px;
-  }
-
-  .hud-chip {
-    height: 22px;
-    padding: 0 8px;
-    font-size: 10px;
-  }
-
-  .scoreboard {
-    gap: 6px;
-    height: 28px;
-    padding: 0 10px;
-    font-size: 13px;
-  }
-
-  .duel {
-    gap: 3px;
-    height: 24px;
-    padding: 0 5px;
-  }
-
-  .duel__band {
-    width: 14px;
-  }
-
-  .duel__vs {
-    padding: 0;
-  }
-
-  .duel__avatar {
-    width: 20px;
-    height: 20px;
-  }
-
-  .duel__energy {
-    width: 24px;
-  }
-
-  .duel__hr {
-    display: none;
-  }
-
-  .flag {
-    width: 12px;
-    height: 9px;
-  }
-
-  .hud-float-btn {
-    width: 34px;
-    height: 34px;
-  }
-
-  .race-hud__float {
-    gap: 8px;
-  }
+.race-pause__card {
+  max-height: 100%;
+  overflow-y: auto;
 }
-
-
+.hud-layout {
+  display: flex;
+  border: none;
+  padding: 0;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+.hud-layout legend {
+  margin: 0 auto 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #c1def3;
+}
+.hud-layout button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  font: 700 13px var(--font-ui);
+  background: #ffffff0b;
+  color: #d5e5f7;
+  border: 1px solid #ffffff3d;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.hud-layout button[aria-pressed='true'] {
+  background: #11619c;
+  color: #fff;
+  border-color: #70ecff;
+}
 @media (max-width: 640px) {
-  .race-finish-banner__title { font-size: min(5vw, 24px); }
-  .hud-chip--phase { max-width: 23vw; white-space: normal; overflow-wrap: anywhere; height: auto; min-height: 22px; }
-  .hud-pill--lap { padding-inline: 6px; gap: 3px; font-size: 10px; }
-  .scoreboard { font-size: 11px; padding-inline: 6px; gap: 4px; }
-  .scoreboard__distance { max-width: 22vw; white-space: normal; line-height: 1; text-align: center; }
-  .hud-chip--points, .hud-chip--warn, .hud-chip--danger {
-    white-space: normal;
-    height: auto;
-    padding-block: 4px;
-    text-align: center;
+  .race-finish-banner__title {
+    font-size: min(5vw, 24px);
   }
 }

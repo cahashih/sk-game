@@ -134,10 +134,12 @@ export function RankShieldButton({
 export function AvatarButton({
   testId = 'nav-career',
   caption,
+  portrait,
   onOpen,
 }: {
   testId?: string;
   caption?: string;
+  portrait?: string;
   onOpen?: () => void;
 }) {
   const career = useGameStore((s) => s.career);
@@ -156,7 +158,7 @@ export function AvatarButton({
       }}
     >
       <span className="avatar-btn__frame">
-        <ArtIcon src={avatarSrc} alt="" className="avatar-btn__photo" />
+        <ArtIcon src={portrait ?? avatarSrc} alt="" className="avatar-btn__photo" />
       </span>
       {caption ? <span className="avatar-btn__caption">{caption}</span> : null}
     </button>

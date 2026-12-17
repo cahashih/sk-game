@@ -1,3 +1,4 @@
+import { STADIUMS_CONFIG } from './stadiums';
 import type {
   DistanceId,
   RacePanoramaId,
@@ -42,6 +43,23 @@ const PANORAMA_BY_STADIUM: Readonly<Record<string, RacePanoramaId>> = {
   nizhny_novgorod_trud: 'outdoor',
 };
 
+/** Room-scale views ordered along the viewing direction, right round the oval.
+ * Local files only. A generic panorama remains available on decode failure. */
+export const VENUE_VIEWS: Readonly<Record<string, readonly string[]>> = Object.fromEntries(
+  STADIUMS_CONFIG.map(({ id }) => [
+    id,
+    id === 'vologda_lokomotiv'
+      ? ['./race/vologda_west.webp', './race/vologda_east.webp']
+      : [`./race/${id}.webp`],
+  ])
+);
+
+export const HORIZON = {
+  depthM: 460,
+  seamRatio: 0.022,
+  seamSlices: 10,
+} as const;
+
 /** Wind (m/s) at which an open-air race turns into a snowstorm. */
 export const SNOWSTORM_WIND_MPS = 5;
 
@@ -76,7 +94,10 @@ export function resolveRaceWeather(stadium: StadiumConfig, seed?: number): RaceW
 }
 
 /** Title events on open-air rinks race into the golden sunset panorama. */
-const SUNSET_DISTANCES: ReadonlySet<DistanceId> = new Set<DistanceId>(['mass_start', 'team_pursuit']);
+const SUNSET_DISTANCES: ReadonlySet<DistanceId> = new Set<DistanceId>([
+  'mass_start',
+  'team_pursuit',
+]);
 
 export function resolveRacePanorama(
   stadium: StadiumConfig,

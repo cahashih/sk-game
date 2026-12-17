@@ -1,59 +1,55 @@
 import { SKATING_POSE as P } from '../config/animation';
-import type { Kit } from '../config/skatingKits';
-import { KITS } from '../config/skatingKits';
+import { KITS, type Kit } from '../config/skatingKits';
+import { TECHNIQUES } from '../config/skatingMotion';
 import type { SkaterSkinId } from '../types/domain';
 import type { StridePose } from './skaterAnimation';
 import { skatingPose, type Joint, type SkateArm, type SkateLeg } from './skatingPose';
+import {
+  ink,
+  mixPoint as lerp,
+  paintGlove,
+  paintSkate,
+  paintSurface,
+  type Point,
+} from './skatingGear';
+import { paintSuit } from './skatingSuit';
 
-interface Point {
-  x: number;
-  y: number;
-}
-const ink = '#192438';
-const lerp = (a: Point, b: Point, t: number) => ({
-  x: a.x + (b.x - a.x) * t,
-  y: a.y + (b.y - a.y) * t,
-});
+import { paintFace } from './skatingFace';
 
-/** Render connected, tapered limbs in the athlete's own camera frame.
- * The helmet/visor is a rigid crop from the matching team sheet. */
+/** Render connected, tapered limbs in the athlete's own camera frame. */
 export function drawSkatingFigure(
   ctx: CanvasRenderingContext2D,
-  sheet: HTMLImageElement | null,
+  _sheet: HTMLImageElement | null,
   skin: SkaterSkinId | Kit,
   chase: boolean,
   height: number,
   m: StridePose,
   distance: number,
-  remaining: number
+  remaining: number,
+  simplifyTrim = false,
+  front = false
 ) {
   const kit = typeof skin === 'string' ? KITS[skin] : skin,
     pose = skatingPose(m, distance, remaining);
-  const scale = height / (chase ? P.chaseScale : P.readyScale);
-  const azimuth = chase ? 0 : 1.98 + 0.33 * m.turn;
+  const style = TECHNIQUES[m.style ?? 'allround'];
+  const build = style.build * (m.women ? 0.941 : 1);
+  // Keep the shared pose, lighting and kit colours. In a dense pack the tiny
+  // stitched details and per-limb clipping are only visible on the player.
+  const fine = height >= 98 && !simplifyTrim;
+  const scale =
+    (height * style.height) / ((chase ? P.chaseScale : P.readyScale) + 0.42 * (m.coast ?? 0));
+  const azimuth = chase ? 0 : front ? Math.PI : m.ice ? 1.77 : 1.946 + 0.19 * m.turn;
   const fx = Math.sin(azimuth),
     fy = Math.cos(azimuth);
   const project = ({ x, y, z }: Joint): Point => ({
     x: x * fx + y * fy,
-    y: -(chase ? 0.86 : 0.97) * z + (chase ? 0.46 : 0.21) * (y * fx - x * fy),
+    y: -(chase ? 0.89 : 0.98) * z + (chase ? 0.42 : m.ice ? 0.073 : 0.21) * (y * fx - x * fy),
   });
   ctx.save();
   ctx.scale(scale, scale);
   ctx.lineCap = ctx.lineJoin = 'round';
-  function stroke(a: Point, b: Point, width: number, color: string) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
-  }
-  function oval(p: Point, rx: number, ry: number, color: string, angle = 0) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, rx, ry, angle, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  const surface = paintSurface(ctx);
+  const { stroke, oval, shade, fill } = surface;
   // A rounded silhouette from two joint radii, with the highlight following the muscle.
   function segment(
     a: Point,
@@ -65,6 +61,8 @@ export function drawSkatingFigure(
     shadow: string,
     joint = false
   ) {
+    r *= build;
+    s *= build;
     const dx = b.x - a.x,
       dy = b.y - a.y,
       len = Math.hypot(dx, dy);
@@ -75,9 +73,9 @@ export function drawSkatingFigure(
     const light = (-0.82 * dx) / Math.max(0.06, len);
     ctx.beginPath();
     ctx.arc(0, 0, r, Math.PI / 2, 1.5 * Math.PI);
-    ctx.bezierCurveTo(len * 0.32, -r * 1.22, len * 0.76, -s * 0.93, len, -s);
+    ctx.bezierCurveTo(len * 0.37, -r * 1.27, len * 0.66, -s * 0.91, len, -s);
     ctx.arc(len, 0, s, -Math.PI / 2, Math.PI / 2);
-    ctx.bezierCurveTo(len * 0.68, s * 0.88, len * 0.4, r * 1.05, 0, r);
+    ctx.bezierCurveTo(len * 0.64, s * 0.72, len * 0.39, r * 1.31, 0, r);
     ctx.closePath();
     const radius = Math.max(r, s);
     ctx.save();
@@ -97,13 +95,35 @@ export function drawSkatingFigure(
     ctx.fillStyle = shaded;
     ctx.fill();
     ctx.restore();
+    if (fine && len > 0.13) {
+      ctx.save();
+      ctx.clip();
+      const sign = dx / Math.max(0.05, len);
+      fill(
+        [
+          { x: -r, y: r * sign * 0.52 },
+          { x: len * 0.54, y: r * sign * 0.67 },
+          { x: len + s, y: s * sign * 0.13 },
+          { x: len + s, y: r * 1.6 * sign },
+          { x: -r, y: r * 1.6 * sign },
+        ],
+        'rgba(8,20,45,.17)'
+      );
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.36, -r * sign * 0.81);
+      ctx.quadraticCurveTo(len * 0.19, -r * sign * 1.05, len * 0.65, -s * sign * 0.83);
+      ctx.strokeStyle = '#ffffff78';
+      ctx.lineWidth = 0.006;
+      ctx.stroke();
+      ctx.restore();
+    }
     if (joint) {
       // Only outline the outer edges of a limb at the flexion point.
       ctx.beginPath();
       ctx.moveTo(0, -r);
-      ctx.bezierCurveTo(len * 0.32, -r * 1.22, len * 0.76, -s * 0.93, len, -s);
+      ctx.bezierCurveTo(len * 0.37, -r * 1.27, len * 0.66, -s * 0.91, len, -s);
       ctx.moveTo(len, s);
-      ctx.bezierCurveTo(len * 0.68, s * 0.88, len * 0.4, r * 1.05, 0, r);
+      ctx.bezierCurveTo(len * 0.64, s * 0.72, len * 0.39, r * 1.31, 0, r);
     }
     ctx.strokeStyle = ink;
     ctx.lineWidth = 0.005;
@@ -125,7 +145,38 @@ export function drawSkatingFigure(
   let bladeX = 0;
   let bladeY = 0;
   // Contact shadows stay on the ice even when the returning ankle lifts.
-  oval({ x: 0, y: 0.025 }, 0.48, 0.067, 'rgba(12,48,80,0.13)');
+  // Project mirrored joints below the ice plane, fading into the frosted surface.
+  if (height >= 98) {
+    const reflect = (joint: Joint) => project({ ...joint, z: -joint.z * 0.52 });
+    ctx.save();
+    // One silhouette prevents double-dark rings where translucent joints meet.
+    ctx.globalAlpha *= 0.054;
+    for (const leg of [left, right]) {
+      const ankle = reflect(leg.ankle),
+        knee = reflect(leg.knee),
+        hip = reflect(leg.hip);
+      ctx.beginPath();
+      ctx.moveTo(ankle.x, ankle.y);
+      ctx.lineTo(knee.x, knee.y);
+      ctx.lineTo(hip.x, hip.y);
+      ctx.lineWidth = 0.111;
+      ctx.strokeStyle = kit.shade;
+      ctx.stroke();
+    }
+    ctx.globalAlpha *= 0.37;
+    stroke(reflect(pose.hip), reflect(pose.chest), 0.26, kit.suit);
+    oval(reflect(pose.head), 0.094, 0.072, '#352625');
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.scale(1, 0.17);
+  oval(
+    { x: 0, y: 0.078 },
+    0.57,
+    0.57,
+    shade(0, 0.078, 0.57, '#16345245', '#24528d26', '#33538c00')
+  );
+  ctx.restore();
   for (const leg of [left, right]) {
     const foot = project({ ...leg.ankle, z: 0 });
     if (leg === support) {
@@ -143,52 +194,55 @@ export function drawSkatingFigure(
     const hip = project(leg.hip),
       knee = project(leg.knee),
       ankle = project(leg.ankle);
-    const pitchSin = Math.sin(leg.pitch);
-    const pitchCos = Math.cos(leg.pitch);
-    const boot = (along: number, z: number) => {
-      // Rotate the blade, struts and toe together about the ankle.
-      const forward = along * pitchCos + (z - P.ankle) * pitchSin;
-      return project({
-        x: leg.ankle.x + forward * Math.cos(leg.yaw),
-        y: leg.ankle.y + forward * Math.sin(leg.yaw),
-        z: leg.ankle.z + (z - P.ankle) * pitchCos - along * pitchSin,
-      });
-    };
-    const back = boot(-P.blade * 0.43, 0),
-      tip = boot(P.blade * 0.57, 0);
-    stroke(back, tip, 0.022, ink);
-    stroke(back, tip, 0.009, '#d7f6ff');
-    for (const x of [-0.046, 0.125]) stroke(boot(x, 0.01), boot(x, 0.057), 0.019, '#45546a');
-    oval(knee, 0.076, 0.076, ink);
+    oval(knee, 0.076 * build, 0.076 * build, ink);
     segment(knee, ankle, 0.072, 0.042, kit.suit, kit.shine, kit.shade, true);
     segment(hip, knee, 0.114, 0.072, kit.suit, kit.shine, kit.shade, true);
-    stroke(lerp(hip, knee, 0.12), lerp(hip, knee, 0.32), 0.032, kit.trim);
-    const normal = Math.atan2(knee.x - hip.x, hip.y - knee.y);
-    const mid = lerp(hip, knee, 0.42);
-    oval(mid, 0.094, 0.012, kit.shade, normal);
-    oval(lerp(hip, knee, 0.47), 0.093, 0.006, kit.shine, normal);
-    stroke(lerp(knee, ankle, 0.76), lerp(knee, ankle, 0.9), 0.078, kit.trim);
-    stroke(lerp(knee, ankle, 0.71), lerp(knee, ankle, 0.79), 0.09, kit.yoke);
-    segment(ankle, boot(0.145, 0.078), 0.058, 0.036, kit.boot, '#fbfeff', '#63798f');
-    stroke(boot(-0.049, 0.046), boot(0.16, 0.046), 0.016, ink);
-    stroke(ankle, boot(0.07, 0.108), 0.011, '#82909d');
+    const along = lerp(hip, knee, 0.38);
+    const angle = Math.atan2(knee.y - hip.y, knee.x - hip.x);
+    if (Math.hypot(knee.x - hip.x, knee.y - hip.y) > 0.19) {
+      ctx.save();
+      ctx.translate(along.x, along.y);
+      ctx.rotate(angle);
+      fill(
+        [
+          { x: -0.064, y: -0.09 },
+          { x: -0.021, y: -0.087 },
+          { x: 0.037, y: 0.087 },
+          { x: -0.011, y: 0.089 },
+        ],
+        kit.shade
+      );
+      stroke({ x: -0.026, y: -0.089 }, { x: 0.03, y: 0.082 }, 0.012, kit.trim);
+      stroke({ x: -0.007, y: -0.088 }, { x: 0.047, y: 0.081 }, 0.008, kit.yoke);
+      ctx.restore();
+    }
+    segment(
+      lerp(knee, ankle, 0.68),
+      lerp(knee, ankle, 0.91),
+      0.046,
+      0.046,
+      kit.trim,
+      kit.shine,
+      kit.shade,
+      true
+    );
+    stroke(lerp(knee, ankle, 0.68), lerp(knee, ankle, 0.73), 0.093, kit.yoke);
+    paintSkate(surface, leg, project, kit, fine, chase);
   }
   function arm({ shoulder, elbow, hand }: SkateArm) {
     const a = project(shoulder),
       b = project(elbow),
       c = project(hand);
-    oval(b, 0.052, 0.052, ink);
+    oval(b, 0.052 * build, 0.052 * build, ink);
     segment(a, b, 0.068, 0.048, kit.suit, kit.shine, kit.shade, true);
     segment(a, lerp(a, b, 0.41), 0.071, 0.061, kit.yoke, '#ffffff', '#828da6');
     stroke(lerp(a, b, 0.45), lerp(a, b, 0.53), 0.115, kit.trim);
     segment(b, c, 0.048, 0.032, kit.suit, kit.shine, kit.shade, true);
-    segment(lerp(b, c, 0.92), lerp(b, c, 1.16), 0.039, 0.035, kit.boot, '#ffffff', '#63798f');
+    paintGlove(surface, b, c, kit, fine);
   }
   const hip = project(pose.hip),
     chest = project(pose.chest),
     head = project(pose.head);
-  const l = project(pose.leftArm.shoulder),
-    r = project(pose.rightArm.shoulder);
   const behind = (a: SkateArm) => a.hand.x > pose.chest.x || a.hand.z < pose.hip.z;
   if (!chase || behind(pose.leftArm)) arm(pose.leftArm);
   if (chase && behind(pose.rightArm)) arm(pose.rightArm);
@@ -201,44 +255,24 @@ export function drawSkatingFigure(
   }
   const neck = lerp(chest, head, 0.72);
   stroke(chest, neck, 0.156, kit.shade);
-  segment(hip, chest, chase ? 0.178 : 0.125, chase ? 0.19 : 0.149, kit.suit, kit.shine, kit.shade);
+  paintSuit(ctx, surface, hip, chest, kit, chase, build, fine);
   if (chase) {
-    segment(l, r, 0.079, 0.079, kit.yoke, '#ffffffbc', '#33415530');
-    const centre = lerp(chest, hip, 0.28);
-    stroke(l, centre, 0.037, kit.trim);
-    stroke(centre, r, 0.037, kit.trim);
-    stroke(hip, lerp(hip, chest, 0.64), 0.007, kit.shade);
     if (!behind(pose.leftArm)) arm(pose.leftArm);
     if (!behind(pose.rightArm)) arm(pose.rightArm);
-  } else {
-    const seam = lerp(hip, chest, 0.55);
-    ctx.beginPath();
-    ctx.moveTo(hip.x, hip.y + 0.07);
-    ctx.quadraticCurveTo(seam.x, seam.y + 0.03, chest.x, chest.y + 0.075);
-    ctx.strokeStyle = kit.shade;
-    ctx.lineWidth = 0.015;
-    ctx.stroke();
-    for (const t of [0.26, 0.32, 0.39]) {
-      const crease = lerp(hip, chest, t);
-      stroke(crease, { x: crease.x + 0.02, y: crease.y + 0.052 }, 0.009, '#15193142');
-    }
-    stroke(lerp(chest, hip, 0.26), r, 0.076, kit.yoke);
-    stroke(lerp(chest, hip, 0.37), lerp(r, hip, 0.1), 0.027, kit.trim);
-    arm(pose.rightArm);
-  }
+  } else arm(pose.rightArm);
 
   ctx.save();
   ctx.translate(head.x, head.y);
-  ctx.rotate(chase ? m.lean * 0.75 : m.lean * 0.14);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 0.121, 0.14, 0, 0, Math.PI * 2);
-  ctx.clip();
-  if (!sheet) {
-    oval({ x: 0, y: 0 }, 0.12, 0.14, kit.suit);
-    if (!chase) oval({ x: 0.055, y: 0.014 }, 0.094, 0.031, ink);
-  } else if (chase) ctx.drawImage(sheet, 165, 10, 46, 36, -0.121, -0.14, 0.242, 0.247);
-  else ctx.drawImage(sheet, 184, 8, 51, 61, -0.121, -0.14, 0.242, 0.28);
+  ctx.rotate(chase ? m.lean * 0.63 : m.lean * 0.11 - (m.coast ?? 0) * 0.38);
+  paintFace(surface, chase ? 'chase' : front ? 'front' : 'side', kit.suit);
   ctx.restore();
   ctx.restore();
-  return { x: bladeX, y: bladeY, side: support === left ? -1 : 1 };
+  return {
+    drive: support.drive,
+    forward: support.ankle.x,
+    lateral: support.ankle.y,
+    x: bladeX,
+    y: bladeY,
+    side: support === left ? -1 : 1,
+  };
 }

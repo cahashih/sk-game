@@ -1,0 +1,177 @@
+import {
+  Bone,
+  Color,
+  BufferAttribute,
+  BufferGeometry,
+  DoubleSide,
+  Skeleton,
+  SkinnedMesh,
+  ShaderMaterial,
+} from 'three';
+import rig from './mesh/suit.json';
+import { bind, type Joint } from './stride';
+
+// Colour panels are cut in bind space. Their seams stay attached to the fabric
+// even when the pose changes, without a separate diffuse texture for every team.
+const vertexShader = /* glsl */ `
+#include <skinning_pars_vertex>
+varying vec3 rest, normalW, world;
+void main(){
+  rest=position;
+  vec3 objectNormal=normal;
+  vec3 transformed=position;
+  // A short textured cut. Raise the crown slightly, with more volume over the forehead.
+  float crown=smoothstep(.842,.925,rest.y);
+  transformed.y+=crown*(.009+.004*sin(157.*rest.x+38.*rest.z));
+  transformed.z+=crown*.008;
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <skinning_vertex>
+  normalW=normalize(mat3(modelMatrix)*objectNormal);
+  world=(modelMatrix*vec4(transformed,1.)).xyz;
+  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+}`;
+
+const fragmentShader = /* glsl */ `
+varying vec3 rest, normalW, world;
+uniform vec3 scarlet, darkRed, blue, white;
+const vec3 navy=vec3(.028,.065,.158);
+
+float band(float x,float width){
+  float aa=min(.004,fwidth(x)*.56);
+  return 1.-smoothstep(width-aa,width+aa,abs(x));
+}
+void main(){
+  float x=abs(rest.x),y=rest.y,z=rest.z;
+  vec3 n=normalize(normalW),v=normalize(cameraPosition-world);
+  vec3 color=scarlet;
+  float gloss=.25;
+  float occlusion=1.;
+  float folds=0.;
+  float limb=x-.177-.85*(.60-y);
+  if(y>.683){
+    // Bare neck, ears and temples above the collar. The hairline follows the
+    // unposed scalp so the texture stays in place during the sprint and lunge.
+    vec3 skin=mix(vec3(.76,.419,.298),vec3(.99,.702,.504),smoothstep(.692,.82,y));
+    float mouth=length(vec2(x*.55,y-.752+.12*x));
+    skin=mix(skin,vec3(.54,.18,.146), (1.-smoothstep(.008,.014,mouth))*smoothstep(.135,.15,z));
+    float ear=smoothstep(.070,.078,x)*(1.-smoothstep(.807,.838,y));
+    skin=mix(skin,vec3(.81,.443,.335),ear*.6);
+    float line=.764+.062*smoothstep(-.015,.057,z)+.047*smoothstep(.089,.146,z)
+                -.021*smoothstep(.036,.064,x)*smoothstep(.09,.148,z)
+                +.004*sin(104.*rest.x+.6)*smoothstep(.08,.14,z);
+    float part=rest.x+.43*(y-.88)-.17*z+.005*sin(62.*z+32.*rest.x);
+    float lock=sin(345.*part+4.*sin(55.*z)+53.*y);
+    float bristle=sin(1264.*part+3.*lock+139.*y);
+    float taper=.003+.023*(1.-smoothstep(.008,.1,z));
+    float hair=smoothstep(line-.003,line+taper,y+.0017*lock+.0007*bristle)*(1.-ear);
+    vec3 brown=mix(vec3(.081,.048,.045),vec3(.284,.164,.102),.48+.19*lock+.16*bristle+.12*sin(167.*part+3.*z));
+    brown*=.65+.46*smoothstep(.775,.917,y);
+    brown+=.046*sin(191.*part-37.*z)*smoothstep(.85,.92,y);
+    color=mix(skin,brown,hair);
+    gloss=mix(.085,.13,hair);
+    occlusion=.62+.37*smoothstep(.69,.758,y);
+  }else if(x>.208 && y>.09 || (limb>-.073 && x>.14 && y>.41)){
+    float u=.69*(x-.188)-.725*(y-.58)+.29*z;
+    color=mix(white,scarlet,smoothstep(.08,.084,u));
+    if(u>.138 && u<.199) color=blue;
+    if(u>.20 && u<.232) color=navy;
+    if(u>.31) color=mix(darkRed,scarlet,smoothstep(-.01,.12,z));
+    color=mix(color,white,band(u-.214,.003)+band(u-.445,.005));
+    if(u>.461) color=navy;
+    if(u>.511){
+      color=mix(white,navy,smoothstep(.001,.006,.465-x+.25*(z-.25)));
+      if(u>.641) color=navy;
+      color=mix(color,scarlet,band(u-.545,.009));
+      gloss=.19;
+    }
+    folds=band(u-.27,.061)*.06;
+  }else if(y<.09){
+    float side=x-(.151-.093*y);
+    float hem=y+.21+.35*side;
+    color=mix(navy,scarlet,smoothstep(-.27,-.264,hem));
+    if(hem<-.285)color=blue;
+    if(y<-.527)color=scarlet;
+    if(y<-.626)color=navy;
+    if(side>.053 && hem>-.263) color=mix(darkRed,navy,smoothstep(.057,.086,side));
+    if(side>.037 && hem<.009 && hem>-.061) color=white;
+    if(hem>-.251 && hem<-.13 && side>.044)color=blue;
+    color=mix(color,white,band(hem+.237,.003)+band(y+.515,.01));
+    color=mix(color,navy,band(side-.056,.002));
+    if(side>.026 && hem>-.13 && hem<-.064) color=mix(color,white,band(hem+.093+.32*(side-.05),.006));
+    occlusion=.76+.24*smoothstep(.0,.13,x);
+    folds=band(y+.32,.049)*.087;
+  }else{
+    float panel=y-.416-.69*x;
+    color=mix(scarlet,darkRed,smoothstep(.113,.14,x));
+    if(panel>-.093)color=navy;
+    if(panel>-.078)color=blue;
+    if(panel>-.034)color=white;
+    if(panel>.056)color=scarlet;
+    if(panel>.163)color=darkRed;
+    color=mix(color,white,band(panel+.111,.003));
+    float seam=x-.115-.12*(y-.28);
+    color=mix(color,navy,band(seam,.002));
+    if(z>.074 && y>.218)color=mix(color,navy,band(x,.004));
+    if(z<0. && y>.32 && y<.39 && x<.043){
+      float mark=abs(y-.366+.51*x);
+      color=mix(color,white,band(mark-.011,.004));
+    }
+    folds=band(y-.25,.083)*.054;
+    occlusion=.79+.21*smoothstep(.08,.19,y);
+  }
+  // Anisotropic textile highlights, side key, cool bounce from the ice, two rim lights.
+  float weave=sin(2040.*(y+x))*sin(1760.*(y-x));
+  float detail=1.-smoothstep(.001,.003,length(fwidth(rest)));
+  float ripple=sin(334.*y+69.*x+16.*sin(z*33.))*sin(83.*y+24.*z);
+  n=normalize(n+vec3(.4,.6,.4)*folds*ripple);
+  vec3 l=normalize(vec3(-.57,.79,.43));
+  float diffuse=.5+.5*dot(l,n);
+  float rim=pow(1.-clamp(dot(n,v),0.,1.),3.);
+  vec3 light=vec3(.35,.38,.49)+vec3(.73,.69,.65)*diffuse;
+  light+=vec3(.19,.28,.4)*max(0.,-n.y);
+  float spec=pow(max(0.,dot(n,normalize(l+v))),28.);
+  float kicker=pow(max(0.,dot(n,normalize(vec3(.65,.55,-.56)+v))),16.);
+  vec3 c=color*light*occlusion*(1.+detail*.049*weave);
+  c+=gloss*(spec*vec3(1.,.92,.88)+kicker*vec3(.48,.78,1.));
+  c+=vec3(.39,.64,.85)*rim*(.41+.56*max(0.,n.y));
+  gl_FragColor=vec4(c,1.);
+}`;
+
+export function suit(data: ArrayBuffer) {
+  const n = rig.vertices;
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(data, 0, 3 * n), 3));
+  geometry.setAttribute('skinIndex', new BufferAttribute(new Uint8Array(data, 12 * n, 4 * n), 4));
+  geometry.setAttribute(
+    'skinWeight',
+    new BufferAttribute(new Uint8Array(data, 16 * n, 4 * n), 4, true)
+  );
+  geometry.setIndex(new BufferAttribute(new Uint16Array(data, 20 * n), 1));
+  geometry.computeVertexNormals();
+  const mesh = new SkinnedMesh(
+    geometry,
+    new ShaderMaterial({
+      vertexShader,
+      fragmentShader,
+      side: DoubleSide,
+      uniforms: {
+        scarlet: { value: new Color(0.87, 0.026, 0.105) },
+        darkRed: { value: new Color(0.41, 0.013, 0.082) },
+        blue: { value: new Color(0.018, 0.21, 0.65) },
+        white: { value: new Color(0.94, 0.97, 1) },
+      },
+    })
+  );
+  mesh.frustumCulled = false;
+  const bones = rig.bones.map((name) => {
+    const bone = new Bone();
+    bone.name = name;
+    bone.position.copy(bind[name as Joint]);
+    mesh.add(bone);
+    return bone;
+  });
+  mesh.normalizeSkinWeights();
+  mesh.bind(new Skeleton(bones));
+  return mesh;
+}

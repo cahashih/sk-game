@@ -1,5 +1,8 @@
 import type { AudioFocusGuard } from '@yandex-sdk';
-import type { RaceSimEvent } from '../types/domain';
+import { SkateSamples } from './SkateSamples';
+import type { StridePose } from '../render/skaterAnimation';
+import type { RaceSimEvent, RaceSimulationState } from '../types/domain';
+import { SkatingSoundscape } from './SkatingSoundscape';
 
 type WebAudioContext = AudioContext;
 
@@ -9,6 +12,8 @@ interface WebAudioWindow {
 }
 
 export class SoundEngine {
+  private skating: SkatingSoundscape | null = null;
+  private samples?: SkateSamples;
   private ctx: WebAudioContext | null = null;
   private masterGain: GainNode | null = null;
   private effectiveMuted = false;
@@ -42,6 +47,7 @@ export class SoundEngine {
 
   public applyMuted(muted: boolean): void {
     this.effectiveMuted = muted;
+    if (muted) this.stopSkating();
     if (!this.ctx) return;
 
     const now = this.ctx.currentTime ?? 0;
@@ -73,6 +79,8 @@ export class SoundEngine {
         this.masterGain = this.ctx.createGain();
         this.masterGain.gain.value = this.effectiveMuted ? 0.0001 : 0.85;
         this.masterGain.connect(this.ctx.destination);
+        this.samples = new SkateSamples(this.ctx, this.masterGain);
+        void this.samples.prepare();
       } catch {
         this.ctx = null;
         this.masterGain = null;
@@ -110,7 +118,8 @@ export class SoundEngine {
     durationSec: number,
     type: OscillatorType = 'sine',
     volume = 0.25,
-    delaySec = 0
+    delaySec = 0,
+    pan = 0
   ): void {
     const ready = this.acquirePlayableContext();
     if (!ready) return;
@@ -124,7 +133,10 @@ export class SoundEngine {
     osc.type = type;
     if (typeof osc.frequency?.setValueAtTime === 'function') {
       osc.frequency.setValueAtTime(Math.max(20, freqStart), startAt);
-      if (freqEnd !== freqStart && typeof osc.frequency.exponentialRampToValueAtTime === 'function') {
+      if (
+        freqEnd !== freqStart &&
+        typeof osc.frequency.exponentialRampToValueAtTime === 'function'
+      ) {
         osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), endAt);
       }
     } else if (osc.frequency) {
@@ -144,7 +156,12 @@ export class SoundEngine {
     }
 
     osc.connect(gain);
-    gain.connect(out);
+    const stereo = pan ? ctx.createStereoPanner?.() : undefined;
+    if (stereo) {
+      stereo.pan.value = pan;
+      gain.connect(stereo);
+      stereo.connect(out);
+    } else gain.connect(out);
     osc.start(startAt);
     osc.stop(endAt + 0.01);
   }
@@ -240,14 +257,16 @@ export class SoundEngine {
   public playSkateScrape(intensity = 0.7): void {
     if (!this.canPlay()) return;
     const clamped = Math.min(1, Math.max(0.1, intensity));
+    if (this.samples?.play('edge', 0, clamped)) return;
     const usedNoise = this.playNoiseBurst(0.09, 0.16 * clamped, 'bandpass', 2400);
     if (!usedNoise) {
       this.playTone(1100, 720, 0.06, 'triangle', 0.1 * clamped);
     }
   }
 
-  public playClapBlade(): void {
-    this.playTone(2200, 900, 0.03, 'square', 0.16);
+  public playClapBlade(side = 0): void {
+    if (!this.canPlay() || this.samples?.play('clap', side, 1)) return;
+    this.playNoiseBurst(0.044, 0.18, 'bandpass', 2600);
   }
 
   public playBellLap(): void {
@@ -287,6 +306,7 @@ export class SoundEngine {
     for (const evt of events) {
       switch (evt.type) {
         case 'marks':
+          void this.samples?.prepare();
           this.playMarks();
           break;
         case 'ready':
@@ -302,17 +322,25 @@ export class SoundEngine {
           this.playDq();
           break;
         case 'push_perfect':
-          this.playClapBlade();
-          this.playSkateScrape(0.95);
-          break;
         case 'push_good':
-          this.playSkateScrape(0.65);
+          // During skating the push strengthens the real stroke in the pose.
+          // A button press never closes the blade hinge a second time.
+          if (!this.skating && (!evt.skaterId || evt.skaterId === 'player'))
+            this.playSkateScrape(evt.type === 'push_perfect' ? 0.95 : 0.65);
           break;
         case 'crossover_complete':
           if (evt.skaterId === 'player' || evt.detail === 'team_rotation') {
             this.playSkateScrape(0.8);
             this.playTone(660, 990, 0.12, 'sine', 0.14);
           }
+          break;
+        case 'turn_enter':
+          this.playSkateScrape(0.8);
+          this.playTone(480, 720, 0.1, 'sine', 0.11);
+          break;
+        case 'turn_fall':
+          this.playSkateScrape(1);
+          this.playBlockHit();
           break;
         case 'block_hit':
           this.playBlockHit();
@@ -335,7 +363,46 @@ export class SoundEngine {
     }
   }
 
+  public skate(
+    state: RaceSimulationState,
+    poses: ReadonlyMap<string, StridePose>,
+    fixedBlade = false
+  ) {
+    if (this.effectiveMuted || !(state.phase === 'running' || state.phase === 'photofinish')) {
+      this.stopSkating();
+      return;
+    }
+    const ctx = this.ctx;
+    if (
+      !ctx ||
+      ctx.state !== 'running' ||
+      !this.masterGain ||
+      !ctx.createBiquadFilter ||
+      !ctx.createBufferSource ||
+      !ctx.createBuffer ||
+      !ctx.sampleRate
+    )
+      return;
+    this.skating ??= new SkatingSoundscape(
+      ctx,
+      this.masterGain,
+      (side, pass) => {
+        if (pass) this.playNoiseBurst(0.77, 0.125, 'bandpass', 820);
+        else this.playClapBlade(side);
+      },
+      this.samples
+    );
+    this.skating.update(state, poses, fixedBlade);
+  }
+
+  public stopSkating() {
+    this.samples?.stop();
+    this.skating?.stop();
+    this.skating = null;
+  }
+
   public destroy(): void {
+    this.stopSkating();
     this.guardUnsubscribe?.();
     this.guardUnsubscribe = null;
     if (this.ctx && typeof this.ctx.close === 'function') {
@@ -343,6 +410,7 @@ export class SoundEngine {
     }
     this.ctx = null;
     this.masterGain = null;
+    this.samples = undefined;
   }
 }
 

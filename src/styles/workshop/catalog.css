@@ -98,28 +98,21 @@
   line-height: 1.15;
 }
 
-.loadout-chip__text small,
-.loadout-chip__text b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .loadout-chip__text small {
   color: var(--text-muted);
-  font-size: calc(10 * var(--u));
+  font-size: max(9px, calc(10 * var(--u)));
   font-weight: 800;
   text-transform: uppercase;
 }
 
 .loadout-chip__text b {
-  font-size: calc(11 * var(--u));
+  font-size: max(11px, calc(11 * var(--u)));
 }
 
 .gear-grid {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: repeat(auto-fit, minmax(calc(172 * var(--u)), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: calc(10 * var(--u));
 }
 
@@ -128,7 +121,8 @@
   display: flex;
   flex-direction: column;
   gap: calc(4 * var(--u));
-  padding: calc(10 * var(--u));
+  min-width: 0;
+  padding: calc(9 * var(--u));
   border: 2px solid rgba(125, 211, 252, 0.4);
   border-radius: calc(18 * var(--u));
   background: linear-gradient(180deg, rgba(29, 74, 128, 0.9), rgba(14, 38, 72, 0.94));
@@ -147,31 +141,17 @@
   border-color: #86efac;
 }
 
-.gear-card__badge {
-  position: absolute;
-  top: calc(-8 * var(--u));
-  right: calc(10 * var(--u));
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px 8px;
-  border: 2px solid #bbf7d0;
-  border-radius: var(--capsule-radius);
-  background: linear-gradient(180deg, #86efac, #22b83e);
-  color: #fff;
-  font-size: calc(12 * var(--u));
-  font-weight: 900;
-}
-
 .gear-card__preview {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  height: calc(108 * var(--u));
+  height: calc(90 * var(--u));
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #102644, #224d7c);
   padding: 0;
   border: 0;
-  background: none;
   cursor: pointer;
 }
 
@@ -193,15 +173,18 @@
 
 .gear-card__art {
   position: relative;
-  width: 62%;
+  width: 92%;
   height: 88%;
+  min-width: 0;
   object-fit: contain;
   filter: drop-shadow(0 6px 6px rgba(2, 6, 23, 0.5));
   transition: transform 0.15s ease;
 }
 
-.gear-card__preview:hover .gear-card__art {
-  transform: scale(1.08);
+@media (hover: hover) and (min-width: 1024px) {
+  .gear-card__preview:hover .gear-card__art {
+    transform: scale(1.08);
+  }
 }
 
 .gear-card__stars {
@@ -229,7 +212,7 @@
 .gear-card__name {
   min-height: 1.2em;
   color: #fff;
-  font-size: calc(13 * var(--u));
+  font-size: max(12px, calc(14 * var(--u)));
   font-weight: 900;
   line-height: 1.2;
   text-align: center;
@@ -241,13 +224,13 @@
   justify-content: center;
   gap: 2px 8px;
   color: var(--cyan-200);
-  font-size: calc(10 * var(--u));
+  font-size: max(11px, calc(12 * var(--u)));
   font-weight: 800;
 }
 
 .gear-card__rank {
   color: var(--gold-pale);
-  font-size: calc(10 * var(--u));
+  font-size: max(11px, calc(12 * var(--u)));
   font-weight: 800;
   text-align: center;
 }
@@ -259,54 +242,170 @@
   font-size: calc(14 * var(--u));
 }
 
+.gear-card__art--suit {
+  height: 98%;
+}
+.gear-card__art--blades {
+  width: 91%;
+}
+.gear-card__action:disabled {
+  opacity: 0.83;
+}
+.gear-card.is-selected .gear-card__preview {
+  background: radial-gradient(ellipse at bottom, #378fba, #183a61 90%);
+}
+.gear-card__mods {
+  min-height: 1.3em;
+  line-height: 1.2;
+}
+.gear-card__rank {
+  line-height: 1.16;
+}
+.gear-card__action {
+  padding-inline: 4px;
+  line-height: 1.12;
+  white-space: normal;
+}
 @media (max-width: 1023px) {
   .work-body {
     grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    align-content: start;
+    grid-auto-rows: max-content;
   }
-}
-
-@media (max-width: 767px) and (orientation: portrait) {
-  .podium__glow { width: 100%; }
-  .podium {
-    height: 170px;
-    margin-bottom: -54px;
+  .work-left,
+  .work-panel {
+    display: contents;
   }
-  .podium__disc {
-    width: 240px;
-    height: 62px;
-  }
-  .podium__art {
-    width: 150px;
-    height: 150px;
-  }
-  .work-stats__head {
-    padding-top: 38px;
-  }
-  .stat-line {
-    grid-template-columns: 124px minmax(0, 1fr) 44px;
-  }
-  .stat-line__label,
-  .stat-line__value {
+  .gear-return {
+    display: block;
+    order: 1;
+    flex: none;
+    color: #b5efff;
+    background: #174874;
+    border: 1px solid #97c4ef63;
+    padding: 6px 9px;
+    font: inherit;
+    font-weight: 800;
     font-size: 12px;
+    border-radius: 14px;
+    cursor: pointer;
   }
-  .work-tab {
-    font-size: 11px;
+  .gear-return + small {
+    display: none;
   }
-  .work-tab__art {
-    width: 36px;
-    height: 36px;
+  .work-tabs {
+    grid-row: 1;
   }
-  .loadout-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .work-feature {
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   }
   .gear-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-row: 3;
   }
-  .gear-card__preview {
-    height: 104px;
+  .loadout-row {
+    grid-row: 4;
+  }
+  .work-stats {
+    grid-row: 5;
+  }
+  .bend-group {
+    grid-row: 6;
+  }
+  .podium {
+    height: 100%;
+  }
+  .podium__next .podium__art {
+    margin: 0;
+  }
+  .work-tab {
+    font-size: clamp(10px, 2.7vw, 14px);
+  }
+  .work-tab__art {
+    height: 32px;
+    width: 48px;
+  }
+  .work-tab {
+    border-radius: 11px;
+  }
+  .work-stats,
+  .bend-group,
+  .gear-comparison {
+    padding: 10px;
+  }
+  .work-stats__actions .gbtn {
+    font-size: 12px;
+    min-height: 38px;
   }
   .gear-card__action {
     min-height: 36px;
     font-size: 12px;
+  }
+  .gear-card__preview {
+    height: clamp(75px, 18vw, 108px);
+  }
+  .gear-card {
+    border-radius: 14px;
+    padding: 7px;
+    gap: 4px;
+  }
+  .gear-star {
+    width: 13px;
+    height: 13px;
+  }
+  .gear-grid {
+    gap: 7px;
+  }
+  .loadout-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .loadout-chip__text b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .work-feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .podium {
+    height: clamp(105px, 29vw, 140px);
+  }
+  .podium__disc {
+    inset: 79% 21% 7%;
+  }
+  .gear-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gear-suggest {
+    min-height: 0;
+    padding: 5px 9px;
+    grid-template-columns: 23% minmax(0, 1fr) 20px;
+  }
+  .gear-suggest img {
+    height: 43px;
+  }
+  .gear-comparison p {
+    margin: 4px 0;
+    min-height: 0;
+  }
+  .gear-compare-row {
+    padding: 2px 0;
+  }
+  .gear-comparison {
+    padding: 7px 12px;
+  }
+  .gear-card__art--boots {
+    width: 100%;
+  }
+  .work-tab {
+    padding: 5px 1px;
+  }
+  .bend-group__title {
+    font-size: 13px;
+  }
+  .bend-btn__label {
+    font-size: 11px;
   }
 }

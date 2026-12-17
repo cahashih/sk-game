@@ -166,6 +166,7 @@ export function sanitizeCareerState(raw: unknown, fallback: CareerState): Career
 
   const cameraPref =
     candidate.cameraPref === 'auto' ||
+    candidate.cameraPref === 'ice_level' ||
     candidate.cameraPref === 'tv_oval' ||
     candidate.cameraPref === 'chase_cam'
       ? candidate.cameraPref

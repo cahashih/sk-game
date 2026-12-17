@@ -1,4 +1,5 @@
 import {
+  BROADCAST as B,
   CAMERA_DAMPING,
   FINISH_FLASH_SEC,
   FLASH_SEC,
@@ -11,6 +12,7 @@ import {
 import { SLIPSTREAM_MAX_GAP_M, SLIPSTREAM_MIN_GAP_M } from '../config/balance';
 import { DISTANCES_CONFIG } from '../config/distances';
 import { resolveRacePanorama, type RaceWeather } from '../config/raceArt';
+import { MOTION } from '../config/skatingMotion';
 import { computeGhostDeltaSec } from '../engine/ghostRecorder';
 import { normalRhythmPhase } from '../engine/raceTelemetry';
 import { forwardSDistance, projectOvalPosition } from '../engine/trackGeometry';
@@ -31,6 +33,7 @@ import {
   type RingFlash,
   type SnowFlake,
 } from './effects';
+import { IceTrails, LensTransition } from './iceTrails';
 import {
   CHASE_VIEW,
   FAR_STANDS_DEPTH_M,
@@ -43,6 +46,7 @@ import {
   clamp,
   computeAutoZoom,
   dampHeading,
+  foregroundOpacity,
   isPortrait,
   project,
   projectSample,
@@ -54,11 +58,14 @@ import {
   type SceneCamera,
   type Shot,
 } from './sceneCamera';
+import type { RaceModels } from './raceModels';
+import type { StridePose } from './skaterAnimation';
 import { SkaterAnimation } from './skaterAnimation';
 import {
   SKATER_HEIGHT_M,
   drawIceSpray,
   drawSkater,
+  drawGhostPin,
   drawSlipstreamRibbon,
   type BladeContact,
   type IceSprayParticle,
@@ -69,11 +76,15 @@ import { isOutdoorsPanorama, paintBackdrop, paintTrack } from './trackPaint';
 export type { ActiveCameraMode };
 
 export interface OvalRenderOptions {
+  replay?: { shot: ActiveCameraMode; poses: ReadonlyMap<string, StridePose> };
   nextFoot?: FootSide;
   ghostRun?: GhostRun | null;
   suitColorHex?: string;
   /** Sprite skin of the player (and their team), from `resolvePlayerSkin`. */
   playerSkin?: SkaterSkinId;
+  bootTier?: number;
+  equipment?: import('../config/equipmentLook').EquipmentLook;
+  fixedBlade?: boolean;
   /** Sprite skins of the rivals by skater id, from `resolveRivalSkin`. */
   rivalSkins?: Readonly<Record<string, SkaterSkinId>>;
   panorama?: RacePanoramaId;
@@ -82,7 +93,8 @@ export interface OvalRenderOptions {
   won?: boolean;
 }
 
-interface TrackedSkater {
+export interface TrackedSkater {
+  heading: number;
   skater: RaceSkaterState;
   x: number;
   y: number;
@@ -108,6 +120,14 @@ interface TrackedSkater {
  * ribbon. Everything else is painted with radial gradients, images and flat fills.
  */
 export class OvalRenderer {
+  constructor(private readonly models?: RaceModels) {}
+  private readonly trails = new IceTrails();
+  private readonly transition = new LensTransition();
+  private speedBlend = 0;
+  private readonly motion = new Map<string, StridePose>();
+  get poses(): ReadonlyMap<string, StridePose> {
+    return this.motion;
+  }
   private readonly animation = new SkaterAnimation();
   private heading: number | null = null;
   private finishBlend = 0;
@@ -133,6 +153,10 @@ export class OvalRenderer {
   public reset(): void {
     this.renderClockSec = 0;
     this.animation.reset();
+    this.motion.clear();
+    this.trails.reset();
+    this.transition.reset();
+    this.speedBlend = 0;
     this.heading = null;
     this.finishBlend = 0;
     this.sprayBudget = 0;
@@ -159,20 +183,37 @@ export class OvalRenderer {
     options: OvalRenderOptions = {}
   ): ActiveCameraMode {
     const safeDt = clamp(Number.isFinite(dtSec) ? dtSec : 0.016, 0.001, 0.05);
-    const player = state.skaters.find((s) => s.isPlayer) ?? state.skaters[0];
-    const mode = resolveEffectiveCameraMode(state, player);
+    let player = state.skaters.find((s) => s.isPlayer) ?? state.skaters[0];
+    const mode = options.replay?.shot ?? resolveEffectiveCameraMode(state, player);
     if (!player || width < 2 || height < 2) return mode;
 
     this.renderClockSec += safeDt;
     this.finishAgeSec = state.phase === 'finished' ? this.finishAgeSec + safeDt : 0;
-    this.updateRingFlash(state, player, safeDt);
+    if (!options.replay) this.updateRingFlash(state, player, safeDt);
+    const coast = clamp((this.finishAgeSec - FINISH_VIEW.holdSec) / MOTION.coastSec, 0, 1);
+    // Keep rolling after the freeze. This displacement is for the camera only.
+    if (coast > 0) {
+      const offset = MOTION.coastSpeed * MOTION.coastSec * (coast - 0.5 * coast ** 2);
+      player = { ...player, sAlongOval: player.sAlongOval + offset };
+      state = { ...state, skaters: state.skaters.map((sk) => (sk.isPlayer ? player : sk)) };
+    }
+    const speedGoal = clamp(player.speedMs / B.speedRef, 0, 1);
+    this.speedBlend += (speedGoal - this.speedBlend) * (1 - Math.exp(-B.reaction * safeDt));
 
     // A different shot (or a new race on another oval) is a camera cut: nothing carries over.
-    const shot = this.resolveShot(mode, state);
-    const trackingFinish =
-      (this.lastShot === 'tv_oval' || this.lastShot === 'chase_cam') && shot === 'photofinish';
+    const shot = options.replay?.shot ?? this.resolveShot(mode, state);
+    const trackingFinish = this.lastShot === 'tv_oval' && shot === 'photofinish';
     const cut =
-      (shot !== this.lastShot && !trackingFinish) || state.geometry.lapLengthM !== this.lastLapLengthM;
+      (shot !== this.lastShot && !trackingFinish) ||
+      state.geometry.lapLengthM !== this.lastLapLengthM;
+    if (
+      cut &&
+      this.lastShot &&
+      state.geometry.lapLengthM === this.lastLapLengthM &&
+      shot !== 'head-on'
+    ) {
+      this.transition.capture(ctx);
+    }
     this.lastShot = shot;
     if (cut) {
       this.lastLapLengthM = state.geometry.lapLengthM;
@@ -187,14 +228,37 @@ export class OvalRenderer {
 
     /* Camera -------------------------------------------------------------------------------- */
     let rig: CameraRig;
+    let lineup = 0;
     if (shot === 'head-on') {
       rig = buildHeadOnCamera(width, height, geom);
       this.zoom = 1;
     } else if (shot === 'chase_cam') {
-      const full = buildChaseCamera(width, height, geom, player.sAlongOval, player.lateralOffsetM, 1);
-      const target = computeAutoZoom(full, state, player, width, height, 1, CHASE_VIEW.zoomMin);
+      const full = buildChaseCamera(
+        width,
+        height,
+        geom,
+        player.sAlongOval,
+        player.lateralOffsetM,
+        1
+      );
+      const target = computeAutoZoom(
+        full,
+        state,
+        player,
+        width,
+        height,
+        B.chaseZoom,
+        CHASE_VIEW.zoomMin
+      );
       this.zoom = this.approachZoom(target, safeDt);
-      rig = buildChaseCamera(width, height, geom, player.sAlongOval, player.lateralOffsetM, this.zoom);
+      rig = buildChaseCamera(
+        width,
+        height,
+        geom,
+        player.sAlongOval,
+        player.lateralOffsetM,
+        this.zoom
+      );
     } else {
       const finishShot = shot === 'photofinish';
       const goal = finishShot ? 1 : 0;
@@ -202,10 +266,22 @@ export class OvalRenderer {
         ? goal
         : this.finishBlend +
           (goal - this.finishBlend) * (1 - Math.exp(-CAMERA_DAMPING.finish * safeDt));
-      const anchorX = isPortrait(width, height)
+      const opening = B.packOpening;
+      const u =
+        state.distanceId === 'mass_start'
+          ? clamp(1 - (player.distanceM - opening.holdM) / opening.fadeM, 0, 1)
+          : 0;
+      lineup = u * u * (3 - 2 * u);
+      const baseAnchor = isPortrait(width, height)
         ? SIDE_VIEW.portraitAnchorX
         : SIDE_VIEW.anchorX + this.finishBlend * (SIDE_VIEW.finishAnchorX - SIDE_VIEW.anchorX);
-      const yawSign = 2 * this.finishBlend - 1;
+      const anchorX =
+        baseAnchor +
+        ((isPortrait(width, height) ? opening.portrait : opening.anchor) - baseAnchor) * lineup;
+      const low = shot === 'ice_level';
+      const yawSign = low
+        ? B.lowYaw
+        : 2 * this.finishBlend - 1 + 0.11 * this.speedBlend * (1 - this.finishBlend);
       const full = buildSideCamera(
         width,
         height,
@@ -214,7 +290,9 @@ export class OvalRenderer {
         player.lateralOffsetM,
         1,
         anchorX,
-        yawSign
+        yawSign,
+        low,
+        lineup
       );
       const target = computeAutoZoom(
         full,
@@ -222,9 +300,13 @@ export class OvalRenderer {
         player,
         width,
         height,
-        finishShot ? SIDE_VIEW.finishZoom : 1,
-        // A phone frame is too narrow to share with a rival: keep the skater large.
-        isPortrait(width, height) ? SIDE_VIEW.portraitZoomMin : SIDE_VIEW.zoomMin
+        finishShot ? SIDE_VIEW.finishZoom : low ? B.lowZoom : 1 + B.speedZoom * this.speedBlend,
+        // The ice-level view follows technique even when a rival drops out of frame.
+        low
+          ? B.lowZoomMin
+          : isPortrait(width, height)
+            ? SIDE_VIEW.portraitZoomMin
+            : SIDE_VIEW.zoomMin
       );
       this.zoom = this.approachZoom(target, safeDt);
       rig = buildSideCamera(
@@ -235,7 +317,9 @@ export class OvalRenderer {
         player.lateralOffsetM,
         this.zoom,
         anchorX,
-        yawSign
+        yawSign,
+        low,
+        lineup
       );
     }
     const anchor = projectOvalPosition(geom, player.sAlongOval, player.lateralOffsetM);
@@ -245,6 +329,19 @@ export class OvalRenderer {
       cut ? null : this.heading,
       1 - Math.exp(-CAMERA_DAMPING.heading * safeDt)
     );
+    // Keep the entire stroke above the right thumb controls and the replay timeline.
+    if (isPortrait(width, height)) {
+      const feet = options.replay
+        ? height - B.replayClearancePx
+        : clamp(height - B.thumbDeckPx, height * B.portraitFeetMin, height * B.portraitFeetMax);
+      // A trailing blade projects lower than the athlete's anchor in the rear view.
+      const reach =
+        shot === 'chase_cam' && !options.replay ? CHASE_VIEW.rearReachM * rig.pxPerM : 0;
+      const lift = Math.max(0, project(rig.cam, anchor.x, anchor.y).y + reach - feet);
+      rig.cam.oy -= lift;
+      rig.horizonY -= lift;
+      rig.farBoardsY -= lift;
+    }
     const cam = rig.cam;
 
     // The grandstand slides against the camera's own travel, far slower than the ice.
@@ -258,53 +355,120 @@ export class OvalRenderer {
 
     /* Scene --------------------------------------------------------------------------------- */
     ctx.clearRect(0, 0, width, height);
-    paintBackdrop(ctx, rig, width, height, panorama, this.panoScrollPx);
+    const blur =
+      options.replay || shot === 'head-on' || state.phase === 'finished' ? 0 : this.speedBlend;
+    paintBackdrop(ctx, rig, width, height, panorama, this.panoScrollPx, blur, stadium.id);
     paintTrack(ctx, rig, width, height, state, stadium, panorama, shot);
+    this.trails.paint(ctx, cam, this.renderClockSec, width, height);
+    for (const sk of state.skaters) {
+      const replayPose = options.replay?.poses.get(sk.id);
+      const pose =
+        replayPose ??
+        this.animation.advance(
+          sk,
+          state.phase,
+          projectOvalPosition(geom, sk.sAlongOval, sk.lateralOffsetM).isCurve,
+          this.renderClockSec,
+          sk.isPlayer && this.pushed,
+          sk.isPlayer ? normalRhythmPhase(state) : undefined,
+          geom.innerCurveRadiusM + sk.lateralOffsetM,
+          state.distanceId,
+          sk.isPlayer ? state.control?.powerPct : undefined,
+          sk.isPlayer ? state.control?.fallRemaining : 0
+        );
+      this.motion.set(sk.id, {
+        ...pose,
+        ice: shot === 'ice_level',
+        women: state.category === 'women',
+        coast,
+        won: sk.isPlayer && options.won,
+      });
+    }
 
     const view: SkaterView = shot === 'chase_cam' ? 'chase' : shot === 'head-on' ? 'front' : 'side';
-    const tracked = this.trackSkaters(cam, state, view, shot, width, height, options);
+    const tracked = this.trackSkaters(cam, state, view, shot, width, height, options, lineup);
     const ghostDeltaSec = options.ghostRun
       ? computeGhostDeltaSec(options.ghostRun, player.distanceM, state.raceClockSec, player.speedMs)
       : null;
 
+    const layer = this.models?.render({
+      skaters: tracked,
+      poses: this.motion,
+      cam,
+      shot,
+      pixelRatio: ctx.canvas.width / width,
+      fieldSize: state.skaters.length,
+      bootTier: options.bootTier,
+      equipment: options.equipment,
+      fixedBlade: options.fixedBlade,
+    });
+    if (this.models && ctx.canvas.dataset) {
+      const backend = layer ? 'webgl' : 'canvas';
+      if (ctx.canvas.dataset.skaterRenderer !== backend)
+        ctx.canvas.dataset.skaterRenderer = backend;
+    }
     this.drawSlipstreams(ctx, tracked, state);
 
     // Far skaters, then the dial on the ice, then everyone nearer than the player.
     const playerItem = tracked.find((item) => item.skater === player) ?? null;
-    let dialDrawn = false;
+    let dialDrawn = Boolean(options.replay);
     for (const item of tracked) {
       if (!dialDrawn && playerItem && item.depth <= playerItem.depth) {
         this.drawDial(ctx, cam, state, player, playerItem, options.nextFoot);
         dialDrawn = true;
       }
-      item.blade = drawSkater(ctx, {
-        skater: item.skater,
-        animation: this.animation.advance(
-          item.skater,
-          state.phase,
-          item.isCurve,
-          this.renderClockSec,
-          item.skater.isPlayer && this.pushed,
-          item.skater.isPlayer ? normalRhythmPhase(state) : undefined
-        ),
-        screenX: item.x,
-        screenY: item.y,
-        scale: item.scale,
-        facingRight: item.facingRight,
-        isCurve: item.isCurve,
-        phase: state.phase,
-        renderClockSec: this.renderClockSec,
-        suitColorHex: options.suitColorHex,
-        ghostDeltaSec: item.skater.isGhost ? ghostDeltaSec : null,
-        packIndex: item.packIndex,
-        skin: item.skin,
-        view,
-        heightPx: item.heightPx,
-        distanceToFinishM: item.skater.targetDistanceM - item.skater.distanceM,
-        won: options.won === true,
-      });
+      const opacity =
+        playerItem &&
+        view === 'side' &&
+        !item.skater.isGhost &&
+        state.skaters.length <= B.detailedFieldSize
+          ? foregroundOpacity(playerItem, item)
+          : 1;
+      if (opacity < 1) {
+        ctx.save();
+        ctx.globalAlpha *= opacity;
+      }
+      const modelBlade = layer?.draw(ctx, item);
+      if (modelBlade) this.motion.get(item.skater.id)!.supportSide = modelBlade.side;
+      if (modelBlade && item.skater.isGhost) {
+        ctx.save();
+        ctx.translate(item.x, item.y);
+        drawGhostPin(ctx, item.skater.name, item.heightPx, ghostDeltaSec);
+        ctx.restore();
+      }
+      item.blade =
+        modelBlade ??
+        drawSkater(ctx, {
+          skater: item.skater,
+          animation: this.motion.get(item.skater.id),
+          simplifyTrim: tracked.length > B.detailedFieldSize && !item.skater.isPlayer,
+          screenX: item.x,
+          screenY: item.y,
+          scale: item.scale,
+          facingRight: item.facingRight,
+          isCurve: item.isCurve,
+          phase: state.phase,
+          renderClockSec: this.renderClockSec,
+          suitColorHex: options.suitColorHex,
+          ghostDeltaSec: item.skater.isGhost ? ghostDeltaSec : null,
+          packIndex: item.packIndex,
+          skin: item.skin,
+          view,
+          heightPx: item.heightPx,
+          distanceToFinishM: item.skater.targetDistanceM - item.skater.distanceM,
+          won: options.won === true,
+        });
+      if (opacity < 1) ctx.restore();
+      if (item.blade && state.phase !== 'finished')
+        this.trails.add(this.renderClockSec, geom, item.skater, item.blade);
     }
 
+    if (
+      !options.replay &&
+      (state.distanceId === 'mass_start' || state.distanceId === 'team_pursuit')
+    ) {
+      layer?.markPlayer(ctx, player.id);
+    }
     this.drawSpray(ctx, tracked, state, safeDt, view);
     const outdoor = isOutdoorsPanorama(panorama);
     const storm = outdoor && options.weather?.isSnowstorm === true;
@@ -317,6 +481,7 @@ export class OvalRenderer {
       flashAlpha,
     });
 
+    this.transition.paint(ctx, safeDt, width, height);
     return mode;
   }
 
@@ -346,7 +511,8 @@ export class OvalRenderer {
     shot: Shot,
     width: number,
     height: number,
-    options: OvalRenderOptions
+    options: OvalRenderOptions,
+    lineup: number
   ): TrackedSkater[] {
     const geom = state.geometry;
     // The head-on and photo-finish cameras are fixed on the line: skaters anywhere
@@ -371,23 +537,25 @@ export class OvalRenderer {
       const pos = projectOvalPosition(geom, drawS, coolingDown ? -3.4 : skater.lateralOffsetM);
       const pt = project(cam, pos.x, pos.y);
       if (pt.depth <= cullDepth) continue;
-      const heightPx = SKATER_HEIGHT_M * pt.pxPerM;
+      const heightPx = SKATER_HEIGHT_M * pt.pxPerM * (1 - lineup * (1 - B.packOpening.scale));
       if (!wide && (pt.x < -heightPx || pt.x > width + heightPx)) continue;
       if (pt.y - heightPx > height + 8) continue;
 
       const packIndex = skater.id.startsWith('rival_') ? rivalCounter++ : 0;
       const onPlayerSide = skater.isPlayer || skater.teamId === 'player';
       tracked.push({
+        heading: pos.headingRad,
         skater,
         x: pt.x,
         y: pt.y,
         depth: pt.depth,
         heightPx,
         scale: heightPx / 46,
-        facingRight: view !== 'side' ? true : screenMotionSign(cam, pos.x, pos.y, pos.headingRad) === 1,
+        facingRight:
+          view !== 'side' ? true : screenMotionSign(cam, pos.x, pos.y, pos.headingRad) === 1,
         isCurve: pos.isCurve,
         packIndex,
-        // Ghosts keep the translucent vector figure so they never pass for live rivals.
+        // Ghosts use a dedicated translucent palette in both renderers.
         skin: skater.isGhost
           ? undefined
           : onPlayerSide
@@ -409,7 +577,9 @@ export class OvalRenderer {
     const geom = state.geometry;
     const hasCrossovers = DISTANCES_CONFIG[state.distanceId].hasCrossovers;
     const isLive = (item: TrackedSkater): boolean =>
-      !item.skater.isGhost && item.skater.disqualReason === null && item.skater.finishTimeSec === null;
+      !item.skater.isGhost &&
+      item.skater.disqualReason === null &&
+      item.skater.finishTimeSec === null;
 
     for (const item of tracked) {
       if (!item.skater.inDraft || !isLive(item)) continue;
@@ -417,7 +587,11 @@ export class OvalRenderer {
       let bestGap = Number.POSITIVE_INFINITY;
       for (const other of tracked) {
         if (other === item || !isLive(other)) continue;
-        const gapM = forwardSDistance(item.skater.sAlongOval, other.skater.sAlongOval, geom.lapLengthM);
+        const gapM = forwardSDistance(
+          item.skater.sAlongOval,
+          other.skater.sAlongOval,
+          geom.lapLengthM
+        );
         if (gapM < SLIPSTREAM_MIN_GAP_M - 1e-9 || gapM > SLIPSTREAM_MAX_GAP_M + 1e-9) continue;
         const sameTrack = hasCrossovers
           ? other.skater.lane === item.skater.lane
@@ -472,9 +646,9 @@ export class OvalRenderer {
         const spraying =
           skater.speedMs > SPRAY.minSpeed &&
           (item.isCurve || skater.paceMode === 'spurt' || state.phase === 'photofinish');
-        const count = pushed ? SPRAY.pushCount : spraying ? drops : 0;
+        const count = pushed ? SPRAY.pushCount : spraying && blade.drive > 0.25 ? drops : 0;
         for (let n = 0; n < count && this.particles.length < MAX_SPRAY_PARTICLES; n++) {
-          const weight = item.heightPx / SPRAY.referenceHeight;
+          const weight = (item.heightPx / SPRAY.referenceHeight) * (0.55 + 0.45 * blade.drive);
           const direction = view === 'chase' ? blade.side : item.facingRight ? -1 : 1;
           this.particles.push({
             x: blade.x,
@@ -503,6 +677,7 @@ export class OvalRenderer {
   ): void {
     if (state.phase !== 'running' && state.phase !== 'photofinish') return;
     const geom = state.geometry;
+    if (state.control) return;
     const dialS = player.sAlongOval + RING_LEAD_M;
     const centre = projectSample(cam, sampleTrack(geom, dialS), player.lateralOffsetM);
     const anchor = projectOvalPosition(geom, dialS, player.lateralOffsetM);
@@ -527,7 +702,11 @@ export class OvalRenderer {
   }
 
   /** Remembers the player's latest push so the dial can flash its verdict. */
-  private updateRingFlash(state: RaceSimulationState, player: RaceSkaterState, dtSec: number): void {
+  private updateRingFlash(
+    state: RaceSimulationState,
+    player: RaceSkaterState,
+    dtSec: number
+  ): void {
     this.pushed = false;
     if (this.ringFlash) {
       this.ringFlash.ageSec += dtSec;

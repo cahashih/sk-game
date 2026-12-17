@@ -18,7 +18,11 @@ import {
   resolveFalseStartConsequence,
   stepSeededRng,
 } from './isuRules';
-import { computeEffectiveModifiers, EffectiveAthleteModifiers, PASSIVE_RHYTHM_MULT } from './physics';
+import {
+  computeEffectiveModifiers,
+  EffectiveAthleteModifiers,
+  PASSIVE_RHYTHM_MULT,
+} from './physics';
 import {
   roundToCentisecond,
   type InternalRaceSimulationState,
@@ -26,6 +30,7 @@ import {
   type SkaterRuntimeMeta,
 } from './raceRuntime';
 import { createInitialSkaterRuntime } from './raceSetup';
+import { normalizePower, readControl } from './powerControl';
 import { getLaneLateralOffsetM, normalizeS } from './trackGeometry';
 
 function resetSkatersForFalseStart(
@@ -57,7 +62,9 @@ function resetSkatersForFalseStart(
       currentLap: 1,
       sAlongOval: normalizeS(rt.startS, geometry.lapLengthM),
       lateralOffsetM:
-        distanceId === 'mass_start' ? rt.targetLaneBaseM : getLaneLateralOffsetM(geometry, startLane),
+        distanceId === 'mass_start'
+          ? rt.targetLaneBaseM
+          : getLaneLateralOffsetM(geometry, startLane),
       speedMs: 0,
       cadenceRpm: 0,
       lactatePct: 0,
@@ -140,6 +147,7 @@ export function advanceCountdown(
       return {
         ...state,
         phase: 'marks',
+        control: undefined,
         raceClockSec: 0,
         holdElapsedSec: 0,
         holdTargetSec: nextHold,
@@ -164,6 +172,17 @@ export function advanceCountdown(
         return {
           ...state,
           phase: 'running',
+          control:
+            input.powerPct === undefined
+              ? undefined
+              : readControl(
+                  state.geometry,
+                  player,
+                  meta.skaterRuntime[player.id],
+                  overshoot,
+                  0,
+                  normalizePower(input.powerPct)
+                ),
           holdElapsedSec: state.holdTargetSec,
           raceClockSec: overshoot,
           events,
@@ -281,6 +300,7 @@ export function launchSkaters(
         return {
           ...state,
           phase: 'marks',
+          control: undefined,
           raceClockSec: 0,
           holdElapsedSec: 0,
           holdTargetSec: nextHold,
@@ -301,6 +321,7 @@ export function launchSkaters(
       // Legal launch!
       playerRt.hasLaunched = true;
       playerRt.launchQuality = startEval.launchQuality;
+      if (input.powerPct !== undefined) playerRt.launchTaps = 1;
       lastReactionSec = roundToCentisecond(startEval.reactionSec ?? reactionClockSec);
       const catMult = state.category === 'women' ? START.womenMultiplier : 1.0;
       skaters[playerIdx].speedMs =
@@ -339,7 +360,9 @@ export function launchSkaters(
       const mods = computeEffectiveModifiers(prof, meta.stadium, 'veteran_mentor', null);
       const catMult = state.category === 'women' ? START.womenMultiplier : 1.0;
       sk.speedMs =
-        (START.speed + mods.statBonuses.explosiveStart * START.explosive) * START.aiQuality * catMult;
+        (START.speed + mods.statBonuses.explosiveStart * START.explosive) *
+        START.aiQuality *
+        catMult;
     }
   }
 

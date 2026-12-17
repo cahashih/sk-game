@@ -1,4 +1,6 @@
-import { Check, Lock, Users } from 'lucide-react';
+import { CoachRoster } from '../components/CoachRoster';
+import { getCampXpMultiplier } from '../../meta/careerLogic';
+import { Lock, Users } from 'lucide-react';
 import { COACH_LIST } from '../../config/coaches';
 import { TRAINING_CAMP_LIST } from '../../config/training';
 import { soundEngine } from '../../audio/SoundEngine';
@@ -16,17 +18,16 @@ export interface CoachesProps {
   onSwitchTab?: (tab: StaffTab) => void;
 }
 
-function coachPerkShortKey(coachId: string): string {
-  return `coaches.${coachId}_perkShort`;
-}
-
 const cap = (value: string): string => value[0].toUpperCase() + value.slice(1);
 
-/** Screen 7, tab "Coaches": four glossy portrait cards + the training-camps ribbon (ref 07). */
-export function Coaches({ onOpenShop, onBack, onOpenCareer, onOpenEvsk, onSwitchTab }: CoachesProps) {
+export function Coaches({
+  onOpenShop,
+  onBack,
+  onOpenCareer,
+  onOpenEvsk,
+  onSwitchTab,
+}: CoachesProps) {
   const career = useGameStore((s) => s.career);
-  const hireCoach = useGameStore((s) => s.hireCoach);
-  const setAssistantCoach = useGameStore((s) => s.setAssistantCoach);
   const runTrainingCamp = useGameStore((s) => s.runTrainingCamp);
   const restRecovery = useGameStore((s) => s.restRecovery);
 
@@ -66,95 +67,7 @@ export function Coaches({ onOpenShop, onBack, onOpenCareer, onOpenEvsk, onSwitch
         </button>
       )}
 
-      <div className="coach-grid">
-        {COACH_LIST.map((coach) => {
-          const isHead = career.activeCoachId === coach.id;
-          const isAssistant =
-            career.secondCoachSlotUnlocked && career.assistantCoachId === coach.id;
-
-          return (
-            <article
-              key={coach.id}
-              data-testid={`coach-card-${coach.id}`}
-              className={`coach-card${isHead ? ' is-head' : ''}${isAssistant ? ' is-assistant' : ''}`}
-            >
-              <div className="coach-card__photo">
-                <img src={ART.coach(coach.id)} alt={t(lang, coach.nameKey)} draggable={false} />
-              </div>
-              <div className="coach-card__name">{t(lang, coach.nameKey)}</div>
-              <div className="coach-card__title">{t(lang, coach.titleKey)}</div>
-              <span className="chip chip--perk" title={t(lang, coach.perkKey)}>
-                {t(lang, coachPerkShortKey(coach.id))}
-              </span>
-              <div className="coach-card__stars" aria-label={`${coach.stars}/3`}>
-                {Array.from({ length: 3 }, (_, idx) => (
-                  <span key={idx} className={`coach-star${idx < coach.stars ? ' is-on' : ''}`} aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                      <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" />
-                    </svg>
-                  </span>
-                ))}
-              </div>
-              <div className="coach-card__desc">{t(lang, coach.descKey)}</div>
-
-              <div className="coach-card__actions">
-                <button
-                  type="button"
-                  data-testid={`hire-coach-${coach.id}`}
-                  className={`gbtn gbtn--md coach-card__action${isHead ? ' gbtn--green' : ''}`}
-                  aria-pressed={isHead}
-                  disabled={isHead && career.coachContractRacesLeft > 0}
-                  onClick={() => {
-                    soundEngine.unlock();
-                    const res = hireCoach(coach.id);
-                    if (res.ok) soundEngine.playUiConfirm();
-                  }}
-                >
-                  {isHead ? (
-                    <>
-                      <Check strokeWidth={3.4} />
-                      {t(lang, 'coaches.activeCoach')}
-                    </>
-                  ) : coach.contractFeeCoins === 0 ? (
-                    t(lang, 'common.free')
-                  ) : (
-                    <>
-                      <ArtIcon src={ART.icon('coins')} alt="" className="gbtn__art" />
-                      <span className="tabular-nums">
-                        {t(lang, 'coaches.hireShort', { coins: coach.contractFeeCoins })}
-                      </span>
-                    </>
-                  )}
-                </button>
-
-                {!isHead && (
-                  <button
-                    type="button"
-                    data-testid={`assistant-coach-${coach.id}`}
-                    className="gbtn gbtn--glass gbtn--sm coach-card__action"
-                    aria-pressed={isAssistant}
-                    onClick={() => {
-                      soundEngine.unlock();
-                      soundEngine.playUiClick();
-                      if (!career.secondCoachSlotUnlocked) {
-                        onOpenShop?.();
-                        return;
-                      }
-                      const res = setAssistantCoach(isAssistant ? null : coach.id);
-                      if (res.ok) soundEngine.playUiConfirm();
-                    }}
-                  >
-                    {!career.secondCoachSlotUnlocked && <Lock strokeWidth={3} />}
-                    {isAssistant
-                      ? t(lang, 'coaches.removeAssistant')
-                      : t(lang, 'coaches.setAssistantShort', { coins: coach.contractFeeCoins })}
-                  </button>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
+      <CoachRoster onOpenShop={onOpenShop} />
 
       {/* Training camps ribbon: one-tap camps + rest (ref 07 bottom strip) */}
       <section className="camp-ribbon" aria-label={t(lang, 'training.ribbonTitle')}>
@@ -172,6 +85,10 @@ export function Coaches({ onOpenShop, onBack, onOpenCareer, onOpenEvsk, onSwitch
             }}
           >
             <CampArt campId={camp.id} />
+            <small className="camp-cost">
+              +{Math.round(camp.statXpGain * getCampXpMultiplier(career))} XP · {camp.costCoins}
+              <img src={ART.icon('coins')} alt="" />
+            </small>
             <span className="camp-tile__label">{t(lang, `training.camp${cap(camp.id)}`)}</span>
           </button>
         ))}

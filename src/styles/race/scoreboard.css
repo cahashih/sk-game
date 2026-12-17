@@ -26,84 +26,7 @@
   -webkit-user-select: none;
 }
 
-/* ---------------------------------------------------------------
-   HUD frame: top broadcast row + bottom thumb deck, centre kept clear
-   --------------------------------------------------------------- */
-.race-hud {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: calc(max(10px, calc(22 * var(--u))) + var(--safe-t)) calc(max(10px, calc(16 * var(--u))) + var(--safe-r))
-    calc(max(12px, calc(18 * var(--u))) + var(--safe-b)) calc(max(10px, calc(16 * var(--u))) + var(--safe-l));
-  /* Half-width kept free around the centred scoreboard so the corners never run into it. */
-  --hud-centre-half: max(118px, calc(440 * var(--u)));
-  font-family: var(--font-ui);
-  color: var(--text);
-  pointer-events: none;
-}
-
-.race-hud button {
-  font-family: inherit;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.race-hud__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.race-hud__corner {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
-  max-width: calc(50% - var(--hud-centre-half) - 10px);
-}
-
-.race-hud__lap-row,
-.race-hud__meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-/* The scoreboard stays on the frame axis whatever the corner clusters weigh. */
-.race-hud__centre {
-  position: absolute;
-  top: calc(max(10px, calc(22 * var(--u))) + var(--safe-t));
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(2 * var(--hud-centre-half));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.race-hud__float {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  max-width: calc(50% - var(--hud-centre-half) - 10px);
-  pointer-events: auto;
-}
-
-/* ---------------------------------------------------------------
-   Glass chips, pills, scoreboard and duel strip
-   --------------------------------------------------------------- */
-.hud-pill,
-.hud-chip,
-.scoreboard,
-.duel {
+.hud-chip {
   background: var(--hud-glass);
   border: var(--glass-outline);
   backdrop-filter: var(--hud-blur);
@@ -111,24 +34,6 @@
   box-shadow:
     0 6px 18px rgba(2, 8, 23, 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-
-.hud-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: max(28px, calc(40 * var(--u)));
-  padding: 0 max(12px, calc(18 * var(--u)));
-  border-radius: var(--capsule-radius);
-  font-size: max(13px, calc(20 * var(--u)));
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  text-shadow: var(--text-shadow);
-}
-
-.hud-pill--lap b {
-  font-weight: 900;
 }
 
 .hud-chip {
@@ -156,85 +61,6 @@
   display: none;
 }
 
-.hud-chip--phase {
-  color: #ffffff;
-}
-.hud-chip--phase-countdown,
-.hud-chip--phase-marks,
-.hud-chip--phase-ready,
-.hud-chip--phase-hold {
-  background: rgba(217, 119, 6, 0.86);
-  border-color: rgba(253, 230, 138, 0.7);
-}
-.hud-chip--phase-running {
-  background: rgba(22, 163, 74, 0.86);
-  border-color: rgba(134, 239, 172, 0.7);
-}
-.hud-chip--phase-photofinish,
-.hud-chip--phase-dq {
-  background: rgba(220, 38, 58, 0.9);
-  border-color: rgba(254, 202, 202, 0.8);
-}
-.hud-chip--phase-finished {
-  background: rgba(217, 119, 6, 0.9);
-  border-color: rgba(253, 230, 138, 0.85);
-}
-
-.scoreboard {
-  display: inline-flex;
-  align-items: center;
-  gap: max(8px, calc(14 * var(--u)));
-  height: max(28px, calc(42 * var(--u)));
-  padding: 0 max(12px, calc(20 * var(--u)));
-  border-radius: var(--capsule-radius);
-  font-size: max(13px, calc(24 * var(--u)));
-  font-weight: 800;
-  white-space: nowrap;
-  background: linear-gradient(180deg, rgba(23, 46, 84, 0.95), rgba(9, 24, 48, 0.95));
-  border-color: rgba(186, 230, 253, 0.7);
-  box-shadow:
-    0 0 0 3px rgba(8, 20, 40, 0.35),
-    0 6px 18px rgba(2, 8, 23, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  text-shadow: var(--text-shadow);
-}
-
-.scoreboard__sep {
-  width: 2px;
-  height: 1.1em;
-  border-radius: 2px;
-  background: rgba(186, 230, 253, 0.5);
-}
-
-.scoreboard__time {
-  font-size: 1.1em;
-  font-weight: 900;
-}
-
-.scoreboard__delta {
-  color: #4ade80;
-}
-
-.scoreboard__delta--ghost {
-  color: #67e8f9;
-}
-
-.duel {
-  display: inline-flex;
-  align-items: center;
-  gap: max(4px, calc(8 * var(--u)));
-  height: max(22px, calc(38 * var(--u)));
-  padding: 0 max(6px, calc(10 * var(--u)));
-  border-radius: var(--capsule-radius);
-}
-
-.duel__band {
-  width: max(26px, calc(56 * var(--u)));
-  height: 52%;
-  border-radius: var(--capsule-radius);
-  flex: none;
-}
-
 .duel__band--white {
   background: linear-gradient(180deg, #ffffff, #dbeafe);
   box-shadow:
@@ -254,8 +80,6 @@
 }
 
 .duel__avatar {
-  width: max(20px, calc(28 * var(--u)));
-  height: max(20px, calc(28 * var(--u)));
   border-radius: 50%;
   object-fit: cover;
   flex: none;
@@ -281,25 +105,10 @@
     0 1px 3px rgba(2, 8, 23, 0.5);
 }
 
-.duel__vs {
-  padding: 0 2px;
-  font-size: max(11px, calc(16 * var(--u)));
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  color: #e2f3ff;
-}
-
 .duel__energy {
-  position: relative;
-  width: max(30px, calc(64 * var(--u)));
-  height: 52%;
-  border-radius: var(--capsule-radius);
-  background: rgba(8, 22, 44, 0.9);
-  box-shadow: inset 0 1px 2px rgba(2, 8, 23, 0.6);
+  border-radius: 10px;
   overflow: hidden;
-  flex: none;
 }
-
 .duel__energy-fill {
   display: block;
   height: 100%;
@@ -314,13 +123,6 @@
 
 .duel__energy.is-critical .duel__energy-fill {
   background: linear-gradient(180deg, #fca5a5, #dc2626);
-}
-
-.duel__hr {
-  font-size: max(10px, calc(12 * var(--u)));
-  font-weight: 800;
-  color: #fecdd3;
-  white-space: nowrap;
 }
 
 .flag {
@@ -350,4 +152,311 @@
 
 .flag--ice {
   background: linear-gradient(180deg, #ffffff 0 50%, #5bc8f5 50% 100%);
+}
+.race-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-ui);
+  color: #fff;
+  --pad: clamp(14px, 1.65vw, 32px);
+  --l: calc(var(--safe-l) + var(--pad));
+  --r: calc(var(--safe-r) + var(--pad));
+  --t: calc(var(--safe-t) + var(--pad));
+  --b: calc(var(--safe-b) + var(--pad));
+  --ink: linear-gradient(160deg, rgba(13, 40, 70, 0.95), rgba(4, 17, 40, 0.94));
+  --edge: 1px solid rgba(187, 231, 255, 0.36);
+  --lift: inset 0 1px 0 #ffffff17, 0 4px 14px #081e4142;
+  --accent: #7beaff;
+  --digit: clamp(20px, 1.7vw, 32px);
+  --label: clamp(12px, 0.97vw, 17px);
+  --pad-height: clamp(64px, 6.6vw, 98px);
+}
+
+.race-panel,
+.race-hud__float,
+.race-hud__bottom {
+  position: absolute;
+}
+.race-panel,
+.race-hud__float {
+  top: var(--t);
+  background: var(--ink);
+  border: var(--edge);
+  box-shadow: var(--lift);
+  border-radius: 16px;
+}
+.race-panel {
+  left: var(--l);
+  width: max-content;
+  max-width: calc(100% - var(--l) - var(--r) - 190px);
+  padding: 0 14px;
+}
+.scoreboard,
+.duel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  line-height: 1;
+  font-size: var(--label);
+  font-weight: 900;
+}
+.scoreboard {
+  min-height: calc(var(--digit) * 2);
+}
+.scoreboard__time {
+  font-size: var(--digit);
+  letter-spacing: -0.03em;
+  font-family: var(--font-heading, Montserrat), sans-serif;
+  min-width: 4.2em;
+}
+.scoreboard__sep {
+  height: 1em;
+  width: 1px;
+  background: #5684a5;
+}
+.scoreboard__distance {
+  color: var(--accent);
+}
+.hud-pill--lap {
+  color: #b4cde4;
+  white-space: nowrap;
+  font-size: 0.92em;
+  display: flex;
+  gap: 4px;
+}
+.hud-pill--lap b {
+  color: white;
+}
+.race-progress {
+  height: 3px;
+  border-radius: 4px;
+  background: #345675;
+  overflow: hidden;
+}
+.race-progress i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #14b5ff, #74ffdd);
+  transform-origin: left;
+}
+.duel {
+  height: calc(var(--digit) * 1.75);
+  gap: 6px;
+  color: #d5e5f4;
+}
+.duel__band {
+  width: 12px;
+  height: 7px;
+  border-radius: 2px;
+}
+.duel__avatar {
+  width: var(--digit);
+  height: var(--digit);
+}
+.duel__vs {
+  color: #a7c7df;
+  font-size: 0.85em;
+}
+.duel__energy {
+  height: 7px;
+  flex: 1;
+  min-width: 32px;
+  background: #2d4d70;
+}
+.duel__hr {
+  color: #ffe0e4;
+  font-size: 0.95em;
+  white-space: nowrap;
+}
+.duel__hr::before {
+  content: '♥';
+  margin-right: 4px;
+  color: #ff7786;
+}
+.race-splits {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  font-size: var(--label);
+  font-weight: 900;
+  color: #6bffb5;
+}
+.race-splits:not(:empty) {
+  padding: 4px 0 7px;
+}
+.scoreboard__delta--ghost {
+  color: #82eaff;
+}
+.race-hud__status {
+  position: absolute;
+  top: var(--t);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  width: min(41%, 580px);
+}
+.race-hud__status .hud-chip {
+  font-size: var(--label);
+  white-space: normal;
+  text-align: center;
+  height: auto;
+  min-height: 30px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  letter-spacing: 0.015em;
+  color: #e4f6ff;
+  background: var(--ink);
+  border: var(--edge);
+  box-shadow: var(--lift);
+}
+.race-hud__status :is(.hud-chip--phase, .hud-chip--rhythm.is-hot) {
+  color: #9affd6;
+  border-color: #4feebb;
+}
+.race-hud__status :is(.hud-chip--warn, .hud-chip--danger, .hud-chip--corridor.is-warn) {
+  color: #ffe49e;
+  border-color: #ffb144;
+}
+.race-hud__status .hud-chip--hint {
+  font-size: clamp(11px, 0.88vw, 14px);
+  color: #c7e0f7;
+}
+.race-hud__status .hud-chip--corridor.is-active {
+  color: #ffdc94;
+}
+.race-hud__status .hud-chip--wind {
+  color: var(--accent);
+}
+.race-hud[data-ended='true'] .race-hud__bottom {
+  visibility: hidden;
+}
+
+/* Layout B. Keep split times and the energy warning, tuck away the portraits. */
+[data-layout='focus'] .race-panel {
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 12px;
+}
+[data-layout='focus'] .race-progress {
+  margin-bottom: 6px;
+}
+[data-layout='focus'] .duel:not(:has(.is-critical)) {
+  display: none;
+}
+[data-layout='focus'] .race-hud__status {
+  top: calc(var(--t) + var(--digit) * 2 + 19px);
+}
+[data-layout='focus'] .race-panel:has(.race-splits:not(:empty)) ~ .race-hud__status {
+  margin-top: 32px;
+}
+[data-layout='focus'] .race-panel:has(.is-critical) ~ .race-hud__status {
+  padding-top: calc(var(--digit) * 1.8);
+}
+
+/* Layout C. All timing data travels with the control panel. */
+[data-layout='deck'] .race-panel {
+  top: auto;
+  bottom: var(--b);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 40%;
+}
+[data-layout='deck'] .race-hud__status {
+  width: min(calc(100% - 450px), 640px);
+  left: 50%;
+}
+@media (max-width: 1100px) {
+  .race-panel {
+    padding: 0 10px;
+  }
+  .scoreboard,
+  .duel {
+    gap: 6px;
+  }
+  [data-layout='tv'] .race-hud__status {
+    width: 33%;
+    left: 55%;
+  }
+}
+
+@media (max-width: 820px) {
+  .race-hud {
+    --pad: 10px;
+    --digit: 17px;
+    --label: 11px;
+    --pad-height: 68px;
+  }
+  .race-panel {
+    padding: 0 9px;
+    border-radius: 12px;
+    max-width: calc(100% - var(--l) - var(--r) - 128px);
+  }
+  .scoreboard {
+    gap: 5px;
+  }
+  .scoreboard__distance {
+    max-width: 18vw;
+    font-size: 10px;
+    text-align: center;
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+  }
+  .hud-pill--lap {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 9px;
+    text-align: right;
+  }
+  .duel {
+    gap: 4px;
+  }
+  .duel .flag {
+    display: none;
+  }
+  .duel__avatar {
+    width: 19px;
+    height: 19px;
+  }
+  .duel__energy {
+    min-width: 18px;
+  }
+  .duel__hr {
+    font-size: 10px;
+  }
+  .duel__band {
+    width: 9px;
+  }
+  [data-layout='tv'] .race-hud__status,
+  .race-hud__status,
+  [data-layout='deck'] .race-hud__status {
+    width: calc(100% - var(--l) - var(--r));
+    left: 50%;
+    top: calc(var(--t) + 77px);
+  }
+  .race-hud__status .hud-chip {
+    padding: 5px 8px;
+    min-height: 24px;
+  }
+  [data-layout='tv'] .race-panel:has(.race-splits:not(:empty)) ~ .race-hud__status {
+    margin-top: 26px;
+  }
+  [data-layout='focus'] .race-panel {
+    left: var(--l);
+    transform: none;
+  }
+  [data-layout='deck'] .race-panel {
+    max-width: calc(100% - var(--l) - var(--r));
+    bottom: calc(var(--b) + var(--pad-height) + 10px);
+  }
+  [data-layout='deck'] .race-hud__status {
+    top: calc(var(--t) + 50px);
+  }
 }

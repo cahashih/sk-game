@@ -1,3 +1,5 @@
+import { HORIZON, VENUE_VIEWS } from '../config/raceArt';
+import { BROADCAST as B } from '../config/animation';
 import type { RacePanoramaId, StadiumConfig } from '../types/domain';
 import { getArtImage } from './raceAssets';
 import { type CameraRig } from './sceneCamera';
@@ -41,6 +43,16 @@ const PANO_WIDTH_PX = 1376;
 /** Slice of the panorama image (in source pixels) mapped onto the band above the far boards. */
 const PANO_BAND_SOURCE_PX = 560;
 
+/** Periodic image coordinate shared by live playback and the finish replay. */
+export function horizonShift(cam: CameraRig['cam'], tileW: number, width: number) {
+  const { fx, fy, ex, ey } = cam;
+  return (
+    (Math.atan2(fx, fy) / Math.PI + 0.5) * tileW -
+    width / 2 +
+    ((ex * fy - ey * fx) * tileW) / HORIZON.depthM
+  );
+}
+
 export function paintBackdrop(
   ctx: CanvasRenderingContext2D,
   rig: CameraRig,
@@ -48,32 +60,98 @@ export function paintBackdrop(
   height: number,
   panorama: RacePanoramaId,
   /** Horizontal scroll of the panorama in screen pixels. */
-  panoShiftPx: number
+  panoShiftPx: number,
+  speed = 0,
+  stadiumId?: string
 ): void {
   const baseY = Math.max(1, Math.min(height - 1, rig.farBoardsY));
 
   // Seamless grandstand, tiled across the frame, its bottom edge (the far boards)
   // resting on the ground line; it scrolls slower than the ice for parallax.
-  const img = getArtImage(panoramaPath(panorama));
+  const venue = VENUE_VIEWS[stadiumId ?? ''];
+  const primary = venue && getArtImage(venue[0]);
+  const opposite = venue && venue.length > 1 && getArtImage(venue[1]);
+  const img = primary || opposite || getArtImage(panoramaPath(panorama));
   if (img) {
     ctx.fillStyle = PANORAMA_SKY[panorama];
     ctx.fillRect(0, 0, width, baseY);
     const scale = Math.max(0.2, Math.min(1.25, baseY / PANO_BAND_SOURCE_PX));
-    const tileW = PANO_WIDTH_PX * scale;
-    const tileH = (img.naturalHeight || 742) * scale;
-    const start = -(((panoShiftPx % tileW) + tileW) % tileW);
-    let index = Math.floor(panoShiftPx / tileW);
+    const local = primary || opposite;
+    const tileW = local
+      ? Math.max(width, (baseY * img.naturalWidth) / img.naturalHeight)
+      : PANO_WIDTH_PX * scale;
+    const tileH = local
+      ? Math.max(baseY, (tileW * img.naturalHeight) / img.naturalWidth)
+      : (img.naturalHeight || 742) * scale;
+    // The local horizon is anchored in world coordinates, not in elapsed time.
+    // Two half-turns form one complete cylinder. Both edges wrap at ±π.
+    const shift = local ? horizonShift(rig.cam, tileW, width) : panoShiftPx;
+    const start = -(((shift % tileW) + tileW) % tileW);
+    let index = Math.floor(shift / tileW);
+    // Short exposure in the moving stands only. Leave the track, athletes and UI sharp.
+    const blur = Math.max(0, (speed - B.blurThreshold) / (1 - B.blurThreshold));
+    const offset = B.blurReachPx * blur;
+    const paintTile = (x: number, image: HTMLImageElement) => {
+      ctx.drawImage(image, x, baseY - tileH, tileW, tileH);
+      if (blur <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = B.blurAlpha * blur;
+      ctx.drawImage(image, x - offset, baseY - tileH, tileW, tileH);
+      ctx.drawImage(image, x + offset, baseY - tileH, tileW, tileH);
+      ctx.restore();
+    };
     for (let x = start; x < width; x += tileW, index += 1) {
-      if (index % 2 === 0) {
-        ctx.drawImage(img, x, baseY - tileH, tileW, tileH);
-      } else {
+      if (index % 2 === 0) paintTile(x, img);
+      else if (opposite && primary) paintTile(x, opposite);
+      else {
         // Every second tile is mirrored, so the seams match by construction.
         ctx.save();
-        ctx.translate(x + tileW, baseY - tileH);
+        ctx.translate(x + tileW, 0);
         ctx.scale(-1, 1);
-        ctx.drawImage(img, 0, 0, tileW, tileH);
+        paintTile(0, img);
         ctx.restore();
       }
+    }
+    // Feather the two independent straightaway views. No full-size temporary
+    // canvas, per-frame gradients or alpha jumps when a seam crosses the lens.
+    if (primary && opposite) {
+      const blend = tileW * HORIZON.seamRatio;
+      const count = HORIZON.seamSlices;
+      const span = blend / count;
+      ctx.save();
+      const firstIndex = Math.floor(shift / tileW);
+      for (let edge = start, i = firstIndex; edge < width + blend; edge += tileW, i++) {
+        if (edge < -blend) continue;
+        for (let k = 0; k < count; k++) {
+          const side = (k + 0.5) / count;
+          ctx.globalAlpha = 0.5 * (1 - side);
+          const left = i % 2 === 0 ? opposite : primary;
+          const right = i % 2 === 0 ? primary : opposite;
+          ctx.drawImage(
+            left,
+            left.naturalWidth * (1 - (HORIZON.seamRatio * (k + 1)) / count),
+            0,
+            (left.naturalWidth * HORIZON.seamRatio) / count,
+            left.naturalHeight,
+            edge + k * span,
+            baseY - tileH,
+            span + 0.25,
+            tileH
+          );
+          ctx.drawImage(
+            right,
+            (right.naturalWidth * HORIZON.seamRatio * k) / count,
+            0,
+            (right.naturalWidth * HORIZON.seamRatio) / count,
+            right.naturalHeight,
+            edge - (k + 1) * span,
+            baseY - tileH,
+            span + 0.25,
+            tileH
+          );
+        }
+      }
+      ctx.restore();
     }
   } else {
     paintProceduralStands(ctx, width, baseY, panorama);

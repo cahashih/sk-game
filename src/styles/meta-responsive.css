@@ -1,5 +1,4 @@
 @media (max-width: 1279px) {
-  .coach-grid,
   .training-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -21,14 +20,10 @@
     padding: 7px 16px;
     font-size: 14px;
   }
-  .coach-grid,
   .training-grid,
   .shop-grid,
   .shop-grid--iap {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .coach-card__photo {
-    aspect-ratio: 16 / 10;
   }
   .camp-ribbon {
     grid-template-columns: repeat(2, minmax(0, 1fr));

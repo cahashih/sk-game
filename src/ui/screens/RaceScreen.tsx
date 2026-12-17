@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FinishViewer } from '../race/FinishViewer';
 import { useRaceLoop } from '../race/useRaceLoop';
 import { RaceHud } from '../RaceHud';
 import { ResultsScreen } from './ResultsScreen';
@@ -38,9 +39,13 @@ function RaceAttempt({
     nextFoot,
     isMobileViewport,
     controls,
+    replay,
+    models,
     resultsReady,
     recordedGhost,
   } = useRaceLoop();
+  const officialTime =
+    simState.phase === 'finished' ? (lastRaceSummary?.finishTimeSec ?? undefined) : undefined;
   useEffect(() => {
     onRaceEndedChange?.(isRaceEnded);
   }, [isRaceEnded, onRaceEndedChange]);
@@ -63,17 +68,28 @@ function RaceAttempt({
         warningBanner={warningBanner}
         isPaused={isPaused}
         raceOver={isRaceEnded}
+        officialTime={officialTime}
         playerSkin={art.playerSkin}
         rivalSkins={art.rivalSkins}
         nextFootSide={nextFoot}
         soundMuted={career.soundMuted}
         effectiveMuted={effectiveMuted}
-        cameraPref={career.cameraPref}
+        cameraPref={simState.cameraPref}
         isMobileViewport={isMobileViewport}
         {...controls}
         onExitRace={onExitToHub}
       />
 
+      {resultsReady && simState.phase === 'finished' && (
+        <FinishViewer
+          officialTime={officialTime}
+          art={art}
+          replay={replay}
+          models={models}
+          lang={career.lang}
+          paused={isPaused}
+        />
+      )}
       {isRaceEnded && resultsReady && (
         <ResultsScreen
           simState={simState}

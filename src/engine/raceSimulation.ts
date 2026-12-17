@@ -1,4 +1,5 @@
 import { MAX_SUBSTEP_SEC } from '../config/raceRules';
+import { powerMode, powerOutput, readControl, normalizePower } from './powerControl';
 import type { RaceInputState, RacePhase, RaceSimEvent, RaceSimulationState } from '../types/domain';
 import { advanceGhost, applyCrossover } from './crossoverLogic';
 import { checkFinish, rotateTeams, scoreCrossings } from './modeRules';
@@ -41,6 +42,9 @@ export function stepRaceSimulation(
   if (playerIdx < 0) return rawState;
 
   const player = state.skaters[playerIdx];
+  const power = input.powerPct === undefined ? undefined : normalizePower(input.powerPct);
+  const output = power === undefined ? undefined : powerOutput(power);
+  if (power !== undefined) input = { ...input, paceMode: powerMode(power) };
   const playerProfile = meta.skaterProfiles[player.id];
   const playerModifiers = computeEffectiveModifiers(
     playerProfile,
@@ -103,6 +107,7 @@ export function stepRaceSimulation(
     step.exactClockSec = exactClockSec;
     if (state.distanceId === 'team_pursuit') rotateTeams(step, consumeSwap);
     const forces = {
+      output,
       timeScale: compression.timeScale,
       modifiersCache,
       perfectHalf,
@@ -148,6 +153,17 @@ export function stepRaceSimulation(
   return {
     ...state,
     phase,
+    control:
+      power !== undefined
+        ? readControl(
+            state.geometry,
+            nextPlayer,
+            nextPlayerRt,
+            exactClockSec,
+            playerModifiers.rhythmForgivenessBonus,
+            power
+          )
+        : undefined,
     raceClockSec: roundToCentisecond(exactClockSec),
     timeScale: finalCompression.timeScale,
     tacticalReason: finalCompression.tacticalReason,

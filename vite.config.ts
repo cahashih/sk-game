@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -61,11 +62,7 @@ export default defineConfig(({ command }) => {
   }
   const rawPlatform = process.env.VITE_PLATFORM;
   const buildTarget =
-    command === 'build'
-      ? rawPlatform === 'vk'
-        ? 'vk'
-        : 'yandex'
-      : (rawPlatform ?? 'auto');
+    command === 'build' ? (rawPlatform === 'vk' ? 'vk' : 'yandex') : (rawPlatform ?? 'auto');
   const outDir = buildTarget === 'vk' ? 'dist-vk' : 'dist';
 
   return {
@@ -86,8 +83,16 @@ export default defineConfig(({ command }) => {
       target: 'es2020',
       rollupOptions: {
         output: {
+          banner: ({ name }) =>
+            name === 'three-core'
+              ? '/*! Base mesh: MakeHuman community, CC0 1.0\n' +
+                readFileSync('node_modules/three/LICENSE', 'utf8') +
+                '*/'
+              : '',
           manualChunks(id) {
             const norm = id.replace(/\\/g, '/');
+            if (norm.endsWith('/three/build/three.core.js')) return 'three-core';
+            if (norm.includes('node_modules/three/')) return 'three';
             if (norm.includes('node_modules/@vkontakte')) return 'vk-bridge';
             if (norm.includes('node_modules')) return 'vendor';
             if (norm.includes('/src/locales/ru.json')) return 'locale-ru';

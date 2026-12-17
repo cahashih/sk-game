@@ -291,7 +291,8 @@
   }
 
   .results__venue {
-    font-size: 14px;
+    font-size: clamp(12px, 3.25vw, 14px);
+    text-wrap: balance;
   }
 
   .hud-chip {
@@ -355,7 +356,53 @@
   }
 }
 
+/* Keep the primary finish actions together at 16:9. */
+@media (min-width: 900px) and (orientation: landscape) {
+  .results__actions .gbtn {
+    min-height: max(42px, calc(52 * var(--u)));
+    font-size: calc(16 * var(--u));
+    padding-inline: .56em;
+  }
+  .results__actions { gap: calc(6 * var(--u)); }
+  .results__panel { width: min(52%, calc(738 * var(--u))); gap: calc(6 * var(--u)); }
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .results__progress {
+    margin-top: -12px;
+    gap: 7px;
+    padding-inline: 5px;
+  }
+  .results__progress-next {
+    display: flex;
+    align-items: center;
+    width: auto;
+    height: 34px;
+    gap: 3px;
+    margin-bottom: 0;
+  }
+  .results__progress-next img { width: 34px; }
+  .results__progress-delta { position: static; transform: none; }
+  .results__rewards { margin-top: 0; }
+  .results__actions { gap: 6px; padding-top: 4px; }
+  .results__actions .gbtn {
+    gap: 4px;
+    font-size: clamp(11px, 3vw, 14px);
+    padding-inline: 7px;
+    flex: 1 1 auto;
+  }
+  .results__actions [data-testid='btn-race-again'] { flex-basis: 55%; }
+  .results__actions .gbtn svg,
+  .results__actions .gbtn img { width: 16px; height: 16px; }
+}
 @media (max-width: 640px) and (max-height: 720px) and (orientation: portrait) {
-  .results__panel { top: 24%; gap: 4px; padding-top: 40px; }
-  .results__rank { width: 92px; height: 92px; }
+  .results__panel { top: 25%; gap: 4px; padding: 38px 9px 9px; }
+  .results__rank--kept { width: 92px; height: 92px; }
+  .results__time { font-size: 39px; }
+  .results__venue { font-size: 12px; }
+  .results__rank:not(.results__rank--kept) { width: 64px; height: 64px; margin-top: 0; }
+  .results__rank-label { font-size: 13px; }
+  .results__notice { padding: 4px 6px; }
+  .results__tags { gap: 3px; }
+  .results__splits td { padding: 4px 7px; }
 }

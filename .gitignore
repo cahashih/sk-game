@@ -3,6 +3,7 @@ node_modules/
 dist/
 dist-vk/
 release/
+studio-dist/
 
 # Environment & secrets
 .env

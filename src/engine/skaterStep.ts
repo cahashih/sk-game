@@ -1,5 +1,7 @@
 import { DISTANCES_CONFIG } from '../config/distances';
 import { SKATING } from '../config/raceRules';
+import { POWER, TURN } from '../config/raceControl';
+import { crossTurn, pressAction, type powerOutput } from './powerControl';
 import type { RaceSkaterState } from '../types/domain';
 import { chooseAiPaceMode } from './aiPacing';
 import {
@@ -19,6 +21,7 @@ import { roundToCentisecond, type RaceStep } from './raceRuntime';
 import { normalizeS, projectOvalPosition } from './trackGeometry';
 
 export interface StepForces {
+  output?: ReturnType<typeof powerOutput>;
   timeScale: number;
   modifiersCache: Record<string, EffectiveAthleteModifiers>;
   perfectHalf: number;
@@ -57,10 +60,13 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
 
   let pushMissLactate = 0;
   let spamBlockedSpeedGain = false;
+  const output = sk.isPlayer ? forces.output : undefined;
 
   if (sk.isPlayer) {
     sk.paceMode = input.paceMode;
-    if (consumePush) {
+    if (consumePush && output) {
+      pushMissLactate = pressAction(step, sk);
+    } else if (consumePush) {
       const timeSinceLast = exactClockSec - rt.lastPushClockSec;
       const pushEval = evaluatePushInput(
         rhythmCursor,
@@ -109,8 +115,19 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
   }
 
   const passivePlayerMult = forces.timeScale > 1.5 ? 1.0 : PASSIVE_RHYTHM_MULT;
-  const rhythmMult =
-    rt.lastPushImpulseTimerSec > 0 ? rt.lastPushImpulseMult : sk.isPlayer ? passivePlayerMult : 1.0;
+  const rhythmMult = output
+    ? 1 +
+      POWER.launchBonus *
+        rt.launchTaps *
+        Math.max(
+          0,
+          Math.min(1, (POWER.launchSec + POWER.launchHoldSec - exactClockSec) / POWER.launchHoldSec)
+        )
+    : rt.lastPushImpulseTimerSec > 0
+      ? rt.lastPushImpulseMult
+      : sk.isPlayer
+        ? passivePlayerMult
+        : 1.0;
 
   const proj = projectOvalPosition(state.geometry, sk.sAlongOval, sk.lateralOffsetM);
 
@@ -124,6 +141,7 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
     {
       modifiers: mods,
       rhythmMult,
+      powerMult: output?.powerMult,
       distanceM: sk.distanceM,
       headingRad: proj.headingRad,
       timeSec: exactClockSec,
@@ -139,20 +157,36 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
     targetSpeed *= SKATING.rotationSurge;
   }
 
-  const effectiveTargetSpeed = spamBlockedSpeedGain ? Math.min(targetSpeed, sk.speedMs) : targetSpeed;
-  sk.speedMs = stepSkaterSpeed(
-    sk.speedMs,
-    effectiveTargetSpeed,
-    mods.statBonuses.explosiveStart,
-    subDt
-  );
+  const effectiveTargetSpeed = spamBlockedSpeedGain
+    ? Math.min(targetSpeed, sk.speedMs)
+    : targetSpeed;
+  const sliding = rt.fallRemaining > 0;
+  if (sliding) {
+    sk.speedMs *= Math.exp(-TURN.slideDecel * subDt);
+    rt.fallRemaining = Math.max(0, rt.fallRemaining - subDt);
+  } else {
+    sk.speedMs = stepSkaterSpeed(
+      sk.speedMs,
+      effectiveTargetSpeed,
+      mods.statBonuses.explosiveStart,
+      subDt
+    );
+  }
 
-  sk.cadenceRpm = Math.round(
-    getRhythmCycleHz(sk.paceMode) * 60 * (sk.stumbleTimerSec > 0 ? SKATING.stumble : 1)
-  );
+  sk.cadenceRpm = sliding
+    ? 0
+    : Math.round(
+        getRhythmCycleHz(sk.paceMode) * 60 * (sk.stumbleTimerSec > 0 ? SKATING.stumble : 1)
+      );
 
   // Curve dynamics, marker block hits & lane swap lateral interpolation
-  const steer = sk.isPlayer ? input.steerLateral : proj.isCurve ? SKATING.aiTurn : 0;
+  const steer = sk.isPlayer
+    ? output && proj.isCurve
+      ? 0
+      : input.steerLateral
+    : proj.isCurve
+      ? SKATING.aiTurn
+      : 0;
   const effectiveTargetLat = rt.rotationDropTimerSec > 0 ? 1.6 : rt.targetLaneBaseM;
   const curveRes = stepCurveDynamics(
     sk,
@@ -182,7 +216,7 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
   }
 
   // Physiology (lactate, HR, bonk hysteresis)
-  const physRes = stepSkaterPhysiology(sk, mods, sk.inDraft, pushMissLactate, subDt);
+  const physRes = stepSkaterPhysiology(sk, mods, sk.inDraft, pushMissLactate, subDt, output);
   sk.lactatePct = physRes.lactatePct;
   sk.heartRateBpm = physRes.heartRateBpm;
   sk.isBonked = physRes.isBonked;
@@ -201,6 +235,7 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
   const nextDist = sk.distanceM + dDist;
   const nextCoveredS = rt.coveredCanonicalS + ds;
   const nextS = normalizeS(prevS + ds, state.geometry.lapLengthM);
+  if (output) crossTurn(step, sk, nextS);
 
   return { nextS, ds, nextCoveredS, nextDist };
 }

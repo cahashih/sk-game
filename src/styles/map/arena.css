@@ -351,6 +351,7 @@
     transform: none;
   }
 
+  .pin__label { bottom: auto; top: 50%; }
   .pin__shape {
     width: 15px;
     height: 20px;

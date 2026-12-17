@@ -1,0 +1,37 @@
+/** Player output in percent. The two middle anchors match the legacy pace presets. */
+export const POWER = {
+  min: 25,
+  eco: 45,
+  cruise: 70,
+  spurt: 100,
+  step: 5,
+  low: { powerMult: 0.62, lactateRatePerSec: -3.2, targetHrBpm: 124 },
+  maxLactateRate: 4.65,
+  launchSec: 2.6,
+  launchTaps: 4,
+  tapIntervalSec: 0.105,
+  tapGainMs: 0.64,
+  launchBonus: 0.055,
+  launchHoldSec: 1.4,
+  armRelease: 74,
+  bothArms: 90,
+  outsideArm: 60,
+  launchArmsM: 55,
+  armResponse: 5,
+} as const;
+
+export const TURN = {
+  previewSec: 3.4,
+  enterSec: 1.55,
+  retrySec: 0.24,
+  coachTimeScale: 4,
+  minSpeed: 6,
+  resumeMarginSec: 0.5,
+  minRunwayM: 38,
+  fallSec: 1.8,
+  dropSec: 0.36,
+  riseSec: 0.88,
+  retainedSpeed: 0.36,
+  slideDecel: 0.42,
+  maxRoll: 1.26,
+} as const;

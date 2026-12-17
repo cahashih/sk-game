@@ -2,7 +2,6 @@ import { COACHES_CONFIG } from '../config/coaches';
 import { DISTANCES_CONFIG } from '../config/distances';
 import { computeDistanceRaceLayout, normalizeS } from '../engine/trackGeometry';
 import type { RacePanoramaId, RaceSimulationState, StadiumConfig } from '../types/domain';
-import { isOutdoorsPanorama } from './backdrop';
 import {
   lapShiftsNear,
   MIN_DEPTH_M,
@@ -10,7 +9,6 @@ import {
   projectSample,
   sampleTrack,
   sampleTrackRange,
-  sideReferenceDepth,
   type CameraRig,
   type ProjPoint,
   type SceneCamera,
@@ -27,7 +25,7 @@ import {
   paintLine,
   subSamples,
 } from './trackPrimitives';
-import { drawGroundSprite, paintProps, RACE_PROPS } from './trackProps';
+import { paintProps } from './trackProps';
 
 export { defaultPanorama, isOutdoorsPanorama, paintBackdrop, panoramaPath } from './backdrop';
 export { drawGroundSprite, RACE_PROP_SOURCES, RACE_PROPS } from './trackProps';
@@ -55,7 +53,7 @@ export function paintTrack(
   height: number,
   state: RaceSimulationState,
   stadium: StadiumConfig,
-  panorama: RacePanoramaId,
+  _panorama: RacePanoramaId,
   shot: Shot
 ): void {
   const cam = rig.cam;
@@ -69,30 +67,6 @@ export function paintTrack(
   const boardsInner = -1.0;
   const boardsOuter = outerBoardLat(laneW);
   const framed = shot === 'chase_cam' || shot === 'head-on';
-
-  // Snowy spruces on the infield: a mid-distance parallax layer for outdoor rinks.
-  if (isOutdoorsPanorama(panorama)) {
-    const lapL = geom.lapLengthM;
-    const focalBg = framed ? cam.focal : rig.pxPerM * sideReferenceDepth(geom);
-    for (let i = 0; i < Math.ceil(lapL / 19); i += 1) {
-      const lat = -15 - hash01(i * 3.7) * 7;
-      const sBase = i * 19 + hash01(i * 13.3) * 9;
-      for (const s of lapShiftsNear(sBase, range.sLo, range.sHi, lapL)) {
-        // Spruces fade out before they grow huge next to the lens.
-        drawGroundSprite(
-          ctx,
-          cam,
-          RACE_PROPS.winterSpruce,
-          sampleTrack(geom, s),
-          lat,
-          4.6,
-          focalBg,
-          5,
-          12
-        );
-      }
-    }
-  }
 
   // From the ice, both boards run away from the camera behind the skaters.
   if (framed) {
@@ -139,6 +113,28 @@ function paintIceTexture(
     pt.x < width + 40 &&
     pt.y > cam.oy - 2 &&
     pt.y < cam.oy + cam.focal * 4;
+
+  // Pairs of diffuse floodlight reflections are tied to the boards.
+  const pools = Math.round(lapL / 16);
+  for (let i = 0; i < pools; i++) {
+    const s = (i * lapL) / pools;
+    if (!lapShiftsNear(s, sLo, sHi, lapL).length) continue;
+    const light = projectSample(cam, sampleTrack(geom, s), i % 2 === 0 ? 0.37 : geom.laneWidthM + 0.41);
+    if (!inFrame(light) || light.depth < 2.8) continue;
+    ctx.save();
+    ctx.translate(light.x, light.y);
+    const size = Math.min(width * 0.24, light.pxPerM * 1.86);
+    ctx.scale(size, size * 0.41);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, '#ffffff95');
+    g.addColorStop(0.33, '#f9ffff57');
+    g.addColorStop(1, '#e5ffff00');
+    ctx.fillStyle = g;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.fillStyle = '#ffffff92';
+    for (let k = 0; k < 4; k++) ctx.fillRect(-0.22 + 0.12 * k, -0.04, 0.086, 0.084);
+    ctx.restore();
+  }
 
   ctx.lineCap = 'round';
   for (let i = 0; i < 150; i += 1) {

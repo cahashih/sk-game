@@ -1,5 +1,5 @@
 import { t } from '../../i18n';
-import type { CoachArchetypeId, SupportedLang } from '../../types/domain';
+import type { SupportedLang } from '../../types/domain';
 import { ART } from '../art';
 import { click } from '../click';
 import { ArtIcon } from '../components/ArtIcon';
@@ -26,7 +26,7 @@ const CAMPUS_HOTSPOTS: ReadonlyArray<{
     testId: 'hub-hotspot-gym',
     left: 69,
     top: 27.5,
-    icon: 'energy',
+    icon: 'stopwatch',
     labelKey: 'quickSetup.tileGym',
   },
   {
@@ -41,7 +41,7 @@ const CAMPUS_HOTSPOTS: ReadonlyArray<{
 
 export type DockKey = 'gear' | 'coach' | 'map' | 'awards' | 'camps';
 
-/** The five glossy dock buttons (desktop) / 2x2 tiles (mobile portrait). */
+/** The portrait dock also links to the rank book through the header shield. */
 const DOCK_ITEMS: ReadonlyArray<{
   key: DockKey;
   testId: string;
@@ -52,35 +52,35 @@ const DOCK_ITEMS: ReadonlyArray<{
   {
     key: 'gear',
     testId: 'nav-workshop',
-    icon: 'workshop',
+    icon: ART.icon('workshop'),
     desktopLabelKey: 'hub.dockGear',
     mobileLabelKey: 'hub.tileGear',
   },
   {
     key: 'coach',
     testId: 'nav-coaches',
-    icon: 'coaches',
+    icon: ART.icon('coaches'),
     desktopLabelKey: 'hub.dockCoach',
     mobileLabelKey: 'hub.tileCoaches',
   },
   {
     key: 'map',
     testId: 'nav-stadiums',
-    icon: 'map',
+    icon: ART.icon('map'),
     desktopLabelKey: 'hub.dockMap',
     mobileLabelKey: 'hub.tileMap',
   },
   {
     key: 'awards',
     testId: 'nav-evsk',
-    icon: 'trophy',
+    icon: ART.medal('gold'),
     desktopLabelKey: 'hub.dockAwards',
     mobileLabelKey: 'hub.tileAwards',
   },
   {
     key: 'camps',
     testId: 'nav-training',
-    icon: 'energy',
+    icon: ART.icon('stopwatch'),
     desktopLabelKey: 'hub.dockCamps',
     mobileLabelKey: 'hub.tileCamps',
   },
@@ -94,30 +94,28 @@ interface CampusProps {
 export function CampusScene({
   lang,
   dockTargets,
+  portrait,
   handleStart,
-}: CampusProps & { handleStart: () => void }) {
+}: CampusProps & { portrait: string; handleStart: () => void }) {
   return (
     <div className="hub__scene">
       <picture>
-        <source
-          media="(max-width: 767px) and (orientation: portrait)"
-          srcSet={ART.backgrounds.hubMobile}
-        />
+        <source media="(orientation: portrait)" srcSet={portrait} />
         <img className="hub__bg" src={ART.backgrounds.hubDesktop} alt="" draggable={false} />
       </picture>
+      <div className="campus-snow" aria-hidden="true" />
 
       {CAMPUS_HOTSPOTS.map((spot) => (
         <button
           key={spot.testId}
           type="button"
-          className="hotspot"
+          className={`hotspot hotspot--${spot.target}`}
           data-testid={spot.testId}
           style={{ left: `${spot.left}%`, top: `${spot.top}%` }}
           aria-label={t(lang, spot.labelKey)}
           title={t(lang, spot.labelKey)}
           onClick={click(dockTargets[spot.target])}
         >
-          <span className="hotspot__halo" aria-hidden="true" />
           <span className="hotspot__badge" aria-hidden="true">
             <ArtIcon src={ART.icon(spot.icon)} alt="" />
           </span>
@@ -135,7 +133,6 @@ export function CampusScene({
         title={t(lang, 'hub.hotspotIce')}
         onClick={click(handleStart)}
       >
-        <span className="hotspot__halo" aria-hidden="true" />
         <span className="hotspot__label" aria-hidden="true">
           {t(lang, 'hub.hotspotIce')}
         </span>
@@ -143,11 +140,7 @@ export function CampusScene({
     </div>
   );
 }
-export function CampusDock({
-  lang,
-  dockTargets,
-  coachId,
-}: CampusProps & { coachId: CoachArchetypeId }) {
+export function CampusDock({ lang, dockTargets }: CampusProps) {
   return (
     <nav className="dock" aria-label={t(lang, 'hub.dockLabel')}>
       {DOCK_ITEMS.map((item) => (
@@ -160,14 +153,7 @@ export function CampusDock({
           onClick={click(dockTargets[item.key])}
         >
           <span className="dock__art-wrap" aria-hidden="true">
-            <ArtIcon src={ART.icon(item.icon)} alt="" className="dock__art dock__art--d" />
-            {item.key === 'coach' ? (
-              <ArtIcon src={ART.coach(coachId)} alt="" className="dock__art dock__art--m" />
-            ) : item.key === 'camps' ? (
-              <ArtIcon src={ART.camp('weights')} alt="" className="dock__art dock__art--m" />
-            ) : (
-              <ArtIcon src={ART.icon(item.icon)} alt="" className="dock__art dock__art--m" />
-            )}
+            <ArtIcon src={item.icon} alt="" className="dock__art" />
           </span>
           <span className="dock__label dock__label--d" aria-hidden="true">
             {t(lang, item.desktopLabelKey)}

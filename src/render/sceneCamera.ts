@@ -1,5 +1,6 @@
 import {
   AUTO_ZOOM_MAX_GAP_M,
+  BROADCAST,
   CHASE_VIEW,
   FAR_SAMPLE_STEP_M,
   FAR_STANDS_DEPTH_M,
@@ -13,7 +14,7 @@ import { forwardSDistance, projectOvalPosition } from '../engine/trackGeometry';
 import type { RaceSimulationState, RaceSkaterState, TrackGeometry } from '../types/domain';
 import { SKATER_HEIGHT_M } from './SkaterPainter';
 
-export type ActiveCameraMode = 'tv_oval' | 'chase_cam' | 'photofinish';
+export type ActiveCameraMode = 'ice_level' | 'tv_oval' | 'chase_cam' | 'photofinish';
 
 /** Camera shots: the three gameplay modes plus the frozen photo-finish beat. */
 export type Shot = ActiveCameraMode | 'head-on';
@@ -72,7 +73,13 @@ export interface TrackSample {
 }
 
 /** Screen-right = forward × up for a z-up world. */
-export function makeCamera(ex: number, ey: number, hz: number, fx0: number, fy0: number): SceneCamera {
+export function makeCamera(
+  ex: number,
+  ey: number,
+  hz: number,
+  fx0: number,
+  fy0: number
+): SceneCamera {
   const len = Math.hypot(fx0, fy0) || 1;
   const fx = fx0 / len;
   const fy = fy0 / len;
@@ -110,7 +117,12 @@ export function projectSample(cam: SceneCamera, t: TrackSample, latM: number, wz
  * the frame, skaters on the opposite straight glide the other way, as with any fixed
  * camera. Sprites are mirrored to match.
  */
-export function screenMotionSign(cam: SceneCamera, x: number, y: number, headingRad: number): 1 | -1 {
+export function screenMotionSign(
+  cam: SceneCamera,
+  x: number,
+  y: number,
+  headingRad: number
+): 1 | -1 {
   const vx = Math.cos(headingRad);
   const vy = Math.sin(headingRad);
   const dx = x - cam.ex;
@@ -196,6 +208,24 @@ export function resolveEffectiveCameraMode(
   if (state.phase === 'photofinish' || state.phase === 'finished' || nearFinish) {
     return 'photofinish';
   }
+  if (state.cameraPref === 'ice_level') return 'ice_level';
+  // Switch once on entry, once on exit. Never cut in the crossing corridor or final approach.
+  if (
+    player &&
+    state.cameraPref === 'auto' &&
+    state.phase === 'running' &&
+    player.distanceM > BROADCAST.autoStartM &&
+    player.targetDistanceM - player.distanceM > BROADCAST.autoFinishM &&
+    state.timeScale === 1
+  ) {
+    const half = state.geometry.lapLengthM / 2;
+    const into = player.sAlongOval % half;
+    if (
+      into > BROADCAST.enterCurveM &&
+      into < state.geometry.segmentLengthS.curveM - BROADCAST.leaveCurveM
+    )
+      return distCfg.supportsChaseCam && player.sAlongOval < half ? 'chase_cam' : 'ice_level';
+  }
   if (state.cameraPref === 'chase_cam' && distCfg.supportsChaseCam) {
     return 'chase_cam';
   }
@@ -216,7 +246,11 @@ export interface CameraRig {
 export const isPortrait = (width: number, height: number): boolean => height > width * 1.15;
 
 /** On the track just past the finish line, looking back along the final straight. */
-export function buildHeadOnCamera(width: number, height: number, geometry: TrackGeometry): CameraRig {
+export function buildHeadOnCamera(
+  width: number,
+  height: number,
+  geometry: TrackGeometry
+): CameraRig {
   const base = projectOvalPosition(geometry, FINISH_VIEW.pastLineM, FINISH_VIEW.latM);
   const cam = makeCamera(
     base.x,
@@ -255,7 +289,7 @@ export function buildChaseCamera(
   const cam = makeCamera(
     eye.x,
     eye.y,
-    CHASE_VIEW.heightM,
+    isPortrait(width, height) ? CHASE_VIEW.portraitHeightM : CHASE_VIEW.heightM,
     Math.cos(eye.headingRad),
     Math.sin(eye.headingRad)
   );
@@ -297,18 +331,32 @@ export function buildSideCamera(
   zoom: number,
   anchorX: number,
   /** +1: yawed forward along the travel, −1: yawed back along it. */
-  yawSign: number
+  yawSign: number,
+  ice = false,
+  lineup = 0
 ): CameraRig {
   const portrait = isPortrait(width, height);
   const frame = sampleTrack(geometry, playerS);
   const playerPos = projectOvalPosition(geometry, playerS, playerLatM);
-  const cosYaw = Math.cos(SIDE_VIEW.yawRad * yawSign);
-  const sinYaw = Math.sin(SIDE_VIEW.yawRad * yawSign);
-  const camLatM = outerBoardLat(geometry.laneWidthM) + SIDE_VIEW.camBeyondBoardsM;
+  const opening = BROADCAST.packOpening;
+  const yaw = SIDE_VIEW.yawRad * yawSign * (1 - lineup) + opening.yaw * lineup;
+  const cosYaw = Math.cos(yaw);
+  const sinYaw = Math.sin(yaw);
+  // A side-on start puts the entire mass-start row on one sightline.
+  // Orbit the lens out in front of the line without moving any competitor.
+  // Translating the eye creates parallax between lanes. Yaw alone leaves
+  // both athletes on the same sightline whenever they skate abreast.
+  const orbit = ice ? yaw : opening.yaw * lineup;
+  const sideDistance = ice
+    ? BROADCAST.lowDistanceM
+    : outerBoardLat(geometry.laneWidthM) + SIDE_VIEW.camBeyondBoardsM - playerLatM;
+  const radius = sideDistance * (1 - lineup) + opening.distanceM * lineup;
+  const camLatM = playerLatM + radius * Math.cos(orbit);
+  const along = -radius * Math.sin(orbit);
   const cam = makeCamera(
-    frame.x + frame.ox * camLatM,
-    frame.y + frame.oy * camLatM,
-    SIDE_VIEW.camHeightM,
+    frame.x + frame.ox * camLatM + frame.hx * along,
+    frame.y + frame.oy * camLatM + frame.hy * along,
+    ice ? BROADCAST.lowHeight : SIDE_VIEW.camHeightM,
     // Inward, yawed along the track so the ice recedes in a diagonal.
     -frame.ox * cosYaw + frame.hx * sinYaw,
     -frame.oy * cosYaw + frame.hy * sinYaw
@@ -333,6 +381,23 @@ export function buildSideCamera(
   return { cam, pxPerM, horizonY: cam.oy, farBoardsY };
 }
 
+type Silhouette = Pick<ProjPoint, 'x' | 'y' | 'depth'> & { heightPx: number };
+
+/** Briefly see through a nearer rival during a pass. Pure projection math
+ * keeps the same frame readable when scrubbing a replay in either direction. */
+export function foregroundOpacity(player: Silhouette, rival: Silhouette): number {
+  const fade = BROADCAST.foreground;
+  const depth = player.depth - rival.depth;
+  if (depth <= 0) return 1;
+  const dx = player.x - rival.x;
+  const dy = player.y - rival.y - (player.heightPx - rival.heightPx) / 2;
+  const separation = (2 * Math.hypot(dx, dy)) / (player.heightPx + rival.heightPx);
+  const overlap = clamp((fade.clear - separation) / (fade.clear - fade.covered), 0, 1);
+  return (
+    1 - (1 - fade.opacity) * overlap ** 2 * (3 - 2 * overlap) * Math.min(1, depth / fade.depthM)
+  );
+}
+
 /**
  * Lens zoom that keeps every nearby rival inside the frame: the more a rival is
  * stretched away from the skater along the track, the wider the shot (within limits —
@@ -353,7 +418,8 @@ export function computeAutoZoom(
   let zoom = zoomCap;
 
   for (const skater of state.skaters) {
-    if (skater === player || skater.disqualReason !== null || skater.finishTimeSec !== null) continue;
+    if (skater === player || skater.disqualReason !== null || skater.finishTimeSec !== null)
+      continue;
     let gap = forwardSDistance(player.sAlongOval, skater.sAlongOval, lapL);
     if (gap > lapL * 0.5) gap -= lapL;
     if (Math.abs(gap) > AUTO_ZOOM_MAX_GAP_M) continue;

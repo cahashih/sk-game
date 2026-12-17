@@ -7,8 +7,8 @@ import type { EvskRankId, GearSlot, SkaterSkinId, TrainingCampId } from '../type
  */
 export const ART = {
   backgrounds: {
-    hubDesktop: './ui/hub_campus_clean.webp',
-    hubMobile: './ui/mobile_hero_clean.webp',
+    hubDesktop: './ui/campus_twilight.webp',
+    hubMobile: (category: 'men' | 'women') => `./ui/skater_${category}.webp`,
     russiaMap: './ui/russia_map_clean.webp',
     workshop: './ui/workshop_clean.webp',
     podiumHero: './ui/podium_hero_clean.webp',
@@ -39,10 +39,10 @@ export const ART = {
   vipPass: './ui/gear/shop_vip_pass.webp',
 } as const;
 
-/** One-to-one mapping of the 14 equipment items to their 3D icons. */
+/** One-to-one mapping of equipment items to their 3D icons. */
 export const GEAR_ICON_PATH_BY_ID: Readonly<Record<string, string>> = {
   blades_t1_steel: './ui/gear/blades_steel.webp',
-  blades_t2_viking: './ui/gear/blades_viking.webp',
+  blades_t2_viking: './ui/gear/blades_sprint.webp',
   blades_t3_carbon_clap: './ui/gear/blades_clap_pro.webp',
   blades_t4_gold_clap: './ui/gear/blades_gold_clap.webp',
   boots_t1_club: './ui/gear/boots_club.webp',
@@ -54,7 +54,17 @@ export const GEAR_ICON_PATH_BY_ID: Readonly<Record<string, string>> = {
   suit_t4_aero_pro: './ui/gear/suit_gold_pro.webp',
   visor_t1_clear: './ui/gear/visor_clear.webp',
   visor_t2_tinted_cutproof: './ui/gear/visor_tinted_gloves.webp',
-  visor_t3_pro_shield: './ui/gear/visor_helmet_aero.webp',
+  visor_t3_pro_shield: './ui/gear/visor_solar.webp',
+  blades_t2_glide: './ui/gear/blades_glide.webp',
+  blades_t3_turn: './ui/gear/blades_turn.webp',
+  boots_t2_arc: './ui/gear/boots_arc.webp',
+  boots_t3_drive: './ui/gear/boots_drive.webp',
+  boots_t3_flow: './ui/gear/boots_flow.webp',
+  suit_t2_flash: './ui/gear/suit_flash.webp',
+  suit_t3_tide: './ui/gear/suit_tide.webp',
+  visor_t2_amber: './ui/gear/visor_amber.webp',
+  visor_t2_ice: './ui/gear/visor_ice.webp',
+  visor_t3_prism: './ui/gear/visor_prism.webp',
 };
 
 /** Tab icons for the four workshop slots. */
@@ -62,7 +72,7 @@ export const GEAR_SLOT_ICON_PATH: Readonly<Record<GearSlot, string>> = {
   blades: './ui/gear/blades_clap_pro.webp',
   boots: './ui/gear/boots_club.webp',
   suit: './ui/gear/suit_aero_ru.webp',
-  visor: './ui/gear/visor_helmet_aero.webp',
+  visor: './ui/gear/visor_solar.webp',
 };
 
 /** Portrait in the HUD for the player, driven by division and the equipped suit. */

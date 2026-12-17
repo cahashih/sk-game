@@ -345,6 +345,7 @@ export function computeSkaterTargetMaxSpeedMs(
   options?: {
     modifiers?: EffectiveAthleteModifiers;
     rhythmMult?: number;
+    powerMult?: number;
     distanceM?: number;
     headingRad?: number;
     timeSec?: number;
@@ -377,7 +378,7 @@ export function computeSkaterTargetMaxSpeedMs(
       : 1.0;
 
   const paceCfg = PACE_MODE_CONFIG[paceMode];
-  const powerFactor = Math.max(0.4, paceCfg.powerMult * rhythmMult);
+  const powerFactor = Math.max(0.4, (options?.powerMult ?? paceCfg.powerMult) * rhythmMult);
   const speedPowerScale = Math.pow(powerFactor, 0.45);
 
   const effectiveSharpness = computeEffectiveBladeSharpnessPct(
@@ -461,14 +462,14 @@ export function stepSkaterPhysiology(
   modifiers: EffectiveAthleteModifiers,
   inDraft: boolean,
   pushMissLactatePenalty: number,
-  dtSec: number
+  dtSec: number,
+  paceCfg = PACE_MODE_CONFIG[skater.paceMode]
 ): {
   lactatePct: number;
   heartRateBpm: number;
   isBonked: boolean;
   justBonked: boolean;
 } {
-  const paceCfg = PACE_MODE_CONFIG[skater.paceMode];
   const thresholdBonus = modifiers.statBonuses.lactateThreshold;
 
   let dLactate: number;

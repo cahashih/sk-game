@@ -5,6 +5,8 @@ import {
   TACTICAL_FINISH_RESUME_M,
 } from '../config/balance';
 import { DISTANCES_CONFIG } from '../config/distances';
+import { TURN } from '../config/raceControl';
+import { turnETA } from './powerControl';
 import type {
   CoachArchetypeId,
   GhostRun,
@@ -61,6 +63,9 @@ export function computeTacticalCompression(
 
   if (
     !playerRt.hasLaunched ||
+    (input.powerPct !== undefined &&
+      (playerRt.fallRemaining > 0 ||
+        turnETA(state.geometry, player, playerRt) <= TURN.previewSec + TURN.resumeMarginSec)) ||
     player.distanceM < 150 ||
     input.paceMode === 'spurt' ||
     player.isBonked ||
@@ -119,7 +124,8 @@ export function getEffectiveCoachSplitDelta(
   playerModifiers: EffectiveAthleteModifiers
 ): number | null {
   const hasBoard =
-    playerModifiers.headCoach.hasSplitBoard || (playerModifiers.assistantCoach?.hasSplitBoard ?? false);
+    playerModifiers.headCoach.hasSplitBoard ||
+    (playerModifiers.assistantCoach?.hasSplitBoard ?? false);
   void headCoachId;
   void assistantCoachId;
   if (!hasBoard || player.splitsSec.length === 0) return null;

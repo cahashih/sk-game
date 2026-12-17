@@ -1,374 +1,329 @@
-/* ========================================================================
-   Mobile portrait (390x844 / 9:16) — hero + 2x2 tiles (VISUAL_SPEC §4, screen 8)
-   ======================================================================== */
-@media (max-width: 767px) and (orientation: portrait) {
+/* In portrait the space BETWEEN controls determines how large the skater can be. */
+@media (orientation: portrait) {
   .hub {
+    --edge: clamp(10px, 3vw, 20px);
+    --inset: clamp(8px, 1.55dvh, 18px);
+    --panel-radius: 17px;
+    --pad: 6px;
+    --row: clamp(48px, 6.6dvh, 64px);
+    --space: clamp(6px, 1.1dvh, 14px);
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) 46px 46px;
-    grid-template-areas:
-      'avatar resources resources resources'
-      'plaque plaque lang sound'
-      'hero hero hero hero'
-      'flags flags flags flags'
-      'lb lb shop shop'
-      'dock dock dock dock'
-      'start start start start';
-    gap: 8px;
-    padding: calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b))
-      calc(12px + var(--safe-l));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    gap: var(--space);
+    padding: calc(var(--safe-t) + var(--inset)) calc(var(--safe-r) + var(--edge))
+      calc(var(--safe-b) + var(--inset)) calc(var(--safe-l) + var(--edge));
+    background: linear-gradient(180deg, #061932, #092657 53%, #06142c 89%);
   }
-
-  .hub__scene {
-    width: 100vw;
-    height: 100dvh;
-  }
-
-  .hotspot,
-  .dock__label--d,
-  .dock__art--d,
-  .avatar-btn__caption,
-  .plaque__text--d {
+  .hub::before,
+  .hotspot {
     display: none;
   }
-
-  /* The HUD containers dissolve so their children become grid items. */
-  .hub-top,
-  .hub-rounds {
-    display: contents;
-  }
-
-  .hub > .hub-panel-bg {
-    display: block;
-    position: relative;
-    grid-column: 1 / -1;
-    grid-row: 5 / -1;
-    z-index: 0;
-    margin: 6px calc(-12px - var(--safe-r)) calc(-12px - var(--safe-b))
-      calc(-12px - var(--safe-l));
-    border-top: 3px solid #67e8f9;
-    border-radius: 26px 26px 0 0;
-    background: linear-gradient(180deg, rgba(12, 36, 76, 0.97), rgba(5, 15, 34, 0.985));
-    box-shadow: 0 -10px 30px rgba(2, 6, 23, 0.35);
-    pointer-events: none;
-  }
-
-  .hub > .hub-flags,
-  .hub > .dock,
-  .hub > .start-cta,
-  .hub > .plaque,
-  .hub > .hub-rings {
+  .hub__scene {
+    container-type: size;
+    grid-row: 2;
     position: relative;
     inset: auto;
-    z-index: 2;
+    width: auto;
+    aspect-ratio: auto;
+    transform: none;
+    margin-inline: calc(-1 * var(--edge) - var(--safe-l)) calc(-1 * var(--edge) - var(--safe-r));
   }
-
-  .avatar-btn,
-  .hub .res-strip .pill,
-  .hub-rounds .round-btn {
-    z-index: 2;
-  }
-
-  .avatar-btn {
-    grid-area: avatar;
-    align-self: center;
-  }
-
-  .avatar-btn__frame {
-    width: 58px;
-    height: 58px;
-  }
-
-  .hub .res-strip {
-    grid-area: resources;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-    background: none;
-    gap: 5px;
-  }
-
-  .hub .res-strip .pill {
-    flex: 1 0 auto;
-    justify-content: center;
-    gap: 3px;
-    height: 42px;
-    padding-inline: 4px;
-    border-radius: 14px;
-    font-size: clamp(11px, 3.3vw, 15px);
-  }
-
-  .hub .res-strip .pill--rank {
-    font-size: clamp(10px, 3vw, 14px);
-  }
-
-  .hub .res-strip .pill__art {
-    width: 21px;
-    height: 21px;
-  }
-
-  .hub-rounds .round-btn {
-    justify-self: end;
-    width: 46px;
-    height: 46px;
-    min-width: 46px;
-    min-height: 46px;
-    border-radius: 24%;
-  }
-
-  .round-btn--lang {
-    grid-area: lang;
-  }
-
-  .round-btn--sound {
-    grid-area: sound;
-  }
-
-  .plaque {
-    grid-area: plaque;
-    justify-self: stretch;
-    width: 100%;
-    height: 40px;
-    justify-content: center;
-    padding-inline: 10px;
-    border-color: #67e8f9;
-    font-size: 13px;
-  }
-
-  .plaque__text--m {
-    display: inline;
-    white-space: normal;
-    line-height: 1.05;
-    font-size: clamp(10px, 3vw, 13px);
-  }
-
-  .hub-rings {
-    grid-area: hero;
-    display: flex;
-    flex-direction: column;
-    align-self: center;
-    justify-self: end;
-    gap: 16px;
-    padding-right: 8px;
-  }
-
-  .stat-ring {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 74px;
-    height: 74px;
-    border: 2px solid rgba(140, 215, 255, 0.55);
-    border-radius: 50%;
-    background: rgba(5, 20, 44, 0.64);
-    box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
-    backdrop-filter: blur(4px);
-  }
-
-  .stat-ring__svg {
+  .hub__scene picture {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    left: 50%;
+    top: 50%;
+    /* The athlete is between 23% and 66% of the source height. */
+    transform: translate(-50%, -45%);
+    width: min(100%, 149cqh);
+    height: auto;
+    mask-image: linear-gradient(transparent, black 21% 68%, transparent 93%);
   }
-
-  .stat-ring__track,
-  .stat-ring__value {
+  .hub__bg {
+    height: auto;
+  }
+  .hub-top,
+  .dock,
+  .hub-entry {
+    position: relative;
+    inset: auto;
+    width: auto;
+  }
+  .hub-top {
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space);
+  }
+  .res-strip {
+    display: grid;
+    grid-template-columns: auto auto auto auto;
+    gap: 0;
+    justify-content: stretch;
+    padding: 4px;
+  }
+  .hub-top .avatar-btn {
+    padding-right: 3px;
+    justify-self: start;
+  }
+  .hub-top .avatar-btn__caption {
+    display: none;
+  }
+  .hub-top .pill {
+    font-size: clamp(12px, 3.55vw, 19px);
+    padding: 0 3px;
+    gap: 4px;
+  }
+  .hub-top .pill__art {
+    width: clamp(22px, 6.8vw, 33px);
+  }
+  .hub-rounds {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    height: clamp(44px, 5.6dvh, 58px);
+    padding: 0;
+    border-radius: 14px;
+  }
+  .hub-rounds .round-btn {
+    font-size: clamp(12px, 3.2vw, 17px);
+    padding: 0 3px;
+  }
+  .hub-rounds .round-btn:nth-last-child(-n + 2) {
+    min-width: 44px;
+  }
+  .round-btn__text {
+    display: inline;
+  }
+  .round-btn__art {
+    width: clamp(21px, 6.5vw, 32px);
+  }
+  .hub-rings {
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: linear-gradient(#04173391, #07162fe8);
+    border-radius: var(--panel-radius);
+    border: var(--rim);
+    backdrop-filter: blur(8px);
+    padding: 6px 0;
+  }
+  .stat-ring {
+    --size: clamp(40px, 5.5vh, 64px);
+    display: grid;
+    justify-items: center;
+    align-items: center;
+    gap: 3px;
+  }
+  .stat-ring__svg,
+  .stat-ring__num {
+    grid-area: 1 / 1;
+  }
+  .stat-ring__svg {
+    width: var(--size);
+    height: var(--size);
     fill: none;
     stroke-width: 7;
-  }
-
-  .stat-ring__track {
-    stroke: rgba(125, 211, 252, 0.25);
-  }
-
-  .stat-ring__value {
-    stroke: #38bdf8;
-    stroke-linecap: round;
     transform: rotate(-90deg);
-    transform-origin: 50% 50%;
-    filter: drop-shadow(0 0 4px #38bdf8);
   }
-
+  .stat-ring__track {
+    stroke: #e1f1ff33;
+  }
+  .stat-ring__value {
+    stroke: #69f4ef;
+    stroke-linecap: round;
+  }
   .stat-ring__num {
-    color: #fff;
-    font-size: 16px;
-    text-shadow: var(--text-shadow);
+    font-size: calc(var(--size) * 0.27);
+    font-weight: 800;
   }
-
   .stat-ring__label {
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    margin-top: 4px;
-    transform: translateX(-50%);
-    color: #fff;
-    font-size: 10px;
-    font-weight: 900;
-    white-space: nowrap;
-    text-shadow: var(--text-shadow);
+    font-size: clamp(9px, 2.4vw, 14px);
+    line-height: 1.15;
+    color: #dbefff;
   }
-
-  .hub-flags {
-    grid-area: flags;
-    align-items: center;
-  }
-
-  .hub-rounds .round-btn--lb,
-  .hub-rounds .round-btn--shop {
-    width: auto;
-    height: 38px;
-    min-width: 0;
-    min-height: 0;
-    padding-inline: 12px;
-    justify-self: stretch;
-    gap: 8px;
-    border-radius: 12px;
-    border-width: 2px;
-  }
-
-  .hub-rounds .round-btn--lb {
-    grid-area: lb;
-  }
-
-  .hub-rounds .round-btn--shop {
-    grid-area: shop;
-  }
-
-  .hub-rounds .round-btn--lb .round-btn__art,
-  .hub-rounds .round-btn--shop .round-btn__art {
-    width: 24px;
-    height: 24px;
-  }
-
-  .round-btn--lb .round-btn__text,
-  .round-btn--shop .round-btn__text {
-    display: inline;
-    font-size: 14px;
-    font-weight: 900;
-    text-shadow: var(--text-shadow);
-  }
-
   .dock {
-    grid-area: dock;
+    grid-row: 4;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: 'gear map' 'coach camps';
+    grid-auto-rows: clamp(58px, 8.35dvh, 95px);
+    min-height: 0;
     padding: 0;
-    border: 0;
+    gap: var(--space);
     background: none;
+    border: 0;
     box-shadow: none;
+    backdrop-filter: none;
   }
-
-  .dock__btn {
-    width: 100%;
-    min-width: 0;
-    height: min(31vw, 150px);
-    aspect-ratio: auto;
-    padding: 8px 8px 10px;
-    border-radius: 18px;
-    box-shadow:
-      0 5px 0 var(--tile-edge),
-      inset 0 3px 0 rgba(255, 255, 255, 0.45),
-      0 10px 18px rgba(2, 6, 23, 0.35);
-    background: linear-gradient(180deg, var(--tile-top) 0%, var(--tile-mid) 48%, var(--tile-bottom) 100%);
-    border-color: var(--tile-rim);
-  }
-
-  .dock__btn:active {
-    box-shadow:
-      0 2px 0 var(--tile-edge),
-      inset 0 3px 0 rgba(255, 255, 255, 0.35),
-      0 5px 10px rgba(2, 6, 23, 0.35);
-  }
-
   .dock__btn--gear {
-    --tile-top: var(--orange-top);
-    --tile-mid: #fb8f2c;
-    --tile-bottom: var(--orange-bottom);
-    --tile-edge: var(--orange-edge);
-    --tile-rim: #ffe8cc;
-    order: 1;
+    grid-area: gear;
+    --hue: 209;
   }
   .dock__btn--map {
-    --tile-top: var(--teal-top);
-    --tile-mid: #26c9bc;
-    --tile-bottom: var(--teal-bottom);
-    --tile-edge: var(--teal-edge);
-    --tile-rim: #d4fff9;
-    order: 2;
+    grid-area: map;
+    --hue: 188;
   }
   .dock__btn--coach {
-    --tile-top: #7cbcf7;
-    --tile-mid: #4a94ec;
-    --tile-bottom: #2d6fd8;
-    --tile-edge: #16408c;
-    --tile-rim: #dcecfd;
-    order: 3;
+    grid-area: coach;
+    --hue: 231;
   }
   .dock__btn--camps {
-    --tile-top: var(--violet-top);
-    --tile-mid: #a855f0;
-    --tile-bottom: var(--violet-bottom);
-    --tile-edge: var(--violet-edge);
-    --tile-rim: #f0d8ff;
-    order: 4;
+    grid-area: camps;
+    --hue: 267;
   }
-
-  .dock__btn--awards {
+  .dock__btn--awards,
+  .dock__label--d {
+    display: none;
+  }
+  .dock__btn + .dock__btn::before {
+    display: none;
+  }
+  .dock__label--m {
+    display: block;
+  }
+  .dock__btn {
+    overflow: hidden;
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 0 4% 0 6%;
+    gap: 6%;
+    border: 1px solid hsl(var(--hue) 87% 77% / 0.52);
+    border-radius: var(--panel-radius);
+    background:
+      radial-gradient(ellipse at 10% 12%, hsl(var(--hue) 76% 48% / 0.8), transparent 76%),
+      linear-gradient(120deg, hsl(var(--hue) 69% 29%), hsl(var(--hue) 65% 19%));
+    box-shadow:
+      inset 0 1px #ffffff20,
+      inset 0 -3px #01102935,
+      0 3px 6px #020f2985;
+  }
+  .dock__btn:hover {
+    background-color: var(--navy-700);
+    color: white;
+    filter: brightness(1.13);
+  }
+  .dock__art-wrap {
+    width: min(30%, 6.7dvh);
+    height: 80%;
+  }
+  .dock__label {
+    font-size: clamp(12px, 3.3vw, 20px);
+    letter-spacing: 0;
+  }
+  :lang(tr) .dock__label {
+    font-size: clamp(10px, 2.66vw, 17px);
+  }
+  .hub-entry {
+    grid-row: 5;
+    min-height: 0;
+    gap: 4px;
+  }
+  .plaque {
+    min-height: 38px;
+    gap: clamp(5px, 2.2vw, 13px);
+    padding-inline: 7px;
+    font-size: clamp(12px, 3.45vw, 19px);
+  }
+  .plaque__lap {
+    padding-left: 7px;
+  }
+  .start-cta {
+    min-height: clamp(52px, 7.4dvh, 88px);
+    font-size: clamp(24px, 6.66vw, 32px);
+  }
+  .ghost-banner {
+    top: calc(
+      var(--inset) + var(--safe-t) + var(--row) + 2 * var(--space) + clamp(44px, 5.6dvh, 58px)
+    );
+    max-width: 92vw;
+  }
+  .hub-flags {
+    position: relative;
+    grid-row: 3;
+    inset: auto;
+    width: auto;
+  }
+  .hub-flags .chip {
+    font-size: clamp(11px, 3vw, 15px);
+    padding: 4px;
+  }
+  .hub:has(.hub-flags:not(:empty)) .hub-rings {
+    display: none;
+  }
+  .hub:has(.ghost-banner) .hub__scene {
+    margin-top: 42px;
+  }
+  .hub:has(.ghost-banner) .hub-rings {
     display: none;
   }
 
+  .plaque__lap {
+    font-size: 0.92em;
+  }
+}
+@media (orientation: portrait) and (max-height: 740px),
+  (min-aspect-ratio: 2/3) and (orientation: portrait) {
+  .hub {
+    --space: 6px;
+    --inset: 8px;
+    --row: 48px;
+  }
+  .hub-rounds {
+    height: 44px;
+  }
+  .dock {
+    grid-template-areas: 'gear map coach camps';
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: clamp(63px, 10.6dvh, 86px);
+  }
+  .dock__btn {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 2px;
+  }
   .dock__art-wrap {
-    aspect-ratio: auto;
-  }
-
-  .dock__art--m {
-    display: block;
-    width: min(19.5vw, 98px);
-    height: min(19.5vw, 98px);
-  }
-
-  .dock__btn--coach .dock__art--m,
-  .dock__btn--camps .dock__art--m {
-    border: 3px solid rgba(255, 255, 255, 0.92);
-    border-radius: 16px;
-    object-fit: cover;
-    box-shadow: 0 4px 10px rgba(2, 6, 23, 0.35);
-    filter: none;
-  }
-
-  .dock__label--m {
-    display: block;
-    padding: 0 0 2px;
-    border-radius: 0;
-    background: none;
-    color: #fff;
-    font-size: min(4.5vw, 20px);
-    line-height: 1.1;
-    box-shadow: none;
-  }
-
-  :lang(tr) .dock__label--m {
-    font-size: min(3.9vw, 18px);
-  }
-
-  .start-cta {
-    grid-area: start;
     width: 100%;
-    min-width: 0;
-    min-height: 60px;
-    font-size: 27px;
-    border-radius: 18px;
+    height: 62%;
   }
-
+  .dock__label {
+    font-size: clamp(9px, 2.63vw, 15px);
+  }
+  :lang(tr) .dock__label {
+    font-size: clamp(8px, 2.15vw, 14px);
+  }
+  .hub-rings {
+    padding: 4px 0;
+  }
+  .stat-ring {
+    --size: clamp(37px, 5vh, 60px);
+    gap: 1px;
+  }
+  .start-cta {
+    min-height: 48px;
+  }
+  .plaque {
+    min-height: 34px;
+  }
   .ghost-banner {
-    top: calc(118px + var(--safe-t));
-    max-width: calc(100vw - 32px);
-    font-size: 13px;
+    top: calc(var(--safe-t) + 112px);
   }
+}
+@media (max-width: 340px) {
+  .hub-top .pill,
+  .hub-rounds .round-btn {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .round-btn__art {
+    width: 19px;
+  }
+  .plaque__lap {
+    display: none;
+  }
+}
 
+@media (max-width: 767px) and (orientation: portrait) {
   /* Setup window becomes a bottom sheet */
   .modal-layer {
     align-items: flex-end;
@@ -478,11 +433,5 @@
     min-width: 0;
     min-height: 60px;
     font-size: 24px;
-  }
-}
-
-@media (max-width: 767px) and (orientation: portrait) and (max-height: 720px) {
-  .hub-rings {
-    display: none;
   }
 }

@@ -326,3 +326,13 @@
   .setup-modal .setup-notes .chip { font-size: 10px; padding: 2px 6px; }
   .setup-modal .setup-start { min-height: 48px; font-size: 21px; padding-block: 4px; }
 }
+
+.setup-group .camera-options { gap: max(3px, calc(5 * var(--u))); }
+.setup-group .camera-options .tile--cam { padding-inline: 0; }
+.camera-options .tile--cam .tile__sub { font-size: calc(13 * var(--u)); }
+@media (max-width: 767px) and (orientation: portrait) {
+  .setup-modal .setup-group .camera-options .tile__sub { font-size: clamp(8px,2.25vw,11px); }
+  .camera-options .tile--cam .tile__icon { width: 23px; height: 23px; }
+}
+
+.camera-options .tile--cam:disabled { opacity: .46; cursor: default; }

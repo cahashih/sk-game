@@ -1,4 +1,16 @@
-import { Infinity as InfinityIcon, Play, Star, Timer, Users, Video, X, Zap } from 'lucide-react';
+import {
+  Clapperboard,
+  Eye,
+  Infinity as InfinityIcon,
+  Play,
+  ScanLine,
+  Star,
+  Timer,
+  Users,
+  Video,
+  X,
+  Zap,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getCoachById } from '../../config/coaches';
 import { DISTANCE_ORDER, DISTANCES_CONFIG } from '../../config/distances';
@@ -13,6 +25,7 @@ import { ART, GEAR_SLOT_ICON_PATH } from '../art';
 import { click } from '../click';
 import { ArtIcon } from '../components/ArtIcon';
 import { distanceTileLabel } from '../labels';
+import { cameraForDistance, cameraLabels } from '../race/cameraOptions';
 
 export interface RaceSetupModalProps {
   open: boolean;
@@ -28,11 +41,7 @@ export interface RaceSetupModalProps {
   onCustomInputBlur: () => void;
 }
 
-const CAMERA_MODES: ReadonlyArray<{ id: CameraPreference; labelKey: string }> = [
-  { id: 'auto', labelKey: 'quickSetup.cameraAutoShort' },
-  { id: 'tv_oval', labelKey: 'quickSetup.cameraTvShort' },
-  { id: 'chase_cam', labelKey: 'quickSetup.cameraChaseShort' },
-];
+const CAMERA_MODES: readonly CameraPreference[] = ['auto', 'tv_oval', 'chase_cam', 'ice_level'];
 
 function distanceTileIcon(id: DistanceId) {
   switch (id) {
@@ -88,18 +97,14 @@ export function RaceSetupModal({
   const isCustomLength = !TRACK_PRESETS.some((preset) => preset.lengthM === trackLengthM);
   const showCustomField = isCustomLength || isCustomInputInvalid;
   const stadiumUnlocked = career.unlockedStadiumIds.includes(stadium.id);
-  const photoSrc = photoFailed
-    ? stadium.media.fallbackSvgPath
-    : stadium.id === 'vologda_lokomotiv'
-      ? './arenas/vologda_lokomotiv_art.webp'
-      : stadium.media.localPath;
+  const photoSrc = photoFailed ? stadium.media.fallbackSvgPath : stadium.media.localPath;
 
   // Focus the dialog on open, hand focus back on close, close on Escape / backdrop click.
   useEffect(() => {
     if (!open) return;
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    closeButtonRef.current?.focus();
+    closeButtonRef.current?.focus({ preventScroll: true });
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -123,7 +128,7 @@ export function RaceSetupModal({
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      previouslyFocused?.focus();
+      previouslyFocused?.focus({ preventScroll: true });
     };
   }, [open, onClose]);
 
@@ -175,6 +180,14 @@ export function RaceSetupModal({
               <div className="setup-banner__name">
                 {t(lang, stadium.cityKey)} • {t(lang, stadium.nameKey)}
               </div>
+              {stadium.id === 'vologda_lokomotiv' && !photoFailed && (
+                <small>
+                  {t(lang, 'stadiums.licenseCredit', {
+                    author: stadium.media.author,
+                    license: stadium.media.license,
+                  })}
+                </small>
+              )}
               <div className="setup-banner__stars" aria-label={`${stadium.iceQualityStars}/5`}>
                 {Array.from({ length: stadium.iceQualityStars }, (_, idx) => (
                   <Star key={idx} size="1em" fill="#ffd43b" color="#fff3bf" strokeWidth={1.5} />
@@ -341,22 +354,34 @@ export function RaceSetupModal({
 
             <div className="setup-group">
               <div className="setup-group__label">{t(lang, 'quickSetup.camera')}</div>
-              <div className="tile-row" role="group" aria-label={t(lang, 'quickSetup.camera')}>
+              <div
+                className="tile-row camera-options"
+                role="group"
+                aria-label={t(lang, 'quickSetup.camera')}
+              >
                 {CAMERA_MODES.map((mode) => {
-                  const active = career.cameraPref === mode.id;
+                  const Icon = {
+                    auto: Clapperboard,
+                    tv_oval: Video,
+                    chase_cam: Eye,
+                    ice_level: ScanLine,
+                  }[mode];
+                  const active =
+                    cameraForDistance(career.selectedDistanceId, career.cameraPref) === mode;
                   return (
                     <button
-                      key={mode.id}
+                      key={mode}
                       type="button"
                       className="tile tile--cam"
-                      data-testid={`camera-btn-${mode.id}`}
+                      disabled={mode === 'chase_cam' && !distCfg.supportsChaseCam}
+                      data-testid={`camera-btn-${mode}`}
                       aria-pressed={active}
-                      onClick={click(() => setCameraPref(mode.id))}
+                      onClick={click(() => setCameraPref(mode))}
                     >
                       <span className="tile__icon" aria-hidden="true">
-                        <Video strokeWidth={2.6} />
+                        <Icon strokeWidth={2.6} />
                       </span>
-                      <span className="tile__sub">{t(lang, mode.labelKey)}</span>
+                      <span className="tile__sub">{t(lang, cameraLabels[mode])}</span>
                     </button>
                   );
                 })}
@@ -391,7 +416,9 @@ export function RaceSetupModal({
                 )}
                 {bendMatched ? ` · ${t(lang, 'workshop.matchedIce')}` : ''}
               </span>
-              {!stadiumUnlocked && <span className="chip chip--amber">{t(lang, 'common.locked')}</span>}
+              {!stadiumUnlocked && (
+                <span className="chip chip--amber">{t(lang, 'common.locked')}</span>
+              )}
               {isExhibition && (
                 <span className="chip chip--amber">{t(lang, 'quickSetup.exhibitionHint')}</span>
               )}

@@ -28,6 +28,9 @@ export interface SkaterRuntimeMeta {
   lastPushImpulseMult: number;
   lastPushImpulseTimerSec: number;
   launchQuality: number;
+  launchTaps: number;
+  turnLocked: boolean;
+  fallRemaining: number;
   hasLaunched: boolean;
   lastRotationClockSec: number;
   rotationDropTimerSec: number;

@@ -40,11 +40,16 @@ export function chooseAiPaceMode(
     return 'cruise';
   }
   if (distanceId === 'mass_start') {
-    const nearSprint = intermediateSprintLaps.some(
-      (lap) =>
-        Math.abs(lap - skater.currentLap) === 0 && skater.lapProgress > AI_PACING.mass.sprintProgress
-    );
-    const sprintZone = nearSprint || remainingM < lapLengthM;
+    // The first inside rival spends the first intermediate sprint effort
+    // on establishing a lead off the line, then recovers in the pack.
+    const attacksEarly = skater.id === 'rival_1';
+    const nearSprint =
+      skater.lapProgress > AI_PACING.mass.sprintProgress &&
+      intermediateSprintLaps.some(
+        (lap, index) => lap === skater.currentLap && (index > 0 || !attacksEarly)
+      );
+    const opening = attacksEarly && skater.distanceM < AI_PACING.mass.openingAttackM;
+    const sprintZone = opening || nearSprint || remainingM < lapLengthM;
     if (prev === 'eco') {
       if (skater.lactatePct >= AI_PACING.mass.recover) return 'eco';
       return sprintZone && skater.lactatePct < AI_PACING.mass.restart ? 'spurt' : 'cruise';

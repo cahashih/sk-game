@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "studio": "vite --host 127.0.0.1 --port 5184 --open /studio.html",
+    "studio:export": "node scripts/export-studio.mjs",
     "prepare-arenas": "node scripts/prepare-arenas.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5173",
@@ -27,9 +29,11 @@
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.180.0",
     "@vitejs/plugin-react": "^4.3.4",
     "archiver": "^7.0.1",
     "sharp": "^0.33.5",
+    "three": "^0.180.0",
     "typescript": "^5.7.3",
     "vite": "^6.1.0",
     "vitest": "^3.0.5"

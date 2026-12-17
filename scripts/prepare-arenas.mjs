@@ -399,16 +399,13 @@ async function run() {
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });
   fs.mkdirSync(ARENAS_DIR, { recursive: true });
 
-  let existingManifest = null;
-  if (fs.existsSync(MANIFEST_PATH)) {
-    try {
-      existingManifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'));
-    } catch {
-      existingManifest = null;
-    }
-  }
-
-  const manifestArenas = {};
+  // The download list covers only a subset of the map. Keep manually
+  // credited locations (including Vologda) and never overwrite a broken
+  // manifest with a partial one.
+  const existingManifest = fs.existsSync(MANIFEST_PATH)
+    ? JSON.parse(fs.readFileSync(MANIFEST_PATH, 'utf8'))
+    : null;
+  const manifestArenas = { ...existingManifest?.arenas };
   let downloadedCount = 0;
 
   for (let i = 0; i < ARENA_SOURCES.length; i++) {
@@ -416,13 +413,25 @@ async function run() {
     if (!ASCII_NAME_RE.test(arena.id)) {
       throw new Error(`Arena id must be ASCII: ${arena.id}`);
     }
-
     const svgFilename = `${arena.id}.svg`;
     const svgPath = path.join(ARENAS_DIR, svgFilename);
     const svgContent = buildArenaFallbackSvg(arena);
     fs.writeFileSync(svgPath, svgContent, 'utf8');
 
     const fallbackSvgPath = `./arenas/${svgFilename}`;
+    const prevEntry = manifestArenas[arena.id];
+    const webpFilename = `${arena.id}.webp`;
+    const webpPath = path.join(ARENAS_DIR, webpFilename);
+    const localPath = `./arenas/${webpFilename}`;
+    if (
+      prevEntry?.localPath === localPath &&
+      fs.existsSync(webpPath) &&
+      fs.statSync(webpPath).size > 4096 &&
+      (!arena.wikimedia || ((offline || !force) && prevEntry.hasRealPhoto))
+    ) {
+      // Reusing the existing bitmap also reuses its author and licence.
+      continue;
+    }
 
     if (!arena.wikimedia) {
       const bytes = fs.statSync(svgPath).size;
@@ -440,20 +449,8 @@ async function run() {
       continue;
     }
 
-    const webpFilename = `${arena.id}.webp`;
-    const webpPath = path.join(ARENAS_DIR, webpFilename);
-    const localPath = `./arenas/${webpFilename}`;
-    const prevEntry = existingManifest?.arenas?.[arena.id];
-
-    const alreadyRealOnDisk =
-      !force &&
-      fs.existsSync(webpPath) &&
-      fs.statSync(webpPath).size > 4096 &&
-      prevEntry?.hasRealPhoto === true;
-
-    let hasRealPhoto = alreadyRealOnDisk;
-
-    if (!alreadyRealOnDisk && !offline) {
+    let hasRealPhoto = false;
+    if (!offline) {
       if (i > 0) {
         await sleep(REQUEST_DELAY_MS);
       }
@@ -528,7 +525,7 @@ async function run() {
   }
 
   console.log(
-    `[prepare-arenas] Done: ${manifest.arenaCount} arenas (${manifest.realPhotoCount} real Wikimedia photos, ${downloadedCount} newly downloaded), icons OK.`
+    `[prepare-arenas] Done: ${manifest.arenaCount} arenas (${downloadedCount} newly downloaded), icons OK.`
   );
 }
 

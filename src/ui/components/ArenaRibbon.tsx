@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
 import { EVSK_RANKS, getStadiumEffectiveMaxRank } from '../../config/evsk';
-import { STADIUMS_CONFIG } from '../../config/stadiums';
+import { MAP_STADIUMS } from '../../config/stadiums';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import type { StadiumConfig } from '../../types/domain';
@@ -46,7 +46,7 @@ export function ArenaRibbon({ focusedId, focusArena, mediaSrc, onFailed }: Props
         <ChevronLeft strokeWidth={3} />
       </button>
       <div className="arena-ribbon__track" ref={ribbonRef}>
-        {STADIUMS_CONFIG.map((stadium) => {
+        {MAP_STADIUMS.map((stadium) => {
           const unlocked = career.unlockedStadiumIds.includes(stadium.id);
           const selected = career.selectedStadiumId === stadium.id;
           const focused = focusedId === stadium.id;
