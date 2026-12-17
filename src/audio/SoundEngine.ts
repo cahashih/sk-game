@@ -45,6 +45,22 @@ export class SoundEngine {
     return this.ctx !== null;
   }
 
+  public needsUnlock(): boolean {
+    return !this.ctx || (this.ctx.state as string) !== 'running';
+  }
+
+  private configureAudioSession(): void {
+    if (typeof navigator === 'undefined') return;
+    try {
+      const session = (navigator as { audioSession?: { type?: string } }).audioSession;
+      if (session && session.type !== 'playback') {
+        session.type = 'playback';
+      }
+    } catch {
+      // Safe no-op on browsers where audioSession is absent or read-only
+    }
+  }
+
   public applyMuted(muted: boolean): void {
     this.effectiveMuted = muted;
     if (muted) this.stopSkating();
@@ -53,6 +69,7 @@ export class SoundEngine {
     const now = this.ctx.currentTime ?? 0;
     if (this.masterGain?.gain) {
       try {
+        this.masterGain.gain.cancelScheduledValues?.(now);
         this.masterGain.gain.setValueAtTime(muted ? 0.0001 : 0.85, now);
       } catch {
         this.masterGain.gain.value = muted ? 0.0001 : 0.85;
@@ -70,6 +87,7 @@ export class SoundEngine {
 
   public unlock(): boolean {
     if (typeof window === 'undefined') return false;
+    this.configureAudioSession();
     if (!this.ctx) {
       const win = window as unknown as WebAudioWindow;
       const Ctor = win.AudioContext ?? win.webkitAudioContext;
@@ -95,7 +113,18 @@ export class SoundEngine {
       return false;
     }
 
-    if (this.ctx.state === 'suspended' && typeof this.ctx.resume === 'function') {
+    if (this.masterGain?.gain && this.masterGain.gain.value < 0.01) {
+      const now = this.ctx.currentTime ?? 0;
+      try {
+        this.masterGain.gain.cancelScheduledValues?.(now);
+        this.masterGain.gain.setValueAtTime(0.85, now);
+      } catch {
+        this.masterGain.gain.value = 0.85;
+      }
+    }
+
+    const state = this.ctx.state as string | undefined;
+    if (state && state !== 'running' && state !== 'closed' && typeof this.ctx.resume === 'function') {
       void Promise.resolve(this.ctx.resume()).catch(() => {});
     }
     return true;
@@ -256,6 +285,7 @@ export class SoundEngine {
 
   public playSkateScrape(intensity = 0.7): void {
     if (!this.canPlay()) return;
+    this.unlock();
     const clamped = Math.min(1, Math.max(0.1, intensity));
     if (this.samples?.play('edge', 0, clamped)) return;
     const usedNoise = this.playNoiseBurst(0.09, 0.16 * clamped, 'bandpass', 2400);
@@ -265,7 +295,9 @@ export class SoundEngine {
   }
 
   public playClapBlade(side = 0): void {
-    if (!this.canPlay() || this.samples?.play('clap', side, 1)) return;
+    if (!this.canPlay()) return;
+    this.unlock();
+    if (this.samples?.play('clap', side, 1)) return;
     this.playNoiseBurst(0.044, 0.18, 'bandpass', 2600);
   }
 
@@ -325,7 +357,7 @@ export class SoundEngine {
         case 'push_good':
           // During skating the push strengthens the real stroke in the pose.
           // A button press never closes the blade hinge a second time.
-          if (!this.skating && (!evt.skaterId || evt.skaterId === 'player'))
+          if (!evt.skaterId || evt.skaterId === 'player')
             this.playSkateScrape(evt.type === 'push_perfect' ? 0.95 : 0.65);
           break;
         case 'crossover_complete':

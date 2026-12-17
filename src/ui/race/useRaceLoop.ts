@@ -132,6 +132,7 @@ export function useRaceLoop() {
   }, []);
   const changePower = useCallback((pct: number) => {
     if (pausedRef.current || raceEndedRef.current) return;
+    soundEngine.unlock();
     powerRef.current = normalizePower(pct);
     setPowerPct(powerRef.current);
   }, []);

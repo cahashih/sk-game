@@ -153,22 +153,28 @@ export function App() {
     }
   }, [career.lang, gateChecking, vkGateBlocked]);
 
-  // Global guardrails: block contextmenu + unlock WebAudio on first gesture
+  // Global guardrails: block contextmenu + keep WebAudio unlocked across user gestures (incl. iOS recovery)
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const preventContextMenu = (e: MouseEvent) => {
       e.preventDefault();
     };
-    const unlockOnce = () => {
-      soundEngine.unlock();
+    const unlockIfNeeded = () => {
+      if (soundEngine.needsUnlock()) {
+        soundEngine.unlock();
+      }
     };
     document.addEventListener('contextmenu', preventContextMenu);
-    document.addEventListener('pointerdown', unlockOnce, { once: true, capture: true });
-    document.addEventListener('keydown', unlockOnce, { once: true, capture: true });
+    document.addEventListener('pointerdown', unlockIfNeeded, { capture: true, passive: true });
+    document.addEventListener('touchend', unlockIfNeeded, { capture: true, passive: true });
+    document.addEventListener('click', unlockIfNeeded, { capture: true, passive: true });
+    document.addEventListener('keydown', unlockIfNeeded, { capture: true, passive: true });
     return () => {
       document.removeEventListener('contextmenu', preventContextMenu);
-      document.removeEventListener('pointerdown', unlockOnce, { capture: true });
-      document.removeEventListener('keydown', unlockOnce, { capture: true });
+      document.removeEventListener('pointerdown', unlockIfNeeded, { capture: true });
+      document.removeEventListener('touchend', unlockIfNeeded, { capture: true });
+      document.removeEventListener('click', unlockIfNeeded, { capture: true });
+      document.removeEventListener('keydown', unlockIfNeeded, { capture: true });
     };
   }, []);
 

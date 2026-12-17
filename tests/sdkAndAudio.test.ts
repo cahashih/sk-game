@@ -87,7 +87,7 @@ function createFakeDomEnv(urlStr = 'http://127.0.0.1:5173/') {
   const createdContexts: Array<{ state: string; suspendCalls: number; resumeCalls: number }> = [];
 
   class MinimalMockAudioContext {
-    public state: 'running' | 'suspended' | 'closed' = 'running';
+    public state: 'running' | 'suspended' | 'interrupted' | 'closed' = 'running';
     public currentTime = 0;
     public destination = {};
     public suspendCalls = 0;
@@ -191,6 +191,9 @@ function createFakeDomEnv(urlStr = 'http://127.0.0.1:5173/') {
     emitDocVisibility(hidden: boolean) {
       documentMock.hidden = hidden;
       for (const fn of docListeners.get('visibilitychange') ?? []) fn();
+    },
+    emitDoc(type: 'pointerdown' | 'touchend' | 'keydown' | 'click') {
+      for (const fn of docListeners.get(type) ?? []) fn();
     },
     emitWindow(type: 'blur' | 'focus' | 'pagehide' | 'pageshow') {
       for (const fn of winListeners.get(type) ?? []) fn();
@@ -421,6 +424,55 @@ describe('AudioFocusGuard & SoundEngine', () => {
     guard.setSdkPaused(false);
     expect(guard.isEffectivelyMuted()).toBe(true);
     expect(engine.isMuted()).toBe(true);
+
+    engine.destroy();
+    guard.destroy();
+  });
+
+  it('recovers from iOS interrupted state, clears stuck blur on user gesture, and plays push_perfect scrape', () => {
+    envBackup = backupGlobals();
+    const dom = createFakeDomEnv();
+
+    const guard = new AudioFocusGuard(false);
+    const engine = new SoundEngine();
+    engine.bindAudioGuard(guard);
+
+    expect(engine.needsUnlock()).toBe(true);
+    expect(engine.unlock()).toBe(true);
+    expect(engine.needsUnlock()).toBe(false);
+
+    // iOS Safari moves AudioContext to 'interrupted' instead of 'suspended'
+    const ctx = dom.getStats().createdContexts[0];
+    ctx.state = 'interrupted';
+    expect(engine.needsUnlock()).toBe(true);
+    expect(engine.unlock()).toBe(true);
+    expect(ctx.resumeCalls).toBe(1);
+    expect(ctx.state).toBe('running');
+    expect(engine.needsUnlock()).toBe(false);
+
+    // Mobile Safari can emit blur without window.focus on return; gesture while visible recovers audio
+    dom.emitWindow('blur');
+    expect(guard.isEffectivelyMuted()).toBe(true);
+    expect(engine.isMuted()).toBe(true);
+
+    dom.emitDoc('touchend');
+    expect(guard.isEffectivelyMuted()).toBe(false);
+    expect(engine.isMuted()).toBe(false);
+
+    // Gesture recovery must not override explicit user mute
+    dom.emitWindow('blur');
+    guard.setUserMuted(true);
+    dom.emitDoc('pointerdown');
+    expect(guard.isEffectivelyMuted()).toBe(true);
+    expect(engine.isMuted()).toBe(true);
+    guard.setUserMuted(false);
+    expect(guard.isEffectivelyMuted()).toBe(false);
+    expect(engine.isMuted()).toBe(false);
+
+    // push_perfect continues triggering scrape feedback
+    const oscBefore = dom.getStats().oscillatorCount;
+    engine.handleRaceEvents([{ type: 'push_perfect', skaterId: 'player', timeSec: 1 }]);
+    expect(dom.getStats().oscillatorCount).toBeGreaterThan(oscBefore);
 
     engine.destroy();
     guard.destroy();

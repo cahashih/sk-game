@@ -125,6 +125,9 @@ export class YandexGamesBridge {
           }
           this.emitPauseChange();
         } else {
+          if (this.blurPaused && typeof document.hasFocus === 'function' && document.hasFocus()) {
+            this.blurPaused = false;
+          }
           this.emitPauseChange();
           if (
             this.wasGameplayActiveBeforeOverlay &&

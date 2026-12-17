@@ -29,10 +29,28 @@ export class AudioFocusGuard {
     if (typeof document !== 'undefined') {
       this.state.hidden = Boolean(document.hidden);
       const onVisibility = () => {
-        this.update({ hidden: Boolean(document.hidden) });
+        const hidden = Boolean(document.hidden);
+        if (!hidden && this.state.blurred && typeof document.hasFocus === 'function' && document.hasFocus()) {
+          this.update({ hidden: false, blurred: false });
+        } else {
+          this.update({ hidden });
+        }
+      };
+      const onUserInteract = () => {
+        if (this.state.blurred && !document.hidden) {
+          this.update({ blurred: false });
+        }
       };
       document.addEventListener('visibilitychange', onVisibility);
-      this.cleanupFns.push(() => document.removeEventListener('visibilitychange', onVisibility));
+      document.addEventListener('pointerdown', onUserInteract, { capture: true, passive: true });
+      document.addEventListener('touchend', onUserInteract, { capture: true, passive: true });
+      document.addEventListener('keydown', onUserInteract, { capture: true, passive: true });
+      this.cleanupFns.push(() => {
+        document.removeEventListener('visibilitychange', onVisibility);
+        document.removeEventListener('pointerdown', onUserInteract, { capture: true });
+        document.removeEventListener('touchend', onUserInteract, { capture: true });
+        document.removeEventListener('keydown', onUserInteract, { capture: true });
+      });
     }
 
     if (typeof window !== 'undefined') {
