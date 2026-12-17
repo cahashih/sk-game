@@ -114,9 +114,9 @@ export function skatingPose(m: StridePose, distanceM: number, remainingM: number
       0.04 * waiting,
   };
   const head = {
-    x: chest.x + 0.192 - 0.075 * coast,
+    x: chest.x + 0.159 - 0.042 * coast,
     y: mix(chest.y, transfer + tilt * 0.965, 0.43) + tilt * 0.176 - m.turn * 0.035,
-    z: chest.z + 0.105 - 0.63 * bob - 0.55 * breathe + 0.075 * coast,
+    z: chest.z + 0.064 - 0.45 * bob - 0.55 * breathe + 0.116 * coast + 0.04 * waiting,
   };
 
   function leg(side: -1 | 1): SkateLeg {

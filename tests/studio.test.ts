@@ -170,6 +170,22 @@ describe('clap skate', () => {
 });
 
 describe('3D technique study', () => {
+  it.each([[0, 0], [0, 1], [1, 0]])(
+    'keeps the neck aligned with the upper back at turn=%s sprint=%s',
+    (bend, sprint) => {
+      const length = bind.head.distanceTo(bind.neck);
+      for (let i = 0; i < 48; i++) {
+        const { bones } = sampleStride(i / 48, bend, sprint);
+        const shoulders = bones.armL.origin.clone().lerp(bones.armR.origin, 0.5);
+        const axis = bones.head.origin.clone().sub(bones.neck.origin);
+        const back = bones.neck.origin.clone().sub(bones.chest.origin);
+        expect(axis.length()).toBeCloseTo(length, 6);
+        expect(axis.angleTo(back)).toBeLessThan(0.42);
+        expect(shoulders.distanceTo(bones.head.origin)).toBeLessThan(0.18);
+        expect(shoulders.distanceTo(bones.head.origin)).toBeGreaterThan(0.14);
+      }
+    }
+  );
   it.each(['L', 'R'] as const)(
     'drives the %s palm in front of the centre of the brow at sprint pace',
     (side) => {

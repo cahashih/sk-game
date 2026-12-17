@@ -251,16 +251,25 @@ export function sampleStride(
       -tilt - 0.086 * shoulders
     )
   );
+  // Draw the base of the neck into the shoulder girdle in the racing tuck.
+  // All offsets follow the banked chest, including on the finish reach.
+  const tuckLoad = smooth(1 - pitch);
+  const chestAxis = vec(0, tuckLoad, 0).applyQuaternion(bones.chest.q);
+  const neckBase = child('chest', 'neck').addScaledVector(chestAxis, -body.neckRetraction);
   pivot(
     'neck',
-    child('chest', 'neck'),
-    rotation(0.688 - 0.5 * pitch + nod, 0.16 * bend + 0.055 * shoulders, -0.79 * tilt)
+    neckBase,
+    rotation(
+      body.neckFlex * (1 - pitch) + nod * body.neckNod,
+      0.16 * bend + 0.055 * shoulders,
+      -0.79 * tilt
+    )
   );
   pivot(
     'head',
     child('neck', 'head'),
     rotation(
-      0.163 - 0.12 * pitch - nod * 0.48,
+      body.headFlex * (1 - pitch) + nod * body.headNod,
       0.32 * bend - 0.019 * shoulders,
       -0.34 * tilt + 0.018 * shoulders
     )
@@ -288,7 +297,7 @@ export function sampleStride(
     const a = `arm${side}` as const,
       b = `forearm${side}` as const,
       c = `hand${side}` as const;
-    const shoulder = child('chest', a);
+    const shoulder = child('chest', a).addScaledVector(chestAxis, body.shoulderLift);
     const cue = C.sprintArm;
     const forward =
       (0.5 - 0.5 * sign * cos(phase - cue.phaseLag)) * moving +

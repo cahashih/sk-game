@@ -22,11 +22,13 @@ void main(){
   rest=position;
   vec3 objectNormal=normal;
   vec3 transformed=position;
-  // Taper the nape into the collar and keep the silhouette independent of hair detail.
-  float neck=smoothstep(.642,.704,rest.y)*(1.-smoothstep(.704,.79,rest.y))*
-             (1.-smoothstep(.063,.131,rest.z));
-  transformed.x*=1.-.17*neck;
-  transformed.z+=neck*(.045-rest.z)*.22;
+  // Keep the trapezius continuous with the nape. Only taper at the throat.
+  float neck=smoothstep(.598,.693,rest.y)*(1.-smoothstep(.704,.794,rest.y));
+  float throat=smoothstep(.019,.087,rest.z);
+  transformed.x*=1.-.095*neck*(1.-smoothstep(.062,.11,abs(rest.x)));
+  float jaw=1.-smoothstep(.087,.132,rest.z);
+  transformed.z-=neck*jaw*mix(.003,.022,throat);
+  transformed.y+=.009*throat*jaw*smoothstep(.649,.702,rest.y)*(1.-smoothstep(.702,.73,rest.y));
   float crown=smoothstep(.838,.93,rest.y);
   transformed.x*=1.+.085*crown;
   transformed.y-=crown*.005;
@@ -68,7 +70,8 @@ void main(){
   float occlusion=1.;
   float folds=0.;
   float limb=x-.177-.85*(.60-y);
-  if(y>.683){
+  float collar=.674+.043*(1.-smoothstep(-.018,.094,z));
+  if(y>collar){
     // Bare neck, ears and temples above the collar. The hairline follows the
     // unposed scalp so the texture stays in place during the sprint and lunge.
     vec3 skin=mix(vec3(.76,.419,.298),vec3(.99,.702,.504),smoothstep(.692,.82,y));
@@ -97,7 +100,12 @@ void main(){
     brown*=.72+.35*smoothstep(.774,.907,y);
     color=mix(skin,brown,hair);
     gloss=mix(.061,.036+.05*grain,hair);
-    occlusion=.62+.37*smoothstep(.69,.758,y);
+    float jawShade = (1.-smoothstep(.698,.733,y)) * smoothstep(.053,.102,z);
+    occlusion=(.66+.33*smoothstep(0.,.035,y-collar))*(1.-.39*jawShade);
+  }else if(y>collar-.023 && x<.091){
+    color=mix(darkRed,scarlet,smoothstep(.008,.04,collar-y));
+    color=mix(color,navy,band(y-collar+.004,.004));
+    gloss=.09;
   }else if(x>.208 && y>.09 || (limb>-.073 && x>.14 && y>.41)){
     float u=.69*(x-.188)-.725*(y-.58)+.29*z;
     color=mix(white,scarlet,smoothstep(.08,.084,u));
