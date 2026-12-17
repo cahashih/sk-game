@@ -1,11 +1,12 @@
 import { DISTANCES_CONFIG } from '../config/distances';
 import { SKATING } from '../config/raceRules';
-import { POWER, TURN } from '../config/raceControl';
+import { POWER, TURN, WIND } from '../config/raceControl';
 import { crossTurn, pressAction, type powerOutput } from './powerControl';
 import type { RaceSkaterState } from '../types/domain';
 import { chooseAiPaceMode } from './aiPacing';
 import {
   computeCanonicalDs,
+  computeWindHeadMs,
   computeEffectiveModifiers,
   computeSkaterTargetMaxSpeedMs,
   computeSlipstreamState,
@@ -130,6 +131,20 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
         : 1.0;
 
   const proj = projectOvalPosition(state.geometry, sk.sAlongOval, sk.lateralOffsetM);
+  const wind = forces.output
+    ? Math.max(
+        -WIND.limit,
+        Math.min(
+          WIND.limit,
+          computeWindHeadMs(meta.stadium, proj.headingRad, exactClockSec, meta.seed)
+        )
+      )
+    : 0;
+  if (output) {
+    sk.windHeadMs = wind;
+    sk.turnFeedbackSec = Math.max(0, (sk.turnFeedbackSec ?? 0) - subDt);
+    if (!proj.isCurve && !rt.turnLocked) sk.turnLine = undefined;
+  }
 
   let targetSpeed = computeSkaterTargetMaxSpeedMs(
     prof,
@@ -151,6 +166,7 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
     }
   );
 
+  if (!sk.isBonked && sk.stumbleTimerSec <= 0) targetSpeed *= 1 - WIND.speedPerMs * wind;
   if (rt.rotationDropTimerSec > 0) {
     targetSpeed *= SKATING.rotationDrop;
   } else if (rt.rotationSurgeTimerSec > 0) {
@@ -169,7 +185,9 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
       sk.speedMs,
       effectiveTargetSpeed,
       mods.statBonuses.explosiveStart,
-      subDt
+      effectiveTargetSpeed < sk.speedMs && wind < 0 && !sk.isBonked && sk.stumbleTimerSec <= 0
+        ? subDt / (1 - wind * WIND.glidePerMs)
+        : subDt
     );
   }
 
@@ -200,6 +218,19 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
     subDt
   );
   sk.lateralOffsetM = curveRes.lateralOffsetM;
+  if (
+    output &&
+    sk.turnLine &&
+    sk.turnLine !== 'clean' &&
+    !rt.isSwappingLanes &&
+    !rt.rotationDropTimerSec
+  ) {
+    const offset = sk.turnLine === 'wide' ? TURN.wideM : sk.turnLine === 'cut' ? TURN.cutM : 0;
+    const target =
+      rt.targetLaneBaseM +
+      (sk.turnLine === 'cut' && proj.isCurve && sk.stumbleTimerSec <= 0 ? 0 : offset);
+    sk.lateralOffsetM += (target - sk.lateralOffsetM) * (1 - Math.exp(-TURN.lineResponse * subDt));
+  }
   sk.speedMs = curveRes.speedMs;
   sk.stumbleTimerSec = curveRes.stumbleTimerSec;
 
@@ -216,7 +247,11 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
   }
 
   // Physiology (lactate, HR, bonk hysteresis)
-  const physRes = stepSkaterPhysiology(sk, mods, sk.inDraft, pushMissLactate, subDt, output);
+  const load =
+    output && wind
+      ? { ...output, lactateRatePerSec: output.lactateRatePerSec + wind * WIND.fatiguePerMs }
+      : output;
+  const physRes = stepSkaterPhysiology(sk, mods, sk.inDraft, pushMissLactate, subDt, load);
   sk.lactatePct = physRes.lactatePct;
   sk.heartRateBpm = physRes.heartRateBpm;
   sk.isBonked = physRes.isBonked;

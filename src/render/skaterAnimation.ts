@@ -1,6 +1,6 @@
 import { BOOST_BURST_SEC, SKATING_POSE, STRIDE } from '../config/animation';
 import { MOTION, PACK_STYLES, TECHNIQUES, type Technique } from '../config/skatingMotion';
-import { POWER, TURN } from '../config/raceControl';
+import { POWER, RUN_UP, TURN } from '../config/raceControl';
 import type { DistanceId, RacePhase, RaceSkaterState } from '../types/domain';
 
 function ramp(t: number) {
@@ -168,6 +168,7 @@ export class SkaterAnimation {
           cadence + Math.max(-STRIDE.maxCorrectionHz, Math.min(STRIDE.maxCorrectionHz, correction));
       }
       hz = Math.min(STRIDE.maxHz, Math.max(STRIDE.minHz, hz));
+      if (distance) hz += (RUN_UP.hz - hz) * (1 - ramp(skater.distanceM / RUN_UP.length));
       m.cycle = (m.cycle + dt * hz) % 1;
     }
     m.turn += (Number(curve && racing) - m.turn) * follow;

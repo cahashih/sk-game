@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowLeftRight, Wind } from 'lucide-react';
 import { HUD_HINT } from '../config/animation';
-import { POWER } from '../config/raceControl';
+import { POWER, TURN } from '../config/raceControl';
 import { DISTANCES_CONFIG } from '../config/distances';
 import { computeGhostDeltaSec } from '../engine/ghostRecorder';
 import {
@@ -210,14 +210,25 @@ export function RaceHud({
   const showPhase = simState.phase !== 'running' || simState.raceClockSec <= HUD_HINT.startSec;
   const control = simState.control;
   const turn = control?.turn ?? 'idle';
-  const showRhythm = racing && (turn !== 'idle' || control?.starting || !!rhythmBanner);
+  const reportLine = (player.turnFeedbackSec ?? 0) > 0;
+  const late = turn === 'open' && (control?.seconds ?? 0) < TURN.lateSec;
+  const missed = late || (reportLine && player.turnLine !== 'clean');
+  const showRhythm =
+    racing && (reportLine || turn !== 'idle' || control?.starting || !!rhythmBanner);
   const feedback =
     turn === 'open'
-      ? t(lang, 'race.enterNow')
+      ? t(lang, late ? 'race.lateNow' : 'race.enterNow')
       : turn === 'approach'
         ? rhythmBanner || t(lang, 'race.turnSoon')
-        : turn === 'locked'
-          ? t(lang, 'race.turnGood')
+        : turn === 'locked' || reportLine
+          ? t(
+              lang,
+              player.turnLine === 'cut'
+                ? 'race.cut'
+                : player.turnLine === 'wide'
+                  ? 'race.wide'
+                  : 'race.turnGood'
+            )
           : turn === 'fall'
             ? t(lang, 'race.fall')
             : rhythmBanner ||
@@ -331,7 +342,7 @@ export function RaceHud({
             <ArtIcon src={avatarForSkin(opponentSkin)} className="duel__avatar" />
           </span>
           <span
-            className={`duel__energy${
+            className={`duel__energy sr-only${
               player.isBonked || lactateVal >= 85
                 ? ' is-critical'
                 : lactateVal >= 60
@@ -393,7 +404,7 @@ export function RaceHud({
           {getPhaseLabel(lang, simState.phase)}
         </span>
         <span
-          className={`hud-chip hud-chip--rhythm${turn === 'open' || turn === 'locked' ? ' is-hot' : ''}${turn === 'fall' ? ' hud-chip--danger' : ''}${showRhythm ? '' : ' is-idle'}`}
+          className={`hud-chip hud-chip--rhythm${!missed && (turn === 'open' || turn === 'locked') ? ' is-hot' : ''}${turn === 'fall' || missed ? ' hud-chip--danger' : ''}${showRhythm ? '' : ' is-idle'}`}
           data-testid="rhythm-feedback"
         >
           {feedback}

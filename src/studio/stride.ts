@@ -1,6 +1,6 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 import { RACE_MODEL as M } from '../config/raceModel';
-import { TURN } from '../config/raceControl';
+import { RUN_UP, TURN } from '../config/raceControl';
 import { STUDIO as C } from '../config/studioMotion';
 import { bankAngle } from '../render/skaterAnimation';
 import rig from './mesh/suit.json';
@@ -40,6 +40,7 @@ export interface Frame {
 type Side = 'L' | 'R';
 
 export interface RaceStance {
+  run?: number;
   arms?: number;
   fall?: number;
   fixedBlade?: boolean;
@@ -91,6 +92,15 @@ function foot(
   let edge = mix(straight.edge, -0.33 + sign * 0.26 * extend, bend);
   let pitch = mix(straight.pitch, C.recoveryPitch * swing, bend);
   let kneeAim = mix(straight.knee, sign * 0.14 + 0.24, bend);
+  const run = stance?.run ?? 0;
+  if (run > 0) {
+    // Quick V steps. Bring the recovering knee forward before setting down under the hip.
+    origin.x = mix(origin.x, sign * (0.105 + 0.16 * extend), run);
+    origin.z = mix(origin.z, 0.115 - 0.49 * extend + 0.12 * swing, run);
+    origin.y += RUN_UP.kneeLift * swing * run;
+    yaw = mix(yaw, sign * RUN_UP.toeOut, run);
+    kneeAim = mix(kneeAim, sign * 0.28, run);
+  }
   if (stance && still > 0) {
     const { start, line, coast } = stance;
     const blend = (key: 'width' | 'lead' | 'back' | 'toe') =>
@@ -193,7 +203,10 @@ export function sampleStride(
     const q = new Quaternion().setFromUnitVectors(unit(offset(name, tip)), unit(b.clone().sub(a)));
     pivot(name, a, q);
   }
-  const pitch = 0.057 * sprint + 0.74 * wait + 0.92 * coast - 0.15 * line;
+  const run = stance?.run ?? 0;
+  hip.y += RUN_UP.rise * run * (0.75 - 0.25 * cos(2 * phase));
+  hip.x *= 1 - 0.56 * run;
+  const pitch = 0.057 * sprint + 0.74 * wait + 0.92 * coast - 0.15 * line + 0.18 * run;
   pivot('hips', hip, rotation(0.71 - 0.64 * pitch, -0.106 * roll, -0.56 * tilt + 0.046 * roll));
   const feet = {
     L: foot('L', cycle, bend, sprint, pelvis, stance),

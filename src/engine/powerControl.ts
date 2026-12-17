@@ -107,8 +107,11 @@ export function pressAction(step: RaceStep, sk: RaceSkaterState): number {
     // Holding a key or hammering the action ahead of a bend cannot pre-book the turn.
     const gap = step.exactClockSec - rt.lastPushClockSec;
     rt.lastPushClockSec = step.exactClockSec;
-    if (control.turn === 'open' && gap >= TURN.retrySec) {
+    const early = control.turn === 'approach' && control.seconds <= TURN.earlySec;
+    if ((control.turn === 'open' || early) && gap >= TURN.retrySec) {
       rt.turnLocked = true;
+      sk.turnLine = early ? 'cut' : control.seconds < TURN.lateSec ? 'wide' : 'clean';
+      sk.turnFeedbackSec = control.seconds + TURN.feedbackSec;
       emit('turn_enter');
     } else if (control.turn === 'approach' || gap < TURN.retrySec) {
       emit('push_miss');
@@ -133,6 +136,10 @@ export function crossTurn(step: RaceStep, sk: RaceSkaterState, nextS: number) {
       skaterId: sk.id,
       timeSec: roundToCentisecond(step.exactClockSec),
     });
+  } else if (sk.turnLine === 'cut') {
+    // Correcting a cut costs speed even though the path was shorter.
+    sk.speedMs *= TURN.cutSpeed;
+    sk.stumbleTimerSec = Math.max(sk.stumbleTimerSec, TURN.cutDuration);
   }
   rt.turnLocked = false;
 }

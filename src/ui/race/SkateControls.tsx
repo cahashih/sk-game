@@ -1,6 +1,7 @@
 import { ArrowLeftRight, Check, CornerUpLeft, Gauge, Zap } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { POWER, TURN } from '../../config/raceControl';
+import { POWER, TURN, WIND } from '../../config/raceControl';
+import { LACTATE_BONK_RECOVER_PCT } from '../../config/balance';
 import { t } from '../../i18n';
 import type { RaceHudProps } from '../RaceHud';
 
@@ -45,11 +46,15 @@ export function SkateControls({
   const racing = phase === 'running' || phase === 'photofinish';
   const starting = control?.starting ?? true;
   const turn = control?.turn ?? 'idle';
-  const active = racing && (starting || turn === 'open');
+  const active =
+    racing && (starting || (turn === 'open' && (control?.seconds ?? 0) >= TURN.lateSec));
   const disabled = isPaused || raceOver;
   const action = starting ? t(lang, 'race.startAction') : t(lang, 'race.turnAction');
   const seconds = control?.seconds ?? 0;
   const player = simState.skaters.find((s) => s.isPlayer) ?? simState.skaters[0];
+  const reserve = Math.ceil(100 - player.lactatePct);
+  const wind = player.windHeadMs ?? 0;
+  const low = reserve <= WIND.lowReserve;
   const fill = (powerPct - POWER.min) / (POWER.spurt - POWER.min);
   const approach = turn === 'approach' || turn === 'open';
   const progress = starting
@@ -62,6 +67,42 @@ export function SkateControls({
   return (
     <div className="race-hud__bottom">
       <div className="power-deck">
+        <div className="reserve-info" data-low={low} data-testid="reserve" data-value={reserve}>
+          <div>
+            <b>
+              {t(lang, 'race.reserve')} {reserve}%
+            </b>
+            {Math.abs(wind) >= WIND.calm && (
+              <span data-testid="wind-direction" data-head={wind > 0}>
+                {t(lang, wind > 0 ? 'race.headwind' : 'race.tailwind')} {Math.abs(wind).toFixed(1)}{' '}
+                {t(lang, 'race.windUnit')}
+              </span>
+            )}
+          </div>
+          <div
+            className="reserve-track"
+            role="meter"
+            aria-label={t(lang, 'race.reserve')}
+            aria-valuenow={reserve}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <i style={{ transform: 'scaleX(' + reserve / 100 + ')' }} />
+          </div>
+        </div>
+        {(low || player.isBonked) && (
+          <div className="reserve-advice" role="status">
+            {t(
+              lang,
+              powerPct <= POWER.eco
+                ? player.isBonked
+                  ? 'race.recharge'
+                  : 'race.recovering'
+                : 'race.savePower',
+              { power: POWER.eco, threshold: 100 - LACTATE_BONK_RECOVER_PCT }
+            )}
+          </div>
+        )}
         <div className="power-info tabular-nums">
           <span>
             <Gauge size={15} />
@@ -141,6 +182,7 @@ export function SkateControls({
         className="race-action"
         data-testid="btn-rhythm-push"
         data-turn={turn}
+        data-line={player.turnLine}
         data-next={nextFootSide === 'L'}
         data-starting={starting}
         data-active={active}
@@ -155,7 +197,7 @@ export function SkateControls({
         }}
       >
         <span data-testid="btn-rhythm-push-alt" data-next={nextFootSide === 'R'}>
-          {starting ? <Zap /> : turn === 'locked' ? <Check /> : <CornerUpLeft />}
+          {starting ? <Zap /> : turn === 'locked' && player.turnLine === 'clean' ? <Check /> : <CornerUpLeft />}
           {action}
           {starting && racing && ' ' + (control?.taps ?? 0) + '/' + POWER.launchTaps}
         </span>

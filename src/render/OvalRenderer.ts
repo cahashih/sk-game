@@ -1,3 +1,4 @@
+import { RUN_UP } from '../config/raceControl';
 import {
   BROADCAST as B,
   CAMERA_DAMPING,
@@ -367,7 +368,8 @@ export class OvalRenderer {
         this.animation.advance(
           sk,
           state.phase,
-          projectOvalPosition(geom, sk.sAlongOval, sk.lateralOffsetM).isCurve,
+          projectOvalPosition(geom, sk.sAlongOval, sk.lateralOffsetM).isCurve ||
+            (sk.isPlayer && state.control?.turn === 'locked'),
           this.renderClockSec,
           sk.isPlayer && this.pushed,
           sk.isPlayer ? normalRhythmPhase(state) : undefined,
@@ -482,6 +484,13 @@ export class OvalRenderer {
     });
 
     this.transition.paint(ctx, safeDt, width, height);
+    if (state.phase === 'running' && state.raceClockSec < RUN_UP.flashSec && !options.replay) {
+      ctx.save();
+      ctx.fillStyle = '#d4faff';
+      ctx.globalAlpha = 0.24 * (1 - state.raceClockSec / RUN_UP.flashSec) ** 2;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
     return mode;
   }
 
@@ -646,7 +655,9 @@ export class OvalRenderer {
         const spraying =
           skater.speedMs > SPRAY.minSpeed &&
           (item.isCurve || skater.paceMode === 'spurt' || state.phase === 'photofinish');
-        const count = pushed ? SPRAY.pushCount : spraying && blade.drive > 0.25 ? drops : 0;
+        const launching = skater.distanceM > 0 && skater.distanceM < RUN_UP.length;
+        const count = pushed ? SPRAY.pushCount : launching && blade.drive > 0.38
+          ? drops * RUN_UP.spray : spraying && blade.drive > 0.25 ? drops : 0;
         for (let n = 0; n < count && this.particles.length < MAX_SPRAY_PARTICLES; n++) {
           const weight = (item.heightPx / SPRAY.referenceHeight) * (0.55 + 0.45 * blade.drive);
           const direction = view === 'chase' ? blade.side : item.facingRight ? -1 : 1;

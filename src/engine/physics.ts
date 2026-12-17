@@ -583,7 +583,7 @@ export function stepCurveDynamics(
       hasCrossovers ? 1.0 : geometry.laneWidthM
     );
 
-    if (nextDrift <= -CURVE_BLOCK_HIT_THRESHOLD && skater.stumbleTimerSec <= 0) {
+    if (nextDrift <= -CURVE_BLOCK_HIT_THRESHOLD && skater.stumbleTimerSec <= 0 && skater.turnLine !== 'cut') {
       hitBlock = true;
       nextStumble = CURVE_BLOCK_STUMBLE_SEC;
       nextSpeed = skater.speedMs * CURVE_BLOCK_PENALTY_SPEED_RATIO;

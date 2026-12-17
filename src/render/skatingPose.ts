@@ -1,3 +1,4 @@
+import { RUN_UP } from '../config/raceControl';
 import { SKATING_POSE as P, STRIDE } from '../config/animation';
 import { MOTION, TECHNIQUES } from '../config/skatingMotion';
 import type { StridePose } from './skaterAnimation';
@@ -136,7 +137,8 @@ export function skatingPose(m: StridePose, distanceM: number, remainingM: number
     // On the bend the outside skate returns across the inside skate. The
     // inside pushes under the hips while the outside sets down further ahead.
     const length = style.stride * (1 - 0.18 * fatigue);
-    const span = (0.252 + 0.052 * power) * length;
+    const run = 1 - smooth(distanceM / RUN_UP.length);
+    const span = (1 - 0.46 * run) * (0.252 + 0.052 * power) * length;
     const back = (0.478 + 0.119 * sprint + 0.046 * power) * length;
     const cross = (inside ? P.turnCross + 0.167 : P.turnCross) * m.turn;
     const spread = side * span + cross;
@@ -152,7 +154,9 @@ export function skatingPose(m: StridePose, distanceM: number, remainingM: number
         spread * extension -
         (inside ? 0 : cross) +
         m.turn * (inside ? 0.061 : -0.097) * swing,
-      z: P.ankle + P.recoveryLift * swing * (0.84 + 0.4 * power - 0.21 * tuck),
+      z:
+        P.ankle +
+        (P.recoveryLift + run * RUN_UP.kneeLift) * swing * (0.84 + 0.4 * power - 0.21 * tuck),
     };
     ankle.x = mix(inside ? 0.045 : -0.115, ankle.x, release);
     ankle.y = mix(side * 0.18, ankle.y, release);

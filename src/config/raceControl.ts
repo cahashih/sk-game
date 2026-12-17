@@ -21,8 +21,16 @@ export const POWER = {
 } as const;
 
 export const TURN = {
-  previewSec: 3.4,
-  enterSec: 1.55,
+  previewSec: 1.95,
+  enterSec: 0.76,
+  earlySec: 1.36,
+  lateSec: 0.24,
+  cutM: -0.99,
+  wideM: 1.32,
+  lineResponse: 5,
+  cutSpeed: 0.79,
+  cutDuration: 1.6,
+  feedbackSec: 1.2,
   retrySec: 0.24,
   coachTimeScale: 4,
   minSpeed: 6,
@@ -34,4 +42,23 @@ export const TURN = {
   retainedSpeed: 0.36,
   slideDecel: 0.42,
   maxRoll: 1.26,
+} as const;
+
+export const WIND = {
+  limit: 4,
+  speedPerMs: 0.028,
+  glidePerMs: 0.88,
+  fatiguePerMs: 0.28,
+  calm: 0.3,
+  lowReserve: 25,
+} as const;
+
+export const RUN_UP = {
+  length: 22,
+  hz: 1.95,
+  kneeLift: 0.105,
+  toeOut: 0.42,
+  rise: 0.056,
+  spray: 3,
+  flashSec: 0.32,
 } as const;

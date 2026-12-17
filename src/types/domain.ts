@@ -201,6 +201,9 @@ export interface RaceSimEvent {
 }
 
 export interface RaceSkaterState {
+  windHeadMs?: number;
+  turnLine?: 'cut' | 'clean' | 'wide';
+  turnFeedbackSec?: number;
   id: string;
   name: string;
   isPlayer: boolean;

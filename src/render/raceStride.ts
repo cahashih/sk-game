@@ -1,5 +1,6 @@
 import { SKATING_POSE, STRIDE } from '../config/animation';
 import { RACE_MODEL as M } from '../config/raceModel';
+import { RUN_UP } from '../config/raceControl';
 import { STUDIO } from '../config/studioMotion';
 import { smooth } from '../studio/straight';
 import { sampleStride } from '../studio/stride';
@@ -22,6 +23,7 @@ export function raceStride(
   const bend = pose.turn * moving;
   const sprint = power * (1 - bend) * (1 - coast);
   const frame = sampleStride(pose.cycle, bend, sprint, {
+    run: moving * (1 - smooth(distance / RUN_UP.length)),
     arms: pose.arms,
     fall: pose.fall,
     fixedBlade,

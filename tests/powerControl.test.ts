@@ -171,3 +171,58 @@ describe('sprint technique and fall pose', () => {
     expect(raceStride(easy, 200, 800).frame.bones.hips.origin.y).toBeGreaterThan(0.48);
   });
 });
+
+describe('line choice and energy', () => {
+  it('cuts early, holds a clean arc on green and travels farther when late', () => {
+    const approach = until(initial(), (s) => s.control?.turn === 'approach');
+    const take = (seconds: number) => {
+      const gate = until(approach, (s) => s.control!.seconds <= seconds);
+      let race = step(gate, true);
+      expect(race.control?.turn).toBe('locked');
+      race = until(race, (s) => s.control?.turn === 'idle');
+      for (let i = 0; i < 16; i++) race = step(race);
+      return player(race);
+    };
+    const early = take(1.2),
+      clean = take(0.55),
+      late = take(0.18);
+    expect([early.turnLine, clean.turnLine, late.turnLine]).toEqual(['cut', 'clean', 'wide']);
+    expect(early.lateralOffsetM).toBeLessThan(clean.lateralOffsetM);
+    expect(early.speedMs).toBeLessThan(clean.speedMs);
+    expect(late.lateralOffsetM).toBeGreaterThan(clean.lateralOffsetM);
+    expect(late.distanceM).toBeLessThan(clean.distanceM);
+  });
+  it('lets the athlete recover at low power after exhaustion', () => {
+    let race = initial('mass_start');
+    for (let i = 0; i < 420 && !player(race).isBonked; i++)
+      race = step(race, race.control?.turn === 'open', 100, false, 0.1);
+    expect(player(race).lactatePct).toBe(100);
+    for (let i = 0; i < 120; i++) race = step(race, race.control?.turn === 'open', 45, false, 0.1);
+    expect(player(race).isBonked).toBe(false);
+    expect(player(race).lactatePct).toBeLessThan(80);
+  });
+  it('maintains speed longer at reduced power with a tailwind', () => {
+    const base = until(initial(), (s) => s.raceClockSec > 4);
+    const ride = (seed: number) => {
+      let s = structuredClone(base);
+      (s as import('../src/engine/raceRuntime').InternalRaceSimulationState)._internal.seed = seed;
+      player(s).lactatePct = 40;
+      player(s).speedMs = 11;
+      for (let i = 0; i < 20; i++) s = step(s, false, 55);
+      return player(s);
+    };
+    const head = ride(0),
+      tail = ride(180);
+    expect(head.windHeadMs).toBeGreaterThan(0);
+    expect(tail.windHeadMs).toBeLessThan(0);
+    expect(tail.speedMs).toBeGreaterThan(head.speedMs);
+    expect(tail.lactatePct).toBeLessThan(head.lactatePct);
+  });
+  it('steps faster on launch and transitions to a full stride', () => {
+    const motion = new SkaterAnimation();
+    const sk = { ...player(initial()), speedMs: 7, cadenceRpm: 60 };
+    const rate = (distanceM: number, now: number) =>
+      motion.advance({ ...sk, distanceM }, 'running', false, now, false, 0, 25, '500m').frequency!;
+    expect(rate(1, 0)).toBeGreaterThan(rate(36, 1) + 0.4);
+  });
+});
