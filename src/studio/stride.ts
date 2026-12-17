@@ -260,9 +260,9 @@ export function sampleStride(
     'head',
     child('neck', 'head'),
     rotation(
-      0.27 - 0.17 * pitch - nod * 0.5,
-      0.22 * bend - 0.025 * shoulders,
-      -0.46 * tilt + 0.023 * shoulders
+      0.163 - 0.12 * pitch - nod * 0.48,
+      0.32 * bend - 0.019 * shoulders,
+      -0.34 * tilt + 0.018 * shoulders
     )
   );
 

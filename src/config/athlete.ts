@@ -146,6 +146,7 @@ export function createInitialCareerState(): CareerState {
       suit: 'suit_t1_basic',
       visor: 'visor_t1_clear',
     },
+    starterHeelLocked: false,
     bladeSharpnessPct: 100,
     bladeBend: 'soft',
     emergencySharpenCharges: 0,

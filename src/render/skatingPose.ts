@@ -197,7 +197,7 @@ export function skatingPose(m: StridePose, distanceM: number, remainingM: number
           MOTION.edgeLimit,
           Math.max(-MOTION.edgeLimit, tilt * 0.81 - side * extension * 0.36)
         ) * amplitude,
-      clap: MOTION.clapAngle * clapOpen * amplitude,
+      clap: m.fixedBlade ? 0 : MOTION.clapAngle * clapOpen * amplitude,
       drive: drive * (1 - fold) * amplitude,
     };
   }

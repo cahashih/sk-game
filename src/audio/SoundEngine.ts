@@ -298,7 +298,9 @@ export class SoundEngine {
     if (!this.canPlay()) return;
     this.unlock();
     if (this.samples?.play('clap', side, 1)) return;
-    this.playNoiseBurst(0.044, 0.18, 'bandpass', 2600);
+    this.playNoiseBurst(0.019, 0.28, 'bandpass', 3150);
+    this.playTone(1480, 620, 0.032, 'triangle', 0.22);
+    this.playTone(2970, 2020, 0.021, 'sine', 0.1, 0.006);
   }
 
   public playBellLap(): void {
@@ -357,7 +359,7 @@ export class SoundEngine {
         case 'push_good':
           // During skating the push strengthens the real stroke in the pose.
           // A button press never closes the blade hinge a second time.
-          if (!evt.skaterId || evt.skaterId === 'player')
+          if (!this.skating && (!evt.skaterId || evt.skaterId === 'player'))
             this.playSkateScrape(evt.type === 'push_perfect' ? 0.95 : 0.65);
           break;
         case 'crossover_complete':

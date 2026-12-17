@@ -438,6 +438,7 @@ export interface CareerState {
   noAdsOwned: boolean;
   ownedGearIds: string[];
   equippedGear: Record<GearSlot, string>;
+  starterHeelLocked?: boolean;
   bladeSharpnessPct: number;
   bladeBend: BladeBendPreset;
   emergencySharpenCharges: number;

@@ -33,7 +33,7 @@ function resolveGroundColors(panorama: RacePanoramaId): { far: string; near: str
   if (panorama === 'snowstorm') return { far: '#f0f4f9', near: '#dde6ef' };
   if (panorama === 'sunset') return { far: '#fdf6f6', near: '#f1e4ec' };
   if (panorama === 'indoor' || panorama === 'world_cup') return { far: '#ffffff', near: '#e3f1fa' };
-  return { far: '#ffffff', near: '#e6f0f8' };
+  return { far: '#dee8f1', near: '#f9fbfe' };
 }
 
 /* ---------------------------------------------------------------------------------------------

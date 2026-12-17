@@ -19,6 +19,7 @@ export const RACE_MODEL = {
   sideElevation: 0.22,
   rearElevation: 0.36,
   frontElevation: 0.14,
+  sun: { x: -.65, y: .32, minPixels: 86 },
   shadow: { length: 0.415, width: 0.07, opacity: 0.48, minSpan: 0.36, falloff: 0.09 },
   reflection: { fade: 1.03, alpha: 0.235, minPixels: 55 },
   start: { hips: 0.68, stand: 0.14, width: 0.205, lead: 0.125, back: -0.309, toe: 0.38 },

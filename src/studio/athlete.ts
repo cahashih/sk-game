@@ -21,6 +21,7 @@ export function athlete(data: ArrayBuffer) {
   root.add(mesh, shades.root, left.root, right.root);
   return {
     root,
+    body: mesh,
     dress(base: Kit, bootTier = 0, fixedBlade = false, equipment?: EquipmentLook) {
       const kit = equipment?.suit ?? base;
       const style = equipment?.bootStyle ?? bootTier;

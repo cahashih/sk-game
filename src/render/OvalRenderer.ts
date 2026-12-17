@@ -47,6 +47,7 @@ import {
   clamp,
   computeAutoZoom,
   dampHeading,
+  broadcastAngle,
   foregroundOpacity,
   isPortrait,
   project,
@@ -73,6 +74,7 @@ import {
   type SkaterView,
 } from './SkaterPainter';
 import { isOutdoorsPanorama, paintBackdrop, paintTrack } from './trackPaint';
+import { paintFinishGantry } from './finishGantry';
 
 export type { ActiveCameraMode };
 
@@ -280,9 +282,9 @@ export class OvalRenderer {
         baseAnchor +
         ((isPortrait(width, height) ? opening.portrait : opening.anchor) - baseAnchor) * lineup;
       const low = shot === 'ice_level';
-      const yawSign = low
-        ? B.lowYaw
-        : 2 * this.finishBlend - 1 + 0.11 * this.speedBlend * (1 - this.finishBlend);
+      const { yaw, turn, gate } = broadcastAngle(geom, player.sAlongOval, player.distanceM);
+      const yawSign = low ? B.lowYaw : yaw + (1 - yaw) * this.finishBlend;
+      const lift = low ? 0 : turn * (1 - this.finishBlend) * (1 - lineup);
       const full = buildSideCamera(
         width,
         height,
@@ -293,15 +295,17 @@ export class OvalRenderer {
         anchorX,
         yawSign,
         low,
-        lineup
+        lineup,
+        lift
       );
+      const zoomCap = finishShot ? SIDE_VIEW.finishZoom : 1 + B.speedZoom * this.speedBlend;
       const target = computeAutoZoom(
         full,
         state,
         player,
         width,
         height,
-        finishShot ? SIDE_VIEW.finishZoom : low ? B.lowZoom : 1 + B.speedZoom * this.speedBlend,
+        low ? B.lowZoom : zoomCap + gate * (SIDE_VIEW.gateZoom - zoomCap),
         // The ice-level view follows technique even when a rival drops out of frame.
         low
           ? B.lowZoomMin
@@ -320,7 +324,8 @@ export class OvalRenderer {
         anchorX,
         yawSign,
         low,
-        lineup
+        lineup,
+        lift
       );
     }
     const anchor = projectOvalPosition(geom, player.sAlongOval, player.lateralOffsetM);
@@ -359,7 +364,7 @@ export class OvalRenderer {
     const blur =
       options.replay || shot === 'head-on' || state.phase === 'finished' ? 0 : this.speedBlend;
     paintBackdrop(ctx, rig, width, height, panorama, this.panoScrollPx, blur, stadium.id);
-    paintTrack(ctx, rig, width, height, state, stadium, panorama, shot);
+    const gate = paintTrack(ctx, rig, width, height, state, stadium, panorama, shot);
     this.trails.paint(ctx, cam, this.renderClockSec, width, height);
     for (const sk of state.skaters) {
       const replayPose = options.replay?.poses.get(sk.id);
@@ -380,6 +385,7 @@ export class OvalRenderer {
         );
       this.motion.set(sk.id, {
         ...pose,
+        fixedBlade: sk.isPlayer && options.fixedBlade,
         ice: shot === 'ice_level',
         women: state.category === 'women',
         coast,
@@ -465,6 +471,7 @@ export class OvalRenderer {
         this.trails.add(this.renderClockSec, geom, item.skater, item.blade);
     }
 
+    if (gate) paintFinishGantry(ctx, cam, gate, geom.laneWidthM, playerItem);
     if (
       !options.replay &&
       (state.distanceId === 'mass_start' || state.distanceId === 'team_pursuit')

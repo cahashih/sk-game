@@ -91,26 +91,26 @@ export function glasses() {
       [sign * 0.076, 0.031, -0.028],
       [sign * 0.072, 0.018, -0.035],
     ];
-    cord(root, accent, arm, 0.0052);
-    cord(root, carbon, arm.slice(2), 0.0055);
+    cord(root, accent, arm, 0.0036);
+    cord(root, carbon, arm.slice(2), 0.0038);
   }
   const lens = (u: number, v: number): Point => {
     const angle = (2 * u - 1) * 1.335;
     const edge = Math.abs(Math.sin(angle));
     const r = 1 - 0.043 * (1 - v) ** 2;
     return [
-      0.082 * Math.sin(angle) * r,
-      0.008 +
-        0.026 * edge ** 4 +
-        0.044 * v * (1 - 0.66 * edge ** 4) +
+      0.080 * Math.sin(angle) * r,
+      0.011 +
+        0.022 * edge ** 4 +
+        0.037 * v * (1 - 0.66 * edge ** 4) +
         0.014 * Math.exp(-97 * angle ** 2) * (1 - v),
       0.017 + 0.111 * r * Math.cos(angle),
     ];
   };
   const mirror = vis.clone();
   surface(root, mirror, lens, 52, 8);
-  trim(root, carbon, (u) => lens(u, 1), 0.004);
-  trim(root, carbon, (u) => lens(u, 0), 0.0016);
+  trim(root, carbon, (u) => lens(u, 1), 0.0026);
+  trim(root, carbon, (u) => lens(u, 0), 0.001);
   return {
     root,
     accent,

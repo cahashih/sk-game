@@ -51,6 +51,7 @@ function bendLabelKey(bend: BladeBendPreset): string {
 export function Workshop({ onBack, onOpenCareer, onOpenEvsk }: WorkshopProps) {
   const career = useGameStore((s) => s.career);
   const sharpenBlades = useGameStore((s) => s.sharpenBlades);
+  const toggleStarterHeel = useGameStore((s) => s.toggleStarterHeel);
   const tuneBladeBend = useGameStore((s) => s.tuneBladeBend);
   const claimRewarded = useGameStore((s) => s.claimRewarded);
 
@@ -172,6 +173,17 @@ export function Workshop({ onBack, onOpenCareer, onOpenEvsk }: WorkshopProps) {
               {t(lang, 'workshop.emergencyBtn')}
             </button>
           </div>
+          {previewItem.id === 'blades_t1_steel' && (
+            <button
+              type="button"
+              className="gbtn gbtn--sm gbtn--blue work-heel"
+              data-testid="btn-starter-heel"
+              aria-pressed={!career.starterHeelLocked}
+              onClick={click(toggleStarterHeel)}
+            >
+              {t(lang, career.starterHeelLocked ? 'workshop.heelLocked' : 'workshop.heelFree')}
+            </button>
+          )}
           {career.emergencySharpenCharges > 0 && (
             <span className="chip chip--green">
               {t(lang, 'workshop.emergencyChargeActive')} ({career.emergencySharpenCharges})

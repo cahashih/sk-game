@@ -113,7 +113,8 @@ function buildRaceArtPlan(
     panorama: resolveRacePanorama(params.stadium, params.distanceId, weather),
     bootTier: getEquipmentById(career.equippedGear.boots)?.tier ?? 0,
     equipment,
-    fixedBlade: career.equippedGear.blades === 'blades_t1_steel',
+    fixedBlade:
+      career.equippedGear.blades === 'blades_t1_steel' && career.starterHeelLocked === true,
     playerSkin: resolvePlayerSkin(params.category, career.equippedGear.suit),
     rivalSkins,
     suitColorHex: equipment.suit?.suit ?? params.playerProfile.suitColorHex,

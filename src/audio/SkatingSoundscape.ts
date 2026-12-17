@@ -76,7 +76,7 @@ export class SkatingSoundscape {
     if (!m) return;
     const speed = Math.min(1, player.speedMs / MIX.maxSpeed);
     const model = m.supportSide !== undefined;
-    if (player.speedMs > MIX.minSpeed && this.lastModel === model) {
+    if (player.speedMs > MIX.minSpeed && this.lastModel === model && !m.fall && !m.coast) {
       const effort = Math.min(1, m.effort);
       const power = 0.56 + 0.25 * speed + 0.13 * effort + 0.14 * m.impulse;
       skateCues(this.lastCycle, m.cycle, model, (cue, foot) => {

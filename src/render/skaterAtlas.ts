@@ -36,7 +36,7 @@ function view(item: TrackedSkater, { cam, shot }: ModelFrame) {
         ? M.iceElevation
         : shot === 'head-on'
           ? M.frontElevation
-          : M.sideElevation;
+          : Math.atan2(cam.hz, item.depth);
   const up = Math.sin(elevation),
     flat = Math.cos(elevation);
   return {
@@ -155,6 +155,18 @@ export function createAtlas(data: ArrayBuffer): ModelLayer | undefined {
           renderer.render(mask, camera);
           renderer.clearDepth();
           model.root.scale.y = 1;
+          if (item.heightPx >= M.sun.minPixels && frame.fieldSize <= 3) {
+            // Same skinned vertices as the athlete. The sun stays fixed to
+            // the oval, including when the lens orbits through the turn.
+            const cs = Math.cos(item.heading),
+              sn = Math.sin(item.heading);
+            const cast = model.body.material.uniforms.sunOffset.value;
+            cast.set(M.sun.y * cs - M.sun.x * sn, M.sun.x * cs + M.sun.y * sn);
+            model.root.updateMatrixWorld();
+            renderer.render(model.body, camera);
+            renderer.clearDepth();
+            cast.set(0, 0);
+          }
         }
         renderer.render(scene, camera);
 

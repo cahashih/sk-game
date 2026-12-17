@@ -7,6 +7,7 @@ import {
   Skeleton,
   SkinnedMesh,
   ShaderMaterial,
+  Vector2,
 } from 'three';
 import rig from './mesh/suit.json';
 import { bind, type Joint } from './stride';
@@ -16,25 +17,38 @@ import { bind, type Joint } from './stride';
 const vertexShader = /* glsl */ `
 #include <skinning_pars_vertex>
 varying vec3 rest, normalW, world;
+uniform vec2 sunOffset;
 void main(){
   rest=position;
   vec3 objectNormal=normal;
   vec3 transformed=position;
-  // A short textured cut. Raise the crown slightly, with more volume over the forehead.
-  float crown=smoothstep(.842,.925,rest.y);
-  transformed.y+=crown*(.009+.004*sin(157.*rest.x+38.*rest.z));
-  transformed.z+=crown*.008;
+  // Taper the nape into the collar and keep the silhouette independent of hair detail.
+  float neck=smoothstep(.642,.704,rest.y)*(1.-smoothstep(.704,.79,rest.y))*
+             (1.-smoothstep(.063,.131,rest.z));
+  transformed.x*=1.-.17*neck;
+  transformed.z+=neck*(.045-rest.z)*.22;
+  float crown=smoothstep(.838,.93,rest.y);
+  transformed.x*=1.+.085*crown;
+  transformed.y-=crown*.005;
+  transformed.z-=crown*.003;
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
   #include <skinning_vertex>
   normalW=normalize(mat3(modelMatrix)*objectNormal);
   world=(modelMatrix*vec4(transformed,1.)).xyz;
+  if(dot(sunOffset,sunOffset)>0.){
+    world.xz+=world.y*sunOffset;
+    world.y=0.;
+    gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+    return;
+  }
   gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
 }`;
 
 const fragmentShader = /* glsl */ `
 varying vec3 rest, normalW, world;
 uniform vec3 scarlet, darkRed, blue, white;
+uniform vec2 sunOffset;
 const vec3 navy=vec3(.028,.065,.158);
 
 float band(float x,float width){
@@ -42,6 +56,11 @@ float band(float x,float width){
   return 1.-smoothstep(width-aa,width+aa,abs(x));
 }
 void main(){
+  if(dot(sunOffset,sunOffset)>0.){
+    // Premultiplied RGBA, written once even where the limbs overlap.
+    gl_FragColor=vec4(.023,.045,.073,.136);
+    return;
+  }
   float x=abs(rest.x),y=rest.y,z=rest.z;
   vec3 n=normalize(normalW),v=normalize(cameraPosition-world);
   vec3 color=scarlet;
@@ -53,23 +72,31 @@ void main(){
     // Bare neck, ears and temples above the collar. The hairline follows the
     // unposed scalp so the texture stays in place during the sprint and lunge.
     vec3 skin=mix(vec3(.76,.419,.298),vec3(.99,.702,.504),smoothstep(.692,.82,y));
-    float mouth=length(vec2(x*.55,y-.752+.12*x));
-    skin=mix(skin,vec3(.54,.18,.146), (1.-smoothstep(.008,.014,mouth))*smoothstep(.135,.15,z));
+    float lip=y-.753+.135*x-.0017*smoothstep(.002,.007,x);
+    float mouth=length(vec2(x*.35,lip));
+    float front=smoothstep(.136,.155,z);
+    skin=mix(skin,vec3(.61,.296,.233), (1.-smoothstep(.004,.009,mouth))*front);
+    skin*=1.-.52*band(lip,.0014)*(1.-smoothstep(.014,.023,x))*front;
+    float nostril=length(vec2(x-.009,(y-.774)*1.5));
+    skin*=1.-.57*(1.-smoothstep(.001,.005,nostril))*front;
+    float shadow=(1.-smoothstep(.002,.022,abs(y-.791)))*smoothstep(.016,.039,x);
+    skin*=1.-.26*shadow;
+    skin*=.82+.18*smoothstep(.706,.745,y+.19*z);
     float ear=smoothstep(.070,.078,x)*(1.-smoothstep(.807,.838,y));
     skin=mix(skin,vec3(.81,.443,.335),ear*.6);
     float line=.764+.062*smoothstep(-.015,.057,z)+.047*smoothstep(.089,.146,z)
                 -.021*smoothstep(.036,.064,x)*smoothstep(.09,.148,z)
                 +.004*sin(104.*rest.x+.6)*smoothstep(.08,.14,z);
-    float part=rest.x+.43*(y-.88)-.17*z+.005*sin(62.*z+32.*rest.x);
-    float lock=sin(345.*part+4.*sin(55.*z)+53.*y);
-    float bristle=sin(1264.*part+3.*lock+139.*y);
-    float taper=.003+.023*(1.-smoothstep(.008,.1,z));
-    float hair=smoothstep(line-.003,line+taper,y+.0017*lock+.0007*bristle)*(1.-ear);
-    vec3 brown=mix(vec3(.081,.048,.045),vec3(.284,.164,.102),.48+.19*lock+.16*bristle+.12*sin(167.*part+3.*z));
-    brown*=.65+.46*smoothstep(.775,.917,y);
-    brown+=.046*sin(191.*part-37.*z)*smoothstep(.85,.92,y);
+    float part=rest.x+.36*(y-.88)-.21*z+.004*sin(62.*z+32.*rest.x);
+    float locks=sin(281.*part+2.*sin(50.*z)+43.*y);
+    vec2 uv=vec2(part+.0018*locks+.013*y,y-.65*z);
+    float grain=fract(52.982*fract(dot(floor(uv*vec2(1310.,207.)),vec2(.06711,.005837))));
+    float taper=.008+.047*(1.-smoothstep(.008,.13,z));
+    float hair=smoothstep(line-.009,line+taper,y+.001*locks+.005*(grain-.5))*(1.-ear);
+    vec3 brown=mix(vec3(.072,.048,.039),vec3(.25,.167,.112),.23+.46*grain+.064*locks);
+    brown*=.72+.35*smoothstep(.774,.907,y);
     color=mix(skin,brown,hair);
-    gloss=mix(.085,.13,hair);
+    gloss=mix(.061,.036+.05*grain,hair);
     occlusion=.62+.37*smoothstep(.69,.758,y);
   }else if(x>.208 && y>.09 || (limb>-.073 && x>.14 && y>.41)){
     float u=.69*(x-.188)-.725*(y-.58)+.29*z;
@@ -132,9 +159,10 @@ void main(){
   light+=vec3(.19,.28,.4)*max(0.,-n.y);
   float spec=pow(max(0.,dot(n,normalize(l+v))),28.);
   float kicker=pow(max(0.,dot(n,normalize(vec3(.65,.55,-.56)+v))),16.);
-  vec3 c=color*light*occlusion*(1.+detail*.049*weave);
+  float textile=1.-smoothstep(.672,.69,y);
+  vec3 c=color*light*occlusion*(1.+detail*.049*weave*textile);
   c+=gloss*(spec*vec3(1.,.92,.88)+kicker*vec3(.48,.78,1.));
-  c+=vec3(.39,.64,.85)*rim*(.41+.56*max(0.,n.y));
+  c+=vec3(.39,.64,.85)*rim*(.41+.56*max(0.,n.y))*(.21+.79*textile);
   gl_FragColor=vec4(c,1.);
 }`;
 
@@ -156,6 +184,7 @@ export function suit(data: ArrayBuffer) {
       fragmentShader,
       side: DoubleSide,
       uniforms: {
+        sunOffset: { value: new Vector2() },
         scarlet: { value: new Color(0.87, 0.026, 0.105) },
         darkRed: { value: new Color(0.41, 0.013, 0.082) },
         blue: { value: new Color(0.018, 0.21, 0.65) },

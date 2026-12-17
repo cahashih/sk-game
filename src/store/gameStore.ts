@@ -128,6 +128,7 @@ export interface GameStoreState {
   toggleMute: () => void;
   setMuted: (muted: boolean) => void;
   setCameraPref: (pref: CameraPreference) => void;
+  toggleStarterHeel: () => void;
   setCategory: (category: SkaterCategory) => void;
   setPlayerName: (name: string) => void;
   setActiveGhost: (ghost: GhostRun | null) => void;
@@ -267,6 +268,10 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
         void get().persist();
       },
 
+      toggleStarterHeel: () => {
+        set(({ career }) => ({ career: { ...career, starterHeelLocked: !career.starterHeelLocked } }));
+        void get().persist();
+      },
       setCameraPref: (cameraPref) => {
         set((state) => ({
           career: { ...state.career, cameraPref },

@@ -1,3 +1,5 @@
+import { paintFinishGantry } from './finishGantry';
+import { laneEdges, TRACK_SCENE as T } from '../config/trackScene';
 import { COACHES_CONFIG } from '../config/coaches';
 import { DISTANCES_CONFIG } from '../config/distances';
 import type { RaceSimulationState } from '../types/domain';
@@ -6,11 +8,9 @@ import {
   MIN_DEPTH_M,
   isPreStart,
   lapShiftsNear,
-  outerBoardLat,
   projectSample,
   sampleTrack,
   type SceneCamera,
-  type Shot,
   type TrackRange,
   type TrackSample,
 } from './sceneCamera';
@@ -20,8 +20,6 @@ import { eachLapCopy } from './trackPrimitives';
 /** Track and arena props from `/race/props/`. */
 export const RACE_PROPS = {
   curveBlock: './race/props/prop_curve_block.webp',
-  photocellGate: './race/props/prop_photocell_gate.webp',
-  finishArch: './race/props/prop_finish_arch.webp',
   crossoverCone: './race/props/prop_crossover_cone.webp',
   zamboni: './race/props/prop_zamboni.webp',
   rinksideCoach: './race/props/prop_rinkside_coach.webp',
@@ -33,30 +31,34 @@ export function paintProps(
   ctx: CanvasRenderingContext2D,
   cam: SceneCamera,
   state: RaceSimulationState,
-  range: TrackRange,
-  shot: Shot
-): void {
+  range: TrackRange
+): TrackSample | undefined {
   const geom = state.geometry;
   const laneW = geom.laneWidthM;
   const lapL = geom.lapLengthM;
   const { sLo, sHi } = range;
-  const divider = laneW * 0.5;
-  const boardsOuter = outerBoardLat(laneW);
+  const { inner, divider, innerBoard } = laneEdges(laneW);
   const player = state.skaters.find((s) => s.isPlayer) ?? state.skaters[0];
-  const framed = shot === 'chase_cam' || shot === 'head-on';
 
   // Orange ISU blocks marking both lane lines through the turns.
   const { curveM, straightM } = geom.segmentLengthS;
-  const blockLats = [-0.5, laneW * 1.5] as const;
+  const blockLats = [inner, divider] as const;
   for (const curveStart of [0, curveM + straightM]) {
-    for (let d = 2; d < curveM - 1; d += 4.6) {
+    for (let d = 2; d < curveM - 1; d += T.blockPitch) {
       const sBase = curveStart + d;
       eachLapCopy(sBase, 0.01, sLo, sHi, lapL, (fromS) => {
         const t = sampleTrack(geom, fromS);
         // A block lights up right after the skater clips it.
         const lit = player.stumbleTimerSec > 0 && Math.abs(sBase - player.sAlongOval) < 6;
         for (const lat of blockLats) {
-          const drawn = drawGroundSprite(ctx, cam, RACE_PROPS.curveBlock, t, lat, lit ? 0.44 : 0.36);
+          const drawn = drawGroundSprite(
+            ctx,
+            cam,
+            RACE_PROPS.curveBlock,
+            t,
+            lat,
+            T.blockWidth * (lit ? 1.2 : 1)
+          );
           if (!drawn) drawFallbackBlock(ctx, cam, t, lat, lit);
         }
       });
@@ -64,29 +66,14 @@ export function paintProps(
   }
 
   // Finish arch spanning both lanes, and the photocell posts on the line.
-  for (const s of lapShiftsNear(0, sLo, sHi, lapL)) {
-    const t = sampleTrack(geom, s);
-    drawGroundSprite(
-      ctx,
-      cam,
-      RACE_PROPS.finishArch,
-      t,
-      divider * 1.5,
-      11,
-      undefined,
-      framed ? 0 : 8,
-      framed ? 0 : 13
-    );
-    for (const lat of [-0.9, boardsOuter - 0.15]) {
-      drawGroundSprite(ctx, cam, RACE_PROPS.photocellGate, t, lat, 1.5);
-    }
-  }
+  const gate = lapShiftsNear(0, sLo, sHi, lapL).length ? sampleTrack(geom, 0) : undefined;
+  if (gate) paintFinishGantry(ctx, cam, gate, laneW);
 
   // Crossover cones marking the corridor ends.
   if (DISTANCES_CONFIG[state.distanceId].hasCrossovers) {
     for (const sZone of [geom.crossoverZone.startS, geom.crossoverZone.endS]) {
       for (const s of lapShiftsNear(sZone, sLo, sHi, lapL)) {
-        drawGroundSprite(ctx, cam, RACE_PROPS.crossoverCone, sampleTrack(geom, s), divider, 0.7);
+        drawGroundSprite(ctx, cam, RACE_PROPS.crossoverCone, sampleTrack(geom, s), divider, 0.38);
       }
     }
   }
@@ -107,11 +94,12 @@ export function paintProps(
   ) {
     for (const s of lapShiftsNear(lapL - 28, sLo, sHi, lapL)) {
       const t = sampleTrack(geom, s);
-      drawGroundSprite(ctx, cam, RACE_PROPS.rinksideCoach, t, -2.0, 1.95);
-      const top = projectSample(cam, t, -2.0, 2.2);
+      drawGroundSprite(ctx, cam, RACE_PROPS.rinksideCoach, t, innerBoard - 0.8, 1.95);
+      const top = projectSample(cam, t, innerBoard - 0.8, 2.2);
       if (top.depth >= MIN_DEPTH_M) drawSplitBoard(ctx, top.x, top.y, state.coachSplitDeltaSec);
     }
   }
+  return gate;
 }
 
 function drawFallbackBlock(
@@ -123,7 +111,7 @@ function drawFallbackBlock(
 ): void {
   const pt = projectSample(cam, t, latM);
   if (pt.depth < MIN_DEPTH_M) return;
-  const size = Math.max(2, Math.min(30, 0.42 * pt.pxPerM));
+  const size = Math.max(2, Math.min(30, T.blockWidth * 0.5 * pt.pxPerM));
   ctx.fillStyle = lit ? '#fef08a' : '#f97316';
   ctx.beginPath();
   ctx.moveTo(pt.x, pt.y - size * 1.2);
@@ -168,7 +156,12 @@ export function drawGroundSprite(
   return true;
 }
 
-function drawSplitBoard(ctx: CanvasRenderingContext2D, x: number, y: number, deltaSec: number): void {
+function drawSplitBoard(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  deltaSec: number
+): void {
   const w = 56;
   const h = 20;
   ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';

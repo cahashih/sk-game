@@ -55,6 +55,7 @@ export function ridingStyle(skater: RaceSkaterState): Technique {
 }
 
 export interface StridePose {
+  fixedBlade?: boolean;
   arms?: number;
   fall?: number;
   supportSide?: number;

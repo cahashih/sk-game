@@ -17,7 +17,7 @@ export const STUDIO = {
   recoveryPitch: 0.88,
   recoveryHeight: 0.248,
   // Scale eyewear in the same local space as the head, independently of the neck.
-  headScale: 0.9,
+  headScale: 0.865,
   upperBody: {
     shoulderLag: 0.32,
     spineFlex: 0.037,

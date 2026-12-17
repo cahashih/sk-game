@@ -1,9 +1,9 @@
 export const MIX = {
-  wind: 0.16,
-  glide: 0.055,
-  edge: 0.085,
+  wind: 0.115,
+  glide: 0.018,
+  edge: 0.034,
   breath: 0.065,
-  rival: 0.08,
+  rival: 0.04,
   rivalRange: 10,
   passCooldown: 5,
   interval: 0.032,
@@ -17,9 +17,9 @@ export const MIX = {
   maxCycleStep: 0.5,
   // Four variations per layer, mono PCM. Offsets and lengths in seconds.
   clips: {
-    edge: { offset: 0, duration: 0.34, gain: 0.36 },
-    clap: { offset: 1.36, duration: 0.16, gain: 0.68 },
-    plant: { offset: 2, duration: 0.1, gain: 0.38 },
+    edge: { offset: 0, duration: 0.34, gain: 0.195 },
+    clap: { offset: 1.36, duration: 0.16, gain: 0.99 },
+    plant: { offset: 2, duration: 0.1, gain: 0.31 },
   },
   variants: 4,
   pitchJitter: 0.045,

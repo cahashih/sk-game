@@ -1,25 +1,32 @@
 const DEG = Math.PI / 180;
 
 /**
- * Broadcast camera, calibrated on the approved race frames: just outside the boards,
- * the skater centred with the skates at 73 % of the height and the far boards meeting
- * the stands at 30 %. The lens is yawed off the track normal: back along the travel
- * during the race, so the track recedes behind the skater as on the frames, and
- * forward in the photo-finish shot, so the finish line is seen coming.
+ * The TV lens tracks from ahead on the straight and rises behind the outside
+ * shoulder in a bend. Leave frame space in the direction of travel.
  */
 export const SIDE_VIEW = {
-  anchorX: 0.5,
+  anchorX: 0.435,
   finishAnchorX: 0.44,
-  anchorFeetY: 0.73,
-  skaterHeightRatio: 0.31,
+  anchorFeetY: 0.705,
+  skaterHeightRatio: 0.332,
   portraitAnchorX: 0.44,
   portraitAnchorFeetY: 0.72,
   portraitSkaterHeightRatio: 0.21,
   portraitZoomMin: 0.8,
-  camHeightM: 2.7,
-  camBeyondBoardsM: 1.6,
+  camHeightM: 2.72,
+  camBeyondBoardsM: 8.8,
   yawRad: 27 * DEG,
-  zoomMin: 0.42,
+  zoomMin: 0.77,
+  bendYaw: 1.18,
+  straightYaw: -1.08,
+  bendLiftM: 0.64,
+  bendLeadM: 5,
+  bendBlendM: 30,
+  launchYaw: -1.82,
+  launchPullbackM: 35,
+  gateLeadM: 21,
+  gateExitM: 9,
+  gateZoom: 0.84,
   finishZoom: 1.2,
   rangeBackM: 56,
   rangeFwdM: 80,

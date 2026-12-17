@@ -365,6 +365,7 @@ export function sanitizeCareerState(raw: unknown, fallback: CareerState): Career
     noAdsOwned: Boolean(candidate.noAdsOwned),
     ownedGearIds,
     equippedGear,
+    starterHeelLocked: candidate.starterHeelLocked === true,
     bladeSharpnessPct: clampNum(candidate.bladeSharpnessPct, 0, 100, fallback.bladeSharpnessPct),
     bladeBend,
     emergencySharpenCharges:

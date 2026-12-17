@@ -187,6 +187,11 @@
 .work-stats {
   padding: calc(12 * var(--u));
 }
+.work-stats .work-heel {
+  margin-top: 9px;
+  width: 100%;
+  font-size: clamp(11px, calc(14 * var(--u)), 16px);
+}
 .sharpening-level {
   display: flex;
   align-items: center;

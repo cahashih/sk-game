@@ -10,6 +10,7 @@ import {
   SIDE_VIEW,
 } from '../config/animation';
 import { DISTANCES_CONFIG } from '../config/distances';
+import { laneEdges } from '../config/trackScene';
 import { forwardSDistance, projectOvalPosition } from '../engine/trackGeometry';
 import type { RaceSimulationState, RaceSkaterState, TrackGeometry } from '../types/domain';
 import { SKATER_HEIGHT_M } from './SkaterPainter';
@@ -136,7 +137,32 @@ export function screenMotionSign(
 export { isPreStart } from './skaterAnimation';
 /** Lateral offset of the outer dasher board for a lane width. */
 export function outerBoardLat(laneW: number): number {
-  return laneW * 1.5 + 0.5;
+  return laneEdges(laneW).outerBoard;
+}
+
+/** Ease around the athlete as the track turns. Position-based for deterministic replays. */
+export function broadcastAngle(geometry: TrackGeometry, s: number, metres: number) {
+  const half = geometry.lapLengthM / 2;
+  const { curveM } = geometry.segmentLengthS;
+  const t = (((s + SIDE_VIEW.bendLeadM + SIDE_VIEW.bendBlendM / 2) % half) + half) % half;
+  const smooth = (v: number) => {
+    const u = Math.min(1, Math.max(0, v));
+    return u * u * (3 - 2 * u);
+  };
+  const turn = smooth(t / SIDE_VIEW.bendBlendM) - smooth((t - curveM) / SIDE_VIEW.bendBlendM);
+  const release = smooth(metres / SIDE_VIEW.launchPullbackM);
+  const yaw = SIDE_VIEW.straightYaw + (SIDE_VIEW.bendYaw - SIDE_VIEW.straightYaw) * turn;
+  const toGate = ((s % geometry.lapLengthM) + geometry.lapLengthM) % geometry.lapLengthM;
+  const gate =
+    1 -
+    smooth(
+      Math.min(toGate / SIDE_VIEW.gateExitM, (geometry.lapLengthM - toGate) / SIDE_VIEW.gateLeadM)
+    );
+  return {
+    yaw: SIDE_VIEW.launchYaw + (yaw - SIDE_VIEW.launchYaw) * release,
+    turn: turn * release,
+    gate,
+  };
 }
 
 /** Every copy of a lap position (`s + k·lapLength`) that falls inside a range. */
@@ -333,7 +359,8 @@ export function buildSideCamera(
   /** +1: yawed forward along the travel, −1: yawed back along it. */
   yawSign: number,
   ice = false,
-  lineup = 0
+  lineup = 0,
+  bank = 0
 ): CameraRig {
   const portrait = isPortrait(width, height);
   const frame = sampleTrack(geometry, playerS);
@@ -346,7 +373,7 @@ export function buildSideCamera(
   // Orbit the lens out in front of the line without moving any competitor.
   // Translating the eye creates parallax between lanes. Yaw alone leaves
   // both athletes on the same sightline whenever they skate abreast.
-  const orbit = ice ? yaw : opening.yaw * lineup;
+  const orbit = yaw;
   const sideDistance = ice
     ? BROADCAST.lowDistanceM
     : outerBoardLat(geometry.laneWidthM) + SIDE_VIEW.camBeyondBoardsM - playerLatM;
@@ -356,7 +383,7 @@ export function buildSideCamera(
   const cam = makeCamera(
     frame.x + frame.ox * camLatM + frame.hx * along,
     frame.y + frame.oy * camLatM + frame.hy * along,
-    ice ? BROADCAST.lowHeight : SIDE_VIEW.camHeightM,
+    ice ? BROADCAST.lowHeight : SIDE_VIEW.camHeightM + SIDE_VIEW.bendLiftM * bank,
     // Inward, yawed along the track so the ice recedes in a diagonal.
     -frame.ox * cosYaw + frame.hx * sinYaw,
     -frame.oy * cosYaw + frame.hy * sinYaw

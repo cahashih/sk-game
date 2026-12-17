@@ -1,3 +1,4 @@
+import { laneEdges, TRACK_SCENE as T } from '../config/trackScene';
 import { COACHES_CONFIG } from '../config/coaches';
 import { DISTANCES_CONFIG } from '../config/distances';
 import { computeDistanceRaceLayout, normalizeS } from '../engine/trackGeometry';
@@ -5,7 +6,6 @@ import type { RacePanoramaId, RaceSimulationState, StadiumConfig } from '../type
 import {
   lapShiftsNear,
   MIN_DEPTH_M,
-  outerBoardLat,
   projectSample,
   sampleTrack,
   sampleTrackRange,
@@ -14,6 +14,7 @@ import {
   type SceneCamera,
   type Shot,
   type TrackRange,
+  type TrackSample,
 } from './sceneCamera';
 import {
   eachLapCopy,
@@ -26,21 +27,23 @@ import {
   subSamples,
 } from './trackPrimitives';
 import { paintProps } from './trackProps';
+import { paintInfield } from './infield';
+import { isOutdoorsPanorama } from './backdrop';
 
 export { defaultPanorama, isOutdoorsPanorama, paintBackdrop, panoramaPath } from './backdrop';
 export { drawGroundSprite, RACE_PROP_SOURCES, RACE_PROPS } from './trackProps';
 /* ---------------------------------------------------------------------------------------------
    Palettes
    ------------------------------------------------------------------------------------------ */
-const RED_LINE = '#e0453a';
+const RED_LINE = '#c23c43';
 function resolveIceColors(hardness: StadiumConfig['iceHardness']): {
   far: string;
   mid: string;
   near: string;
 } {
-  if (hardness === 'hard') return { far: '#f6fdff', mid: '#d9f1fd', near: '#c2e7f8' };
-  if (hardness === 'medium') return { far: '#f0faff', mid: '#cfeafa', near: '#b8def4' };
-  return { far: '#e9f5fc', mid: '#c4e3f5', near: '#aed7ef' };
+  if (hardness === 'hard') return { far: '#f6fdff', mid: '#d9f1fd', near: '#aacce0' };
+  if (hardness === 'medium') return { far: '#f0faff', mid: '#d3e6ee', near: '#a6c4dc' };
+  return { far: '#e9f5fc', mid: '#c6dce9', near: '#9ab6cf' };
 }
 
 /* ---------------------------------------------------------------------------------------------
@@ -53,9 +56,9 @@ export function paintTrack(
   height: number,
   state: RaceSimulationState,
   stadium: StadiumConfig,
-  _panorama: RacePanoramaId,
+  panorama: RacePanoramaId,
   shot: Shot
-): void {
+): TrackSample | undefined {
   const cam = rig.cam;
   const geom = state.geometry;
   const player = state.skaters.find((s) => s.isPlayer) ?? state.skaters[0];
@@ -64,8 +67,7 @@ export function paintTrack(
   if (samples.length < 2) return;
 
   const laneW = geom.laneWidthM;
-  const boardsInner = -1.0;
-  const boardsOuter = outerBoardLat(laneW);
+  const { innerBoard: boardsInner, outerBoard: boardsOuter } = laneEdges(laneW);
   const framed = shot === 'chase_cam' || shot === 'head-on';
 
   // From the ice, both boards run away from the camera behind the skaters.
@@ -81,19 +83,25 @@ export function paintTrack(
   iceGrad.addColorStop(0.45, ice.mid);
   iceGrad.addColorStop(1, ice.near);
   const iceOuterLat = framed ? boardsOuter : boardsOuter + 10;
+  ctx.save();
+  ctx.beginPath();
+  const horizon = Math.max(0, rig.farBoardsY);
+  ctx.rect(0, horizon, width, height - horizon);
+  ctx.clip();
+  if (!framed && isOutdoorsPanorama(panorama)) paintInfield(ctx, cam, geom, width, height);
   fillBand(ctx, cam, samples, boardsInner, 0, iceOuterLat, 0, iceGrad);
 
   if (!framed) {
     // Snow banks soften the edge between the racing ice and the infield / apron.
-    fillBand(ctx, cam, samples, -4.4, 0, -3.2, 0, 'rgba(255, 255, 255, 0.34)');
-    fillBand(ctx, cam, samples, -3.2, 0, -2.2, 0, 'rgba(255, 255, 255, 0.6)');
-    fillBand(ctx, cam, samples, -2.2, 0, boardsInner, 0, 'rgba(255, 255, 255, 0.86)');
+    fillBand(ctx, cam, samples, boardsInner - 0.34, 0, boardsInner, 0, '#f4f9fe');
+    fillBand(ctx, cam, samples, boardsInner - 0.07, 0, boardsInner, 0, '#bfd3e4');
     fillBand(ctx, cam, samples, boardsOuter, 0, boardsOuter + 1.2, 0, 'rgba(255, 255, 255, 0.8)');
   }
 
   paintIceTexture(ctx, cam, state, range, width);
   paintMarkings(ctx, cam, state, range);
-  paintProps(ctx, cam, state, range, shot);
+  ctx.restore();
+  return paintProps(ctx, cam, state, range);
 }
 
 /** Skate scratches and snow dust fixed to the ice: they stream past and sell the speed. */
@@ -119,7 +127,11 @@ function paintIceTexture(
   for (let i = 0; i < pools; i++) {
     const s = (i * lapL) / pools;
     if (!lapShiftsNear(s, sLo, sHi, lapL).length) continue;
-    const light = projectSample(cam, sampleTrack(geom, s), i % 2 === 0 ? 0.37 : geom.laneWidthM + 0.41);
+    const light = projectSample(
+      cam,
+      sampleTrack(geom, s),
+      i % 2 === 0 ? 0.37 : geom.laneWidthM + 0.41
+    );
     if (!inFrame(light) || light.depth < 2.8) continue;
     ctx.save();
     ctx.translate(light.x, light.y);
@@ -131,12 +143,37 @@ function paintIceTexture(
     g.addColorStop(1, '#e5ffff00');
     ctx.fillStyle = g;
     ctx.fillRect(-1, -1, 2, 2);
-    ctx.fillStyle = '#ffffff92';
-    for (let k = 0; k < 4; k++) ctx.fillRect(-0.22 + 0.12 * k, -0.04, 0.086, 0.084);
     ctx.restore();
   }
 
+  // Ribbons of shallow, scored ice. Stable world seeds keep the highlights
+  // attached to the surface during acceleration, replay and lane changes.
+  const segments = Math.ceil(lapL / T.frostPitch);
+  const step = lapL / segments;
   ctx.lineCap = 'round';
+  ctx.lineWidth = 0.85;
+  for (const shade of [0, 1]) {
+    ctx.strokeStyle = shade ? 'rgba(255,255,255,.45)' : 'rgba(47,94,137,.115)';
+    ctx.beginPath();
+    for (let k = Math.floor(sLo / step); k <= sHi / step; k++) {
+      const row = ((k % segments) + segments) % segments;
+      const a = sampleTrack(geom, k * step);
+      const b = sampleTrack(geom, (k + 1) * step);
+      for (let j = 0; j < T.frostCount; j++) {
+        const seed = row * T.frostCount + j;
+        const lat = (hash01(seed * 3.73) * 2.26 - 0.63) * geom.laneWidthM + shade * 0.018;
+        const p = projectSample(cam, a, lat);
+        const q = projectSample(cam, b, lat + (hash01(seed * 7.1) - 0.5) * 0.75);
+        if (p.depth < MIN_DEPTH_M || q.depth < MIN_DEPTH_M || (!inFrame(p) && !inFrame(q)))
+          continue;
+        const start = hash01(seed * 5.2) * 0.68;
+        const end = start + 0.05 + hash01(seed * 2.4) * 0.46;
+        ctx.moveTo(p.x + start * (q.x - p.x), p.y + start * (q.y - p.y));
+        ctx.lineTo(p.x + end * (q.x - p.x), p.y + end * (q.y - p.y));
+      }
+    }
+    ctx.stroke();
+  }
   for (let i = 0; i < 150; i += 1) {
     const lat = -0.3 + hash01(i * 7.7) * 6.1;
     const len = 1.2 + hash01(i * 5.3) * 3.8;
@@ -145,7 +182,7 @@ function paintIceTexture(
       const b = projectSample(cam, sampleTrack(geom, s + len), lat);
       if (!inFrame(a) || !inFrame(b)) continue;
       ctx.strokeStyle = `rgba(255, 255, 255, ${(0.2 + hash01(i * 11.9) * 0.22).toFixed(3)})`;
-      ctx.lineWidth = Math.max(1, Math.min(3, a.pxPerM * 0.035));
+      ctx.lineWidth = Math.max(0.55, Math.min(1.5, a.pxPerM * 0.012));
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
@@ -160,7 +197,7 @@ function paintIceTexture(
       if (!inFrame(pt)) continue;
       ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, Math.max(0.7, Math.min(2.6, pt.pxPerM * 0.025)), 0, Math.PI * 2);
+      ctx.arc(pt.x, pt.y, Math.max(0.7, Math.min(1.35, pt.pxPerM * 0.008)), 0, Math.PI * 2);
       ctx.fill();
     }
   }
@@ -177,18 +214,13 @@ function paintMarkings(
   const laneW = geom.laneWidthM;
   const lapL = geom.lapLengthM;
   const { samples, sLo, sHi } = range;
-  const lineInner = -0.5;
-  const divider = laneW * 0.5;
-  const lineOuter = laneW * 1.5;
-  const boardsInner = -1.0;
-
-  // Red ISU lane lines, as on the approved frames.
-  paintLine(ctx, cam, samples, lineInner, 0.2, RED_LINE);
-  paintLine(ctx, cam, samples, lineOuter, 0.2, RED_LINE);
+  const { inner: lineInner, divider, outer: lineOuter } = laneEdges(laneW);
+  paintLine(ctx, cam, samples, lineInner, T.redWidth, RED_LINE);
+  paintLine(ctx, cam, samples, lineOuter, T.redWidth, RED_LINE);
   if (DISTANCES_CONFIG[state.distanceId].hasCrossovers) {
-    paintDashedLine(ctx, cam, geom, divider, 0.16, 'rgba(224, 69, 58, 0.82)', sLo, sHi, 1.5, 1.1);
+    paintDashedLine(ctx, cam, geom, divider, T.dividerWidth, '#c94349', sLo, sHi, 1.5, 1.1);
   } else {
-    paintLine(ctx, cam, samples, divider, 0.14, 'rgba(255, 255, 255, 0.62)');
+    paintLine(ctx, cam, samples, divider, T.dividerWidth, 'rgba(255,255,255,.62)');
   }
 
   paintIdealLine(ctx, cam, state, range);
@@ -201,12 +233,12 @@ function paintMarkings(
       fillBand(
         ctx,
         cam,
-        subSamples(geom, s - 0.15, s + 0.15),
+        subSamples(geom, s - T.redWidth / 2, s + T.redWidth / 2),
         lineInner,
         LINE_HZ,
         divider,
         LINE_HZ,
-        '#f8fafc'
+        RED_LINE
       );
     }
     for (const s of lapShiftsNear(layout.outerStartS, sLo, sHi, lapL)) {
@@ -214,41 +246,20 @@ function paintMarkings(
       fillBand(
         ctx,
         cam,
-        subSamples(geom, s - 0.15, s + 0.15),
+        subSamples(geom, s - T.redWidth / 2, s + T.redWidth / 2),
         divider,
         LINE_HZ,
         lineOuter,
         LINE_HZ,
-        '#f8fafc'
+        RED_LINE
       );
     }
   }
 
-  // Finish line: a checkered timing strip across both lanes, under a timing beam.
+  // A single timing plane shared with the two photo sensors and gantry.
   for (const s of lapShiftsNear(0, sLo, sHi, lapL)) {
-    fillBand(
-      ctx,
-      cam,
-      subSamples(geom, s - 0.3, s + 0.3),
-      boardsInner + 0.4,
-      LINE_HZ,
-      lineOuter,
-      LINE_HZ,
-      '#ffffff'
-    );
-    const cols = 12;
-    const span = (lineOuter - boardsInner - 0.4) / cols;
-    for (let half = 0; half < 2; half += 1) {
-      const cells = subSamples(geom, s - 0.3 + half * 0.3, s + half * 0.3);
-      for (let col = half; col < cols; col += 2) {
-        const latA = boardsInner + 0.4 + span * col;
-        fillBand(ctx, cam, cells, latA, 0.006, latA + span, 0.006, RED_LINE);
-      }
-    }
-    if (state.phase !== 'countdown' && state.phase !== 'dq') {
-      const beam = subSamples(geom, s - 0.02, s + 0.02);
-      fillBand(ctx, cam, beam, lineInner, 0.46, lineOuter, 0.5, 'rgba(248, 113, 113, 0.6)');
-    }
+    const stripe = subSamples(geom, s - T.redWidth / 2, s + T.redWidth / 2);
+    fillBand(ctx, cam, stripe, lineInner, LINE_HZ, lineOuter, LINE_HZ, RED_LINE);
   }
 
   paintCrossoverCorridor(ctx, cam, state, range);
@@ -276,7 +287,7 @@ function paintIdealLine(
         cam,
         geom,
         baseLat - 0.2,
-        0.14,
+        T.redWidth,
         'rgba(52, 211, 153, 0.92)',
         fromS,
         toS,
@@ -306,8 +317,9 @@ function paintCrossoverCorridor(
   const laneW = geom.laneWidthM;
   const { sLo, sHi } = range;
   const { startS, endS } = geom.crossoverZone;
-  const edgeLats = [-0.3, laneW * 1.5] as const;
-  const fill = isActive ? 'rgba(34, 211, 238, 0.16)' : 'rgba(148, 163, 184, 0.14)';
+  const { inner, outer } = laneEdges(laneW);
+  const edgeLats = [inner, outer];
+  const fill = isActive ? 'rgba(34, 211, 238, 0.052)' : 'rgba(148, 163, 184, 0.028)';
 
   for (const s of lapShiftsNear(startS, sLo, sHi, geom.lapLengthM)) {
     const corridorLenM = endS - startS;
@@ -316,7 +328,7 @@ function paintCrossoverCorridor(
 
     // Glowing rails along both edges of the corridor.
     ctx.strokeStyle = isActive ? 'rgba(34, 211, 238, 0.85)' : 'rgba(148, 163, 184, 0.6)';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 0.8;
     ctx.setLineDash(isActive ? [] : [8, 7]);
     for (const lat of edgeLats) {
       let started = false;
@@ -354,7 +366,7 @@ function paintCorridorChevrons(
   const chevronLenM = 2.6;
   const shift = (state.raceClockSec * 1.7) % 1;
   const chevron = (tipS: number): void => {
-    const left = projectSample(cam, sampleTrack(geom, tipS - chevronLenM), 0.2);
+    const left = projectSample(cam, sampleTrack(geom, tipS - chevronLenM), -laneW * 0.32);
     const tip = projectSample(cam, sampleTrack(geom, tipS), laneW * 0.5);
     const right = projectSample(cam, sampleTrack(geom, tipS - chevronLenM), laneW * 1.4);
     if (left.depth < MIN_DEPTH_M || tip.depth < MIN_DEPTH_M || right.depth < MIN_DEPTH_M) return;
