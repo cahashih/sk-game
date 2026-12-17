@@ -14,6 +14,7 @@ export const MOTION = {
   bankResponse: 5.2,
   fatigueResponse: 2.4,
   maxTuckRate: 4.8,
+  armSettleTurn: 0.8,
   driveStart: 0.19,
   toeRelease: 0.445,
   clapAngle: 0.28,

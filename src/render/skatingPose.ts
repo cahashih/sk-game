@@ -1,7 +1,7 @@
 import { RUN_UP } from '../config/raceControl';
 import { SKATING_POSE as P, STRIDE } from '../config/animation';
 import { MOTION, TECHNIQUES } from '../config/skatingMotion';
-import type { StridePose } from './skaterAnimation';
+import { turnArmSwing, type StridePose } from './skaterAnimation';
 
 // Athlete coordinates in metres: x forward, y right, z above the ice.
 export interface Joint {
@@ -204,10 +204,11 @@ export function skatingPose(m: StridePose, distanceM: number, remainingM: number
   function arm(side: -1 | 1): SkateArm {
     const stroke = side * mix(-1, Math.cos(phase - 0.32), release);
     const reach = 0.5 + 0.5 * stroke;
-    const tucked =
+    const straightDrive =
       m.arms === undefined
-        ? Math.max(tuck, side === -1 ? m.turn * (1 - 0.88 * power) * (1 - coast) : 0)
-        : Math.max(0, Math.min(1, (side === -1 ? 2 : 1) - m.arms)) * amplitude;
+        ? 1 - tuck
+        : Math.max(0, Math.min(1, m.arms - (side === -1 ? 1 : 0)));
+    const tucked = (1 - turnArmSwing(straightDrive, side === -1, m.turn)) * amplitude;
     const shoulder = {
       x: chest.x + 0.067 * stroke + 0.033 * side * roll,
       y: chest.y + side * P.shoulderHalfWidth * (m.women ? 0.9 : 1) * style.build,

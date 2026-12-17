@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createHomeCareer } from '../src/config/athlete';
 import { POWER, TURN } from '../src/config/raceControl';
+import { DISTANCE_ORDER } from '../src/config/distances';
+import { skatingPose } from '../src/render/skatingPose';
 import { HOME_RINK } from '../src/config/stadiums';
 import { buildPlayerSkaterProfile } from '../src/meta/careerLogic';
 import { normalizePower, powerOutput } from '../src/engine/powerControl';
@@ -140,6 +142,27 @@ describe('single turn window per straight', () => {
 });
 
 describe('sprint technique and fall pose', () => {
+  it.each(DISTANCE_ORDER)('keeps the left glove at the waist and swings the right on %s turns', distance => {
+    for (const power of [25, 70, 100]) {
+      const arms = armDrive(distance, 200, power, 1);
+      const right: number[] = [];
+      const canvasRight: number[] = [];
+      for (let i = 0; i < 24; i++) {
+        const pose = { arms, turn: 1, lean: -0.5, cycle: i / 24, effort: power / 100,
+          tuck: 0, impulse: 0, burst: false };
+        const { bones } = raceStride(pose, 200, 300).frame;
+        const local = bones.handL.origin.clone().sub(bones.hips.origin)
+          .applyQuaternion(bones.waist.q.clone().invert());
+        expect(local.z).toBeCloseTo(-0.134, 3);
+        right.push(bones.handR.origin.z);
+        const flat = skatingPose(pose, 200, 300);
+        expect(flat.leftArm.hand.x).toBeLessThan(flat.chest.x);
+        canvasRight.push(flat.rightArm.hand.x);
+      }
+      for (const z of [right, canvasRight])
+        expect(Math.max(...z) - Math.min(...z)).toBeGreaterThan(0.35);
+    }
+  });
   it('keeps both arms for 500 and changes from two to one on 1000 only after launch', () => {
     for (const bend of [0, 1]) {
       expect(armDrive('500m', 210, 25, bend)).toBe(2);

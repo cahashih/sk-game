@@ -8,7 +8,7 @@ function ramp(t: number) {
   return u * u * (3 - 2 * u);
 }
 
-/** 0 = hands behind the back, 1 = outside arm, 2 = both arms. */
+/** Power demand before cornering. 0 = back, 1 = right arm, 2 = both. */
 export function armDrive(distance: DistanceId, metres: number, power: number, bend: number) {
   if (distance === '500m') return 2;
   const launch = 1 - ramp(metres / POWER.launchArmsM);
@@ -18,6 +18,13 @@ export function armDrive(distance: DistanceId, metres: number, power: number, be
       ? 1
       : Math.max(bend, ramp((power - POWER.eco) / (POWER.outsideArm - POWER.eco)));
   return Math.max(2 * launch, outside + inside, distance === '1000m' ? 1 + launch : 0);
+}
+
+/** Use the already smoothed bank transition, including replay and AI poses.
+ * The left wrist settles before the apex and the right arm stays free. */
+export function turnArmSwing(drive: number, left: boolean, turn: number) {
+  const blend = ramp(turn / MOTION.armSettleTurn);
+  return drive + (Number(!left) - drive) * blend;
 }
 
 export function fallPose(remaining: number) {

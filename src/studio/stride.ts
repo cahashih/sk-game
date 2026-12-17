@@ -2,7 +2,7 @@ import { Euler, Quaternion, Vector3 } from 'three';
 import { RACE_MODEL as M } from '../config/raceModel';
 import { RUN_UP, TURN } from '../config/raceControl';
 import { STUDIO as C } from '../config/studioMotion';
-import { bankAngle } from '../render/skaterAnimation';
+import { bankAngle, turnArmSwing } from '../render/skaterAnimation';
 import rig from './mesh/suit.json';
 import { smooth, straightFoot, straightPelvis } from './straight';
 
@@ -293,11 +293,12 @@ export function sampleStride(
     const forward =
       (0.5 - 0.5 * sign * cos(phase - cue.phaseLag)) * moving +
       (sign < 0 ? start * 0.74 + line * 0.97 : line * 0.05);
-    const drive =
+    const straightDrive =
       stance?.arms === undefined
         ? sprint
         : Math.min(1, Math.max(0, stance.arms - (side === 'L' ? 1 : 0)));
-    const tuck = (1 - drive) * (stance?.arms === undefined && side === 'R' ? 1 - bend : 1) * moving;
+    const drive = turnArmSwing(straightDrive, side === 'L', bend);
+    const tuck = (1 - drive) * moving;
     // At the two reversals the hand follows the elbow instead of rotating
     // the whole arm as one rigid lever. Preserve the exact brow contact.
     const recoil = sign * sin(phase - cue.phaseLag) * moving * (1 - tuck);
@@ -315,8 +316,7 @@ export function sampleStride(
         upperLength
       );
     const reach = vec(-sign * 0.38 * forward, -cos(lower), sin(lower)).normalize();
-    // On a distance straight both wrists rest at the lumbar seam. Release
-    // the outside arm on entering the curve, both arms at sprint pace.
+    // The wrist follows the waist as the torso banks and the pelvis shifts.
     const rest = vec(sign * 0.056, 0.124, -0.151 + sign * 0.017)
       .applyQuaternion(bones.waist.q)
       .add(hip);
