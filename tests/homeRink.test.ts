@@ -96,6 +96,7 @@ describe('home rink', () => {
   });
   it('starts on 400 m with matched blades and preserves every arena in map order', () => {
     const state = createHomeCareer();
+    expect(state.cameraPref).toBe('tv_oval');
     expect(state.selectedStadiumId).toBe('vologda_lokomotiv');
     expect(state.unlockedStadiumIds).toContain(state.selectedStadiumId);
     expect(state.selectedTrackLengthM).toBe(400);

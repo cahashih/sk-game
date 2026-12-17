@@ -121,7 +121,7 @@ export function createInitialCareerState(): CareerState {
     category: 'men',
     lang: 'ru',
     soundMuted: false,
-    cameraPref: 'auto',
+    cameraPref: 'tv_oval',
     coins: 300,
     ratingPoints: 0,
     day: 1,

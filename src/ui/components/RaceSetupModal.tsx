@@ -41,7 +41,7 @@ export interface RaceSetupModalProps {
   onCustomInputBlur: () => void;
 }
 
-const CAMERA_MODES: readonly CameraPreference[] = ['auto', 'tv_oval', 'chase_cam', 'ice_level'];
+const CAMERA_MODES: readonly CameraPreference[] = ['tv_oval', 'auto', 'chase_cam', 'ice_level'];
 
 function distanceTileIcon(id: DistanceId) {
   switch (id) {
