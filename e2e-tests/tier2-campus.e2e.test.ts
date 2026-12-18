@@ -18,23 +18,22 @@ it('keeps the hub usable when changing category, event, screen size and orientat
       const inspect = () =>
         browser.evaluate(async () => {
           await document.fonts.ready;
-          const photo = document.querySelector<HTMLImageElement>('.hub__bg')!;
+          const hero = document.querySelector<HTMLImageElement>('[data-testid=hub-hero-img]')!;
+          const bg = document.querySelector<HTMLImageElement>('.hub__bg')!;
           const icon = document.querySelector<HTMLImageElement>('[data-testid=nav-career] img')!;
-          await Promise.all([photo.decode(), icon.decode()]);
+          await Promise.all([hero.decode(), icon.decode()]);
           const issues: string[] = [];
           const portrait = matchMedia('(orientation:portrait)').matches;
           if (document.documentElement.scrollWidth > innerWidth) issues.push('horizontal overflow');
-          if (portrait) {
-            if (photo.currentSrc !== icon.currentSrc) issues.push('portrait mismatch');
-            const hero = photo.getBoundingClientRect();
-            const buttons = document.querySelector('.dock')!.getBoundingClientRect();
-            const top = document.querySelector('.hub-top')!.getBoundingClientRect();
-            if (
-              hero.top + hero.height * 0.23 < top.bottom ||
-              hero.top + hero.height * 0.66 > buttons.top
-            )
-              issues.push('obscured athlete');
-          }
+          if (!portrait) await bg.decode();
+          const heroBox = hero.getBoundingClientRect();
+          const buttons = document.querySelector('.dock')!.getBoundingClientRect();
+          const top = document.querySelector('.hub-top')!.getBoundingClientRect();
+          if (
+            heroBox.top + heroBox.height * 0.08 < top.bottom ||
+            heroBox.bottom > buttons.top + 8
+          )
+            issues.push('obscured athlete');
           const controls = Array.from(
             document.querySelectorAll<HTMLButtonElement>('.hub button[data-testid]')
           ).filter((b) => b.offsetWidth && b.offsetHeight);
@@ -78,12 +77,12 @@ it('keeps the hub usable when changing category, event, screen size and orientat
                 issues.push(b.dataset.testid + ' / ' + other.dataset.testid);
             }
           }
-          return { issues, src: photo.currentSrc };
+          return { issues, heroSrc: hero.currentSrc, bgSrc: bg.currentSrc };
         });
       await browser.waitForSelector('[data-testid=quick-hub]');
       const initial = await inspect();
       expect(initial.issues).toEqual([]);
-      expect(initial.src).toContain('skater_men.webp');
+      expect(initial.heroSrc).toContain('hero/men_0.webp');
       await click('btn-open-setup');
       await browser.waitForSelector('.modal-layer:not([hidden])');
       await click('category-btn-women');
@@ -98,9 +97,10 @@ it('keeps the hub usable when changing category, event, screen size and orientat
         MIN_MOBILE_VIEWPORT,
       ]) {
         await browser.setViewport(size);
-        const { issues, src } = await inspect();
+        const { issues, heroSrc, bgSrc } = await inspect();
         expect(issues).toEqual([]);
-        expect(src).toContain(size.mobile ? 'skater_women.webp' : 'campus_twilight.webp');
+        expect(heroSrc).toContain('hero/women_0.webp');
+        if (!size.mobile) expect(bgSrc).toContain('finish_ice.webp');
       }
       expect(browser.pageErrors).toEqual([]);
       expect(browser.consoleErrors).toEqual([]);

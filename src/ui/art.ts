@@ -7,7 +7,7 @@ import type { EvskRankId, GearSlot, SkaterSkinId, TrainingCampId } from '../type
  */
 export const ART = {
   backgrounds: {
-    hubDesktop: './ui/campus_twilight.webp',
+    hubDesktop: './ui/finish_ice.webp',
     finishIce: './ui/finish_ice.webp',
     russiaMap: './ui/russia_map_clean.webp',
     workshop: './ui/workshop_clean.webp',

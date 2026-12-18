@@ -24,6 +24,7 @@
     background: url('/ui/finish_ice.webp') center / cover;
     mask-image: linear-gradient(transparent,black 10% 92%,transparent);
     grid-row: 2;
+    grid-column: 1;
     position: relative;
     inset: auto;
     width: auto;
@@ -31,17 +32,48 @@
     transform: none;
     margin-inline: calc(-1 * var(--edge) - var(--safe-l)) calc(-1 * var(--edge) - var(--safe-r));
   }
-  .hub__scene picture {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: min(111%, 156cqh);
-    height: auto;
-    filter: drop-shadow(2px 6px 6px #06245580);
-  }
   .hub__bg {
-    height: auto;
+    display: none;
+  }
+  .hub-hero {
+    position: relative;
+    inset: auto;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    grid-row: 2;
+    grid-column: 1;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+    overflow: hidden;
+    align-items: flex-end;
+    justify-content: center;
+    padding-block: 2px 14px;
+    z-index: 1;
+  }
+  .hub:has(.ghost-banner) .hub-hero {
+    height: 100%;
+  }
+  .hub-hero::before {
+    bottom: 14px;
+    width: min(46%, 170px);
+    height: 5.5%;
+  }
+  .hub-hero__reflection {
+    bottom: 14px;
+    max-height: calc(100% - 16px);
+    opacity: 0.24;
+  }
+  .hub-hero__img {
+    height: 100%;
+    max-height: 100%;
+    width: auto;
+    max-width: 92%;
+    object-fit: contain;
+    object-position: center bottom;
+    filter: drop-shadow(0 8px 14px rgba(4, 18, 46, 0.52));
   }
   .hub-top,
   .dock,
@@ -251,7 +283,8 @@
   .hub:has(.hub-flags:not(:empty)) .hub-rings {
     display: none;
   }
-  .hub:has(.ghost-banner) .hub__scene {
+  .hub:has(.ghost-banner) .hub__scene,
+  .hub:has(.ghost-banner) .hub-hero {
     margin-top: 42px;
   }
   .hub:has(.ghost-banner) .hub-rings {

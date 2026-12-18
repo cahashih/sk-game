@@ -1,4 +1,4 @@
-import { portraitPath } from '../../config/appearance';
+import { heroPath, portraitPath } from '../../config/appearance';
 import { MapPin, Play, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
@@ -76,6 +76,7 @@ export function QuickStartHub({
   const highFatigue = isHighFatigue(career.fatigue);
   const isExhibition = !distCfg.officialEvskCategories.includes(career.category);
   const portrait = portraitPath(category, career.faces?.[category], 'race');
+  const hero = heroPath(category, career.faces?.[category]);
 
   const handleTrackPresetChange = (val: string | number | 'custom') => {
     soundEngine.unlock();
@@ -165,7 +166,24 @@ export function QuickStartHub({
   };
   return (
     <div className="hub" data-testid="quick-hub">
-      <CampusScene {...{ lang, dockTargets, portrait, handleStart }} />
+      <CampusScene />
+      <div className="hub-hero" data-testid="hub-hero" aria-hidden="true">
+        <img
+          className="hub-hero__reflection"
+          src={hero}
+          alt=""
+          draggable={false}
+          decoding="async"
+        />
+        <img
+          className="hub-hero__img"
+          data-testid="hub-hero-img"
+          src={hero}
+          alt=""
+          draggable={false}
+          decoding="async"
+        />
+      </div>
       <CampusHeader
         {...{ lang, portrait, onOpenCareer, onOpenEvsk }}
         onOpenLeaderboards={onOpenLeaderboards ?? onOpenStadiums}

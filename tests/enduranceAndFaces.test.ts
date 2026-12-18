@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createHomeCareer } from '../src/config/athlete';
-import { FACES, portraitPath } from '../src/config/appearance';
+import { FACES, heroPath, portraitPath } from '../src/config/appearance';
 import { HOME_RINK } from '../src/config/stadiums';
 import { STEADY } from '../src/config/endurance';
 import { buildPlayerSkaterProfile } from '../src/meta/careerLogic';
@@ -141,6 +141,7 @@ describe('athlete identity', () => {
         expect(model.body.material.uniforms.division.value).toBe(Number(category === 'women'));
         for (const pose of ['', 'win', 'rest', 'race'] as const)
           expect(existsSync('public/' + portraitPath(category, id, pose))).toBe(true);
+        expect(existsSync('public/' + heroPath(category, id))).toBe(true);
       }
     model.dispose();
   });

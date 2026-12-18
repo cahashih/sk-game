@@ -122,9 +122,12 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
       'input-custom-track-length',
       'select-camera-mode',
       'btn-start-race',
+      'hub-hero',
+      'hub-hero-img',
     ]) {
       expect(html).toContain(`data-testid="${id}"`);
     }
+    expect(html).toContain('./ui/hero/men_0.webp');
     expect(RAW_KEY_RE.test(html)).toBe(false);
 
     const ghost = createSeededRivalGhost('yard_sshor', '500m', 333, 'men', 'FriendGhost');

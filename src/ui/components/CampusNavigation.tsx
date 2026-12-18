@@ -4,41 +4,6 @@ import { ART } from '../art';
 import { click } from '../click';
 import { ArtIcon } from '../components/ArtIcon';
 
-/** Building hotspots of the sport base, in percent of the 16:9 campus art. */
-const CAMPUS_HOTSPOTS: ReadonlyArray<{
-  target: DockKey;
-  testId: string;
-  left: number;
-  top: number;
-  icon: string;
-  labelKey: string;
-}> = [
-  {
-    target: 'gear',
-    testId: 'hub-hotspot-workshop',
-    left: 17,
-    top: 30.5,
-    icon: 'workshop',
-    labelKey: 'quickSetup.tileWorkshop',
-  },
-  {
-    target: 'camps',
-    testId: 'hub-hotspot-gym',
-    left: 69,
-    top: 27.5,
-    icon: 'stopwatch',
-    labelKey: 'quickSetup.tileGym',
-  },
-  {
-    target: 'map',
-    testId: 'hub-hotspot-arena',
-    left: 89.5,
-    top: 41,
-    icon: 'map',
-    labelKey: 'hub.hotspotArena',
-  },
-];
-
 export type DockKey = 'gear' | 'coach' | 'map' | 'awards' | 'camps';
 
 /** The portrait dock also links to the rank book through the header shield. */
@@ -90,53 +55,12 @@ interface CampusProps {
   lang: SupportedLang;
   dockTargets: Record<DockKey, () => void>;
 }
-/** Keep the scene in the original 16:9 art coordinates so buttons stay over their buildings. */
-export function CampusScene({
-  lang,
-  dockTargets,
-  portrait,
-  handleStart,
-}: CampusProps & { portrait: string; handleStart: () => void }) {
+/** Full-bleed eye-level twilight ice arena scene backing the hub hero. */
+export function CampusScene() {
   return (
     <div className="hub__scene">
-      <picture>
-        <source media="(orientation: portrait)" srcSet={portrait} />
-        <img className="hub__bg" src={ART.backgrounds.hubDesktop} alt="" draggable={false} />
-      </picture>
+      <img className="hub__bg" src={ART.backgrounds.hubDesktop} alt="" draggable={false} />
       <div className="campus-snow" aria-hidden="true" />
-
-      {CAMPUS_HOTSPOTS.map((spot) => (
-        <button
-          key={spot.testId}
-          type="button"
-          className={`hotspot hotspot--${spot.target}`}
-          data-testid={spot.testId}
-          style={{ left: `${spot.left}%`, top: `${spot.top}%` }}
-          aria-label={t(lang, spot.labelKey)}
-          title={t(lang, spot.labelKey)}
-          onClick={click(dockTargets[spot.target])}
-        >
-          <span className="hotspot__badge" aria-hidden="true">
-            <ArtIcon src={ART.icon(spot.icon)} alt="" />
-          </span>
-          <span className="hotspot__label" aria-hidden="true">
-            {t(lang, spot.labelKey)}
-          </span>
-        </button>
-      ))}
-      <button
-        type="button"
-        className="hotspot hotspot--ice"
-        data-testid="hub-hotspot-ice"
-        style={{ left: '49.4%', top: '56%' }}
-        aria-label={t(lang, 'hub.hotspotIce')}
-        title={t(lang, 'hub.hotspotIce')}
-        onClick={click(handleStart)}
-      >
-        <span className="hotspot__label" aria-hidden="true">
-          {t(lang, 'hub.hotspotIce')}
-        </span>
-      </button>
     </div>
   );
 }
