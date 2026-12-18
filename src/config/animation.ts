@@ -13,7 +13,7 @@ export const SIDE_VIEW = {
   portraitAnchorFeetY: 0.72,
   portraitSkaterHeightRatio: 0.21,
   portraitZoomMin: 0.8,
-  camHeightM: 2.72,
+  camHeightM: 3.4,
   camBeyondBoardsM: 8.8,
   yawRad: 27 * DEG,
   zoomMin: 0.77,

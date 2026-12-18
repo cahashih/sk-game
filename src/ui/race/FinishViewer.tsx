@@ -5,6 +5,7 @@ import { getStadiumById } from '../../config/stadiums';
 import { t } from '../../i18n';
 import type { FinishReplay } from '../../render/finishReplay';
 import type { RaceModels } from '../../render/raceModels';
+import type { RaceWorld } from '../../render/raceWorld';
 import { OvalRenderer } from '../../render/OvalRenderer';
 import type { SupportedLang } from '../../types/domain';
 import { formatRaceTime } from '../format';
@@ -19,6 +20,7 @@ const views = [
 interface Props {
   replay: FinishReplay;
   models: RaceModels;
+  world?: RaceWorld;
   art: RaceArtPlan;
   lang: SupportedLang;
   paused: boolean;
@@ -46,6 +48,7 @@ export function FinishViewer(props: Props) {
 function Player({
   replay,
   models,
+  world,
   art,
   lang,
   paused,
@@ -54,7 +57,7 @@ function Player({
 }: Props & { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [renderer] = useState(() => new OvalRenderer(models));
+  const [renderer] = useState(() => new OvalRenderer(models, world));
   const [shot, setShot] = useState<(typeof views)[number][0]>('tv_oval');
   const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(true);

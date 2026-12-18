@@ -55,13 +55,16 @@ import {
   projectSample,
   resolveEffectiveCameraMode,
   sampleTrack,
+  sampleTrackRange,
   screenMotionSign,
   type ActiveCameraMode,
   type CameraRig,
   type SceneCamera,
   type Shot,
+  type TrackSample,
 } from './sceneCamera';
 import type { RaceModels } from './raceModels';
+import type { RaceWorld } from './raceWorld';
 import type { StridePose } from './skaterAnimation';
 import { SkaterAnimation } from './skaterAnimation';
 import {
@@ -74,7 +77,14 @@ import {
   type IceSprayParticle,
   type SkaterView,
 } from './SkaterPainter';
-import { isOutdoorsPanorama, paintBackdrop, paintTrack } from './trackPaint';
+import {
+  isOutdoorsPanorama,
+  paintBackdrop,
+  paintCrossoverCorridor,
+  paintIdealLine,
+  paintProps,
+  paintTrack,
+} from './trackPaint';
 import { paintFinishGantry } from './finishGantry';
 
 export type { ActiveCameraMode };
@@ -125,7 +135,10 @@ export interface TrackedSkater {
  * ribbon. Everything else is painted with radial gradients, images and flat fills.
  */
 export class OvalRenderer {
-  constructor(private readonly models?: RaceModels) {}
+  constructor(
+    private readonly models?: RaceModels,
+    private readonly world?: RaceWorld
+  ) {}
   private readonly trails = new IceTrails();
   private readonly transition = new LensTransition();
   private speedBlend = 0;
@@ -407,10 +420,31 @@ export class OvalRenderer {
     ctx.clearRect(0, 0, width, height);
     const blur =
       options.replay || shot === 'head-on' || state.phase === 'finished' ? 0 : this.speedBlend;
-    paintBackdrop(ctx, rig, width, height, panorama, this.panoScrollPx, blur, stadium.id);
-    const gate = paintTrack(ctx, rig, width, height, state, stadium, panorama, shot);
+    const worldCanvas = this.world?.render(cam, width, height, state, stadium, panorama, shot);
+    if (this.world && ctx.canvas?.dataset) {
+      const worldBackend = worldCanvas ? 'webgl3d' : 'canvas';
+      if (ctx.canvas.dataset.worldRenderer !== worldBackend) {
+        ctx.canvas.dataset.worldRenderer = worldBackend;
+      }
+    }
+    let gate: TrackSample | undefined;
+    if (worldCanvas) {
+      ctx.drawImage(worldCanvas, 0, 0, width, height);
+      const range = sampleTrackRange(shot, geom, player.sAlongOval);
+      ctx.save();
+      ctx.beginPath();
+      const horizon = Math.max(0, rig.horizonY);
+      ctx.rect(0, horizon, width, height - horizon);
+      ctx.clip();
+      paintIdealLine(ctx, cam, state, range);
+      paintCrossoverCorridor(ctx, cam, state, range);
+      ctx.restore();
+      gate = paintProps(ctx, cam, state, range, { skipCurveBlocks: true });
+    } else {
+      paintBackdrop(ctx, rig, width, height, panorama, this.panoScrollPx, blur, stadium.id);
+      gate = paintTrack(ctx, rig, width, height, state, stadium, panorama, shot);
+    }
     this.trails.paint(ctx, cam, this.renderClockSec, width, height);
-
     const view: SkaterView = shot === 'chase_cam' ? 'chase' : shot === 'head-on' ? 'front' : 'side';
     const tracked = this.trackSkaters(cam, state, view, shot, width, height, options, lineup);
     const ghostDeltaSec = options.ghostRun

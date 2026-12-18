@@ -41,6 +41,7 @@ function RaceAttempt({
     controls,
     replay,
     models,
+    world,
     resultsReady,
     recordedGhost,
   } = useRaceLoop();
@@ -86,6 +87,7 @@ function RaceAttempt({
           art={art}
           replay={replay}
           models={models}
+          world={world}
           lang={career.lang}
           paused={isPaused}
         />

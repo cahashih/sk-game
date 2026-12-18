@@ -15,6 +15,7 @@ import { stepRaceSimulation } from '../../engine/raceSimulation';
 import { t } from '../../i18n';
 import { FinishReplay } from '../../render/finishReplay';
 import { RaceModels } from '../../render/raceModels';
+import { RaceWorld } from '../../render/raceWorld';
 import { OvalRenderer } from '../../render/OvalRenderer';
 import { platformService } from '../../sdk/platform';
 import { useGameStore } from '../../store/gameStore';
@@ -53,7 +54,8 @@ export function useRaceLoop() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [replay] = useState(() => new FinishReplay());
   const [models] = useState(() => new RaceModels());
-  const renderer = useState(() => new OvalRenderer(models))[0];
+  const [world] = useState(() => new RaceWorld());
+  const renderer = useState(() => new OvalRenderer(models, world))[0];
   const simRef = useRef<RaceSimulationState>(initialRace.sim);
   const ghostBufferRef = useRef<GhostBuffer>(initialRace.ghostBuffer);
   const art = initialRace.art;
@@ -106,7 +108,11 @@ export function useRaceLoop() {
         platformService.gameplayStop();
       } else if (ready.current && !raceEndedRef.current) platformService.gameplayStart();
     });
-    void Promise.all([preloadRaceArtPlan(art), models.prepare()]).then(() => {
+    void Promise.all([
+      preloadRaceArtPlan(art),
+      models.prepare(),
+      world.prepare(simRef.current, getStadiumById(art.stadiumId), art.panorama),
+    ]).then(() => {
       if (disposed) return;
       ready.current = true;
       if (!pausedRef.current) platformService.gameplayStart();
@@ -114,13 +120,14 @@ export function useRaceLoop() {
     return () => {
       disposed = true;
       models.dispose();
+      world.dispose();
       soundEngine.stopSkating();
       ready.current = false;
       unsubPause();
       platformService.gameplayStop();
       platformService.removePauseReason('menu');
     };
-  }, [art, models]);
+  }, [art, models, world]);
   const togglePause = useCallback(() => {
     if (platformService.isPaused()) platformService.removePauseReason('menu');
     else platformService.addPauseReason('menu');
@@ -330,6 +337,7 @@ export function useRaceLoop() {
             ghostRun: storeActiveGhostRef.current,
             won: wonRef.current,
           });
+          world.noteFrame(dtSec);
           soundEngine.skate(curr, renderer.poses, art.fixedBlade);
           replay.capture(curr, renderer.poses);
           ctx.restore();
@@ -343,7 +351,7 @@ export function useRaceLoop() {
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, [art, renderer, replay, resultsReady]);
+  }, [art, renderer, replay, resultsReady, world]);
 
   const isRaceEnded = simState.phase === 'finished' || simState.phase === 'dq';
 
@@ -403,6 +411,7 @@ export function useRaceLoop() {
     },
     replay,
     models,
+    world,
     resultsReady,
     recordedGhost,
   };

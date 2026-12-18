@@ -31,7 +31,8 @@ export function paintProps(
   ctx: CanvasRenderingContext2D,
   cam: SceneCamera,
   state: RaceSimulationState,
-  range: TrackRange
+  range: TrackRange,
+  options?: { skipCurveBlocks?: boolean }
 ): TrackSample | undefined {
   const geom = state.geometry;
   const laneW = geom.laneWidthM;
@@ -46,10 +47,11 @@ export function paintProps(
   for (const curveStart of [0, curveM + straightM]) {
     for (let d = 2; d < curveM - 1; d += T.blockPitch) {
       const sBase = curveStart + d;
+      // A block lights up right after the skater clips it.
+      const lit = player.stumbleTimerSec > 0 && Math.abs(sBase - player.sAlongOval) < 6;
+      if (options?.skipCurveBlocks && !lit) continue;
       eachLapCopy(sBase, 0.01, sLo, sHi, lapL, (fromS) => {
         const t = sampleTrack(geom, fromS);
-        // A block lights up right after the skater clips it.
-        const lit = player.stumbleTimerSec > 0 && Math.abs(sBase - player.sAlongOval) < 6;
         for (const lat of blockLats) {
           const drawn = drawGroundSprite(
             ctx,

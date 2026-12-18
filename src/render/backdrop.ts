@@ -17,7 +17,7 @@ export function isOutdoorsPanorama(id: RacePanoramaId): boolean {
 }
 
 /** Roof / sky colour behind the panorama, shown if the image is shorter than the band. */
-const PANORAMA_SKY: Readonly<Record<RacePanoramaId, string>> = {
+export const PANORAMA_SKY: Readonly<Record<RacePanoramaId, string>> = {
   indoor: '#1b2635',
   world_cup: '#0c1727',
   arctic_aurora: '#0a1930',

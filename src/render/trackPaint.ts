@@ -31,12 +31,12 @@ import { paintInfield } from './infield';
 import { isOutdoorsPanorama } from './backdrop';
 
 export { defaultPanorama, isOutdoorsPanorama, paintBackdrop, panoramaPath } from './backdrop';
-export { drawGroundSprite, RACE_PROP_SOURCES, RACE_PROPS } from './trackProps';
+export { drawGroundSprite, paintProps, RACE_PROP_SOURCES, RACE_PROPS } from './trackProps';
 /* ---------------------------------------------------------------------------------------------
    Palettes
    ------------------------------------------------------------------------------------------ */
 const RED_LINE = '#c23c43';
-function resolveIceColors(hardness: StadiumConfig['iceHardness']): {
+export function resolveIceColors(hardness: StadiumConfig['iceHardness']): {
   far: string;
   mid: string;
   near: string;
@@ -266,7 +266,7 @@ function paintMarkings(
 }
 
 /** Biomechanic perk: the ideal line through both curves for the skater's lane. */
-function paintIdealLine(
+export function paintIdealLine(
   ctx: CanvasRenderingContext2D,
   cam: SceneCamera,
   state: RaceSimulationState,
@@ -298,7 +298,7 @@ function paintIdealLine(
   }
 }
 
-function paintCrossoverCorridor(
+export function paintCrossoverCorridor(
   ctx: CanvasRenderingContext2D,
   cam: SceneCamera,
   state: RaceSimulationState,

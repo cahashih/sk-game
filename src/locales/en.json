@@ -223,7 +223,12 @@
     "paceEcoShort": "ECO",
     "paceCruiseShort": "CRUISE",
     "finishBanner": "FINISH!",
-    "controlsHintTouch": "Tap Start {count} times after the gun. Tap Turn on green."
+    "controlsHintTouch": "Tap Start {count} times after the gun. Tap Turn on green.",
+    "segStraight": "Straight",
+    "segCurve": "Curve",
+    "toCurve": "{m}m to curve",
+    "toStraight": "{m}m to straight",
+    "toFinish": "{m}m to finish"
   },
   "career": {
     "title": "Athlete Profile",

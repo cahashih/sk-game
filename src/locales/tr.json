@@ -223,7 +223,12 @@
     "paceEcoShort": "EKO",
     "paceCruiseShort": "TEMPOLU",
     "finishBanner": "FİNİŞ!",
-    "controlsHintTouch": "Atıştan sonra {count} kez Başla’ya bas. Yeşilde Viraj’a bas."
+    "controlsHintTouch": "Atıştan sonra {count} kez Başla’ya bas. Yeşilde Viraj’a bas.",
+    "segStraight": "Düzlük",
+    "segCurve": "Viraj",
+    "toCurve": "Viraja {m} m",
+    "toStraight": "Düzlüğe {m} m",
+    "toFinish": "Finişe {m} m"
   },
   "career": {
     "title": "Sporcu Profili",

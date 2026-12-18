@@ -304,6 +304,34 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
     );
     expect(RAW_KEY_RE.test(hudHtml)).toBe(false);
 
+    const runningHudHtml = renderToStaticMarkup(
+      React.createElement(RaceHud, {
+        simState: { ...sim, phase: 'running' as const, coachSplitDeltaSec: -0.18 },
+        lang: 'en',
+        paceMode: 'cruise',
+        activeGhost: ghost,
+        rhythmBanner: 'PERFECT!',
+        warningBanner: null,
+        isPaused: true,
+        soundMuted: false,
+        effectiveMuted: false,
+        cameraPref: 'auto',
+        isMobileViewport: true,
+        onPush: () => {},
+        onSwapLane: () => {},
+        onPaceChange: () => {},
+        onSteerChange: () => {},
+        onTogglePause: () => {},
+        onToggleMute: () => {},
+        onToggleCamera: () => {},
+        onExitRace: () => {},
+      })
+    );
+    expect(runningHudHtml).toContain('data-testid="track-progress"');
+    expect(runningHudHtml).toMatch(/data-segment="(straight|curve)"/);
+    expect(runningHudHtml).toMatch(/data-next="(curve|straight|finish)"/);
+    expect(RAW_KEY_RE.test(runningHudHtml)).toBe(false);
+
     // Finished results screen (manual timing stadium -> evsk-timing-notice visible)
     const finishedSim = {
       ...sim,

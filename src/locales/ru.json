@@ -223,7 +223,12 @@
     "paceEcoShort": "ЭКО",
     "paceCruiseShort": "КРУИЗ",
     "finishBanner": "ФИНИШ!",
-    "controlsHintTouch": "После выстрела нажми «Старт» {count} раза. Входи в поворот на зелёный."
+    "controlsHintTouch": "После выстрела нажми «Старт» {count} раза. Входи в поворот на зелёный.",
+    "segStraight": "Прямая",
+    "segCurve": "Поворот",
+    "toCurve": "До поворота {m} м",
+    "toStraight": "До прямой {m} м",
+    "toFinish": "До финиша {m} м"
   },
   "career": {
     "title": "Профиль спортсмена",

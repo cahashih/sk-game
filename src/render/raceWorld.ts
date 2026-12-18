@@ -1,0 +1,145 @@
+import { VENUE_VIEWS } from '../config/raceArt';
+import { WORLD3D } from '../config/world3d';
+import type { RacePanoramaId, RaceSimulationState, StadiumConfig } from '../types/domain';
+import { panoramaPath } from './backdrop';
+import { getArtImage } from './raceAssets';
+import type { SceneCamera, Shot } from './sceneCamera';
+import { isWorldQualityDisabled, WorldQualityController } from './world3d/quality';
+import type { RaceWorldLayer } from './world3d/RaceWorldScene';
+
+type WorldOverride = 'force_on' | 'force_off' | 'auto';
+
+function readWorldOverride(): WorldOverride {
+  if (typeof window === 'undefined') return 'auto';
+  const readParam = (str: string): string | null => {
+    const clean = str.startsWith('?') ? str.slice(1) : str;
+    return clean ? new URLSearchParams(clean).get('world3d') : null;
+  };
+  let raw = readParam(window.location?.search ?? '');
+  if (raw === null) {
+    const hash = window.location?.hash ?? '';
+    const qIdx = hash.indexOf('?');
+    if (qIdx >= 0) raw = readParam(hash.slice(qIdx + 1));
+  }
+  if (raw === '1') return 'force_on';
+  if (raw === '0') return 'force_off';
+  return 'auto';
+}
+
+let cachedModule: Promise<typeof import('./world3d/RaceWorldScene') | null> | undefined;
+
+export function warmWorld(override: WorldOverride = readWorldOverride()) {
+  if (
+    typeof WebGL2RenderingContext === 'undefined' ||
+    !WORLD3D.enabled ||
+    override === 'force_off' ||
+    (override !== 'force_on' && isWorldQualityDisabled())
+  ) {
+    return Promise.resolve(null);
+  }
+  return (cachedModule ??= import('./world3d/RaceWorldScene').catch(() => {
+    cachedModule = undefined;
+    return null;
+  }));
+}
+
+function collectVenueImages(stadiumId: string, panorama: RacePanoramaId): HTMLImageElement[] {
+  const sources = VENUE_VIEWS[stadiumId] ?? [panoramaPath(panorama)];
+  const loaded = sources
+    .map((src) => getArtImage(src))
+    .filter((img): img is HTMLImageElement => Boolean(img));
+  if (loaded.length > 0) return loaded;
+  const fallback = getArtImage(panoramaPath(panorama));
+  return fallback ? [fallback] : [];
+}
+
+/** Lazy WebGL 3D world layer with automatic quality step-down and 2D fallback. */
+export class RaceWorld {
+  private layer?: RaceWorldLayer;
+  private canvas: HTMLCanvasElement | null = null;
+  private readonly quality = new WorldQualityController(true);
+  private readonly override: WorldOverride = readWorldOverride();
+  private generation = 0;
+
+  private isEnabled(): boolean {
+    if (!WORLD3D.enabled || this.override === 'force_off') return false;
+    if (this.override === 'force_on') return true;
+    return !this.quality.isDisabled();
+  }
+
+  async prepare(
+    state: RaceSimulationState,
+    stadium: StadiumConfig,
+    panorama: RacePanoramaId
+  ): Promise<void> {
+    if (this.layer || !this.isEnabled() || typeof document === 'undefined') {
+      return;
+    }
+    const generation = ++this.generation;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const mod = await Promise.race([
+        warmWorld(this.override),
+        new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), WORLD3D.waitMs);
+        }),
+      ]);
+      if (!mod || generation !== this.generation || !this.isEnabled()) return;
+
+      const canvas = document.createElement('canvas');
+      const tier =
+        this.override === 'force_on' ? WORLD3D.quality.tiers[0] : this.quality.getTier();
+      const layer = mod.createRaceWorld(canvas, tier);
+      layer.build(state, stadium, panorama, collectVenueImages(stadium.id, panorama));
+      this.canvas = canvas;
+      this.layer = layer;
+    } catch {
+      this.dispose();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  render(
+    cam: SceneCamera,
+    cssW: number,
+    cssH: number,
+    state: RaceSimulationState,
+    stadium: StadiumConfig,
+    panorama: RacePanoramaId,
+    shot: Shot
+  ): HTMLCanvasElement | undefined {
+    if (!this.isEnabled() || !this.layer || !this.canvas) {
+      return undefined;
+    }
+    try {
+      this.layer.build(state, stadium, panorama, collectVenueImages(stadium.id, panorama));
+      const ok = this.layer.render(cam, cssW, cssH, state, shot);
+      if (!ok) {
+        this.dispose();
+        return undefined;
+      }
+      return this.canvas;
+    } catch {
+      this.dispose();
+      return undefined;
+    }
+  }
+
+  noteFrame(dtSec: number): void {
+    if (this.override !== 'auto') return;
+    const res = this.quality.noteFrame(dtSec);
+    if (res.disabled) {
+      this.dispose();
+    } else if (res.tierChanged && this.layer) {
+      this.layer.setTier(this.quality.getTier());
+    }
+  }
+
+  dispose(): void {
+    this.generation += 1;
+    this.layer?.dispose();
+    this.layer = undefined;
+    this.canvas = null;
+  }
+}

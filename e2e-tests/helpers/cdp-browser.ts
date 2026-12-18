@@ -135,6 +135,7 @@ export interface CdpBrowserHandle {
     timeoutMs?: number
   ) => Promise<number>;
   captureCanvasPngBase64: (selector?: string) => Promise<string>;
+  captureScreenshot: (filePath: string) => Promise<void>;
   setVisibilityHidden: (hidden: boolean) => Promise<void>;
   blurWindow: () => Promise<void>;
   focusWindow: () => Promise<void>;
@@ -1368,6 +1369,18 @@ export async function launchCdpBrowser(options?: {
           }
           return canvas.toDataURL('image/png');
         })()`);
+      },
+      async captureScreenshot(filePath: string): Promise<void> {
+        const res = (await cdp!.send(
+          'Page.captureScreenshot',
+          { format: 'png' },
+          sessionId
+        )) as { data?: string };
+        if (!res?.data) {
+          throw new Error('Empty screenshot payload from CDP Page.captureScreenshot');
+        }
+        fs.mkdirSync(path.dirname(filePath), { recursive: true });
+        fs.writeFileSync(filePath, Buffer.from(res.data, 'base64'));
       },
       async setVisibilityHidden(hidden: boolean) {
         await evaluate(`(() => {

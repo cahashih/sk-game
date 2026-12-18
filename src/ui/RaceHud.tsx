@@ -24,6 +24,7 @@ import { ArtIcon } from './components/ArtIcon';
 import { formatRaceTime, formatSignedDelta } from './format';
 import { PauseDialog, RaceMenu } from './race/RaceMenu';
 import { SkateControls } from './race/SkateControls';
+import { TrackProgress } from './race/TrackProgressCard';
 import { nearestRival } from './race/nearestRival';
 
 export interface RaceHudProps {
@@ -395,6 +396,15 @@ export function RaceHud({
         </span>
       </div>
       <RaceMenu {...menu} />
+      {racing && (
+        <TrackProgress
+          geometry={simState.geometry}
+          player={player}
+          rival={duelRival}
+          remainingToFinishM={playerRemainingM}
+          lang={lang}
+        />
+      )}
       <div className={`race-hud__status${statusVisible && !raceOver ? '' : ' is-hidden'}`}>
         <span
           className={`hud-chip hud-chip--phase hud-chip--phase-${simState.phase}${showPhase ? '' : ' is-idle'}`}
