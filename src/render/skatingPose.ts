@@ -1,5 +1,5 @@
 import { RUN_UP } from '../config/raceControl';
-import { SKATING_POSE as P, STRIDE } from '../config/animation';
+import { BROADCAST, SKATING_POSE as P, STRIDE } from '../config/animation';
 import { MOTION, TECHNIQUES } from '../config/skatingMotion';
 import { turnArmSwing, type StridePose } from './skaterAnimation';
 
@@ -98,9 +98,11 @@ export function skatingPose(m: StridePose, distanceM: number, remainingM: number
       0.18 * coast +
       0.036 * waiting,
   };
+  const sway = -Math.cos(phase) * BROADCAST.bodyFollow.shoulderTravelM *
+    amplitude * (1 - m.turn) * smooth(distanceM / RUN_UP.length);
   const chest = {
     x: hip.x + mix(0.373, 0.493, release) + 0.04 * tuck - 0.25 * coast - 0.024 * fatigue,
-    y: transfer + tilt * 0.965 + roll * (0.028 + 0.058 * fatigue) * style.sweep,
+    y: transfer + sway + tilt * 0.965 + roll * (0.028 + 0.058 * fatigue) * style.sweep,
     z:
       hip.z +
       0.216 +

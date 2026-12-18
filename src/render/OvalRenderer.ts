@@ -1,4 +1,5 @@
 import { RUN_UP } from '../config/raceControl';
+import { bodyFollowOffset } from './bodyFollow';
 import {
   BROADCAST as B,
   CAMERA_DAMPING,
@@ -88,6 +89,7 @@ export interface OvalRenderOptions {
   bootTier?: number;
   equipment?: import('../config/equipmentLook').EquipmentLook;
   fixedBlade?: boolean;
+  followBody?: boolean;
   /** Sprite skins of the rivals by skater id, from `resolveRivalSkin`. */
   rivalSkins?: Readonly<Record<string, SkaterSkinId>>;
   panorama?: RacePanoramaId;
@@ -350,22 +352,6 @@ export class OvalRenderer {
     }
     const cam = rig.cam;
 
-    // The grandstand slides against the camera's own travel, far slower than the ice.
-    if (!cut) {
-      const travelX = cam.ex - this.lastCamX;
-      const travelY = cam.ey - this.lastCamY;
-      this.panoScrollPx += (cam.focal * (travelX * cam.rx + travelY * cam.ry)) / FAR_STANDS_DEPTH_M;
-    }
-    this.lastCamX = cam.ex;
-    this.lastCamY = cam.ey;
-
-    /* Scene --------------------------------------------------------------------------------- */
-    ctx.clearRect(0, 0, width, height);
-    const blur =
-      options.replay || shot === 'head-on' || state.phase === 'finished' ? 0 : this.speedBlend;
-    paintBackdrop(ctx, rig, width, height, panorama, this.panoScrollPx, blur, stadium.id);
-    const gate = paintTrack(ctx, rig, width, height, state, stadium, panorama, shot);
-    this.trails.paint(ctx, cam, this.renderClockSec, width, height);
     for (const sk of state.skaters) {
       const replayPose = options.replay?.poses.get(sk.id);
       const pose =
@@ -392,6 +378,38 @@ export class OvalRenderer {
         won: sk.isPlayer && options.won,
       });
     }
+
+    const motion = this.motion.get(player.id);
+    if (options.followBody && motion && shot !== 'head-on' && shot !== 'photofinish') {
+      const offset = bodyFollowOffset(
+        motion,
+        player.distanceM,
+        player.targetDistanceM - player.distanceM,
+        Boolean(this.models) && ctx.canvas?.dataset?.skaterRenderer !== 'canvas',
+        width / rig.pxPerM
+      );
+      // Move the entire rig across the track so ice, props and rivals share parallax.
+      const track = sampleTrack(geom, player.sAlongOval);
+      cam.ex -= track.ox * offset;
+      cam.ey -= track.oy * offset;
+    }
+
+    // The grandstand slides against the camera's own travel, far slower than the ice.
+    if (!cut) {
+      const travelX = cam.ex - this.lastCamX;
+      const travelY = cam.ey - this.lastCamY;
+      this.panoScrollPx += (cam.focal * (travelX * cam.rx + travelY * cam.ry)) / FAR_STANDS_DEPTH_M;
+    }
+    this.lastCamX = cam.ex;
+    this.lastCamY = cam.ey;
+
+    /* Scene --------------------------------------------------------------------------------- */
+    ctx.clearRect(0, 0, width, height);
+    const blur =
+      options.replay || shot === 'head-on' || state.phase === 'finished' ? 0 : this.speedBlend;
+    paintBackdrop(ctx, rig, width, height, panorama, this.panoScrollPx, blur, stadium.id);
+    const gate = paintTrack(ctx, rig, width, height, state, stadium, panorama, shot);
+    this.trails.paint(ctx, cam, this.renderClockSec, width, height);
 
     const view: SkaterView = shot === 'chase_cam' ? 'chase' : shot === 'head-on' ? 'front' : 'side';
     const tracked = this.trackSkaters(cam, state, view, shot, width, height, options, lineup);

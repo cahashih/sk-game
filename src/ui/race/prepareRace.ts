@@ -85,6 +85,7 @@ export interface RaceArtPlan {
   bootTier: number;
   equipment: EquipmentLook;
   fixedBlade: boolean;
+  followBody: boolean;
   rivalSkins: Readonly<Record<string, SkaterSkinId>>;
   suitColorHex: string | undefined;
 }
@@ -113,6 +114,7 @@ function buildRaceArtPlan(
     panorama: resolveRacePanorama(params.stadium, params.distanceId, weather),
     bootTier: getEquipmentById(career.equippedGear.boots)?.tier ?? 0,
     equipment,
+    followBody: career.followBody === true,
     fixedBlade:
       career.equippedGear.blades === 'blades_t1_steel' && career.starterHeelLocked === true,
     playerSkin: resolvePlayerSkin(params.category, career.equippedGear.suit),

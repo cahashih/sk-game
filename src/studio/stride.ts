@@ -4,7 +4,7 @@ import { RUN_UP, TURN } from '../config/raceControl';
 import { STUDIO as C } from '../config/studioMotion';
 import { bankAngle, turnArmSwing } from '../render/skaterAnimation';
 import rig from './mesh/suit.json';
-import { smooth, straightFoot, straightPelvis } from './straight';
+import { smooth, straightFoot, straightPelvis, torsoTransfer } from './straight';
 
 // Local axes: +X to the athlete's left, +Y up, +Z down the straight.
 export type Joint = keyof typeof rig.anchors;
@@ -234,21 +234,22 @@ export function sampleStride(
   // Loading once per push, with shoulder rotation trailing the pelvis. Sample
   // the delayed phases analytically so replay and scrubbing never need history.
   const body = C.upperBody;
+  const transfer = torsoTransfer(cycle) * moving * (1 - bend) * (1 - run) * (1 - fall);
   const shoulders = cos(phase - 0.22 - body.shoulderLag) * moving + 0.52 * start;
   const dip = body.spineFlex * moving * (1 + sprint) * sin(2 * phase - body.shoulderLag);
   const nod = body.spineFlex * moving * sin(2 * phase - body.neckDelay);
   pivot(
     'waist',
     child('hips', 'waist'),
-    rotation(1.125 - pitch + dip * 0.42, 0.039 * roll, -tilt + 0.05 * roll)
+    rotation(1.125 - pitch + dip * 0.42, 0.039 * roll + body.waistSway * transfer, -tilt + 0.05 * roll)
   );
   pivot(
     'chest',
     child('waist', 'chest'),
     rotation(
       1.32 - pitch + dip,
-      (0.18 + body.chestTurn * sprint) * shoulders + 0.13 * bend,
-      -tilt - 0.086 * shoulders
+      (0.18 + body.chestTurn * sprint) * shoulders + 0.13 * bend + body.chestSway * transfer,
+      -tilt - 0.086 * shoulders - body.shoulderDrop * transfer
     )
   );
   // Draw the base of the neck into the shoulder girdle in the racing tuck.

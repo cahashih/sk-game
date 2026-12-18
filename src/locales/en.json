@@ -78,6 +78,7 @@
     "category": "Division",
     "lane": "Start Lane",
     "camera": "Camera",
+    "followBody": "Follow body",
     "cameraIce": "Ice",
     "cameraAuto": "Dynamic broadcast",
     "cameraTv": "2.5D TV Oval",

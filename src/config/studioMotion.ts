@@ -20,6 +20,10 @@ export const STUDIO = {
   headScale: 0.865,
   upperBody: {
     shoulderLag: 0.32,
+    transferLag: 0.035,
+    waistSway: 0.16,
+    chestSway: 0.245,
+    shoulderDrop: 0.085,
     spineFlex: 0.037,
     neckDelay: 0.48,
     neckFlex: 1.015,

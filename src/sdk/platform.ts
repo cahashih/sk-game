@@ -336,6 +336,7 @@ export function sanitizeCareerState(raw: unknown, fallback: CareerState): Career
     lang,
     soundMuted: Boolean(candidate.soundMuted),
     cameraPref,
+    followBody: candidate.followBody === true,
     coins,
     ratingPoints,
     day,

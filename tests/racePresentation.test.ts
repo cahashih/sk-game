@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { bodyFollowOffset } from '../src/render/bodyFollow';
+import { sampleStride } from '../src/studio/stride';
 import { createHomeCareer } from '../src/config/athlete';
 import { TRACK_SCENE as T, laneEdges } from '../src/config/trackScene';
 import { computeTrackGeometry, getLaneLateralOffsetM } from '../src/engine/trackGeometry';
@@ -16,6 +18,36 @@ import { raceStride } from '../src/render/raceStride';
 import { STUDIO } from '../src/config/studioMotion';
 
 describe('race presentation', () => {
+  it('carries the shoulders further over each supporting leg without moving the hips', () => {
+    for (const sprint of [0, 1]) {
+      for (const sign of [-1, 1]) {
+        const { bones } = sampleStride(sign > 0 ? 0.25 : 0.75, 0, sprint);
+        const centre = (bones.armL.origin.x + bones.armR.origin.x) / 2;
+        expect(sign * (centre - bones.hips.origin.x)).toBeGreaterThan(0.055);
+      }
+    }
+  });
+
+  it('follows opposite pushes symmetrically and settles at the start, bends and finish', () => {
+    const pose = { cycle: 0.22, burst: false, lean: 0, turn: 0, effort: 1, tuck: 0, impulse: 0 };
+    for (const model of [true, false]) {
+      const shift = bodyFollowOffset(pose, 100, 400, model, 2);
+      expect(shift).toBeGreaterThan(0);
+      expect(shift).toBeLessThan(0.17);
+      expect(bodyFollowOffset({ ...pose, cycle: 0.72 }, 100, 400, model, 2)).toBeCloseTo(-shift);
+      expect(bodyFollowOffset({ ...pose, turn: 1 }, 100, 400, model, 2)).toBe(0);
+      expect(bodyFollowOffset(pose, 0, 500, model, 2)).toBe(0);
+      expect(bodyFollowOffset(pose, 490, 10, model, 2)).toBe(0);
+    }
+  });
+
+  it('keeps follow opt-in and restores the switch independently of camera mode', () => {
+    const home = createHomeCareer();
+    expect(sanitizeCareerState({ ...home, followBody: undefined }, home).followBody).toBe(false);
+    const saved = sanitizeCareerState({ ...home, followBody: true }, home);
+    expect(saved.followBody).toBe(true);
+    expect(saved.cameraPref).toBe(home.cameraPref);
+  });
   it('starts fresh and legacy careers on sprung heels and honours the training lock', () => {
     const original = useGameStore.getState().career;
     const home = createHomeCareer();

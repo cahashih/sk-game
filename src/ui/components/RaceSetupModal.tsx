@@ -78,6 +78,7 @@ export function RaceSetupModal({
   const selectDistance = useGameStore((s) => s.selectDistance);
   const setCategory = useGameStore((s) => s.setCategory);
   const setCameraPref = useGameStore((s) => s.setCameraPref);
+  const toggleBodyFollow = useGameStore((s) => s.toggleBodyFollow);
 
   const lang = career.lang;
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -353,7 +354,20 @@ export function RaceSetupModal({
             </div>
 
             <div className="setup-group">
-              <div className="setup-group__label">{t(lang, 'quickSetup.camera')}</div>
+              <div className="setup-camera-title">
+                <span className="setup-group__label">{t(lang, 'quickSetup.camera')}</span>
+                <button
+                  type="button"
+                  className="setup-follow"
+                  role="switch"
+                  aria-checked={career.followBody === true}
+                  data-testid="camera-follow-body"
+                  onClick={click(toggleBodyFollow)}
+                >
+                  {t(lang, 'quickSetup.followBody')}
+                  <span aria-hidden="true" />
+                </button>
+              </div>
               <div
                 className="tile-row camera-options"
                 role="group"

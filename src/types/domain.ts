@@ -439,6 +439,7 @@ export interface CareerState {
   ownedGearIds: string[];
   equippedGear: Record<GearSlot, string>;
   starterHeelLocked?: boolean;
+  followBody?: boolean;
   bladeSharpnessPct: number;
   bladeBend: BladeBendPreset;
   emergencySharpenCharges: number;

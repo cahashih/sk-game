@@ -24,6 +24,11 @@ export function smooth(t: number) {
   return x * x * (3 - 2 * x);
 }
 
+/** Positive towards the left skate, slightly behind the pelvis. */
+export function torsoTransfer(cycle: number) {
+  return Math.sin(turn * (cycle + S.swayLead - C.upperBody.transferLag));
+}
+
 export function straightPelvis(cycle: number, sprint: number) {
   const phase = turn * (cycle + S.swayLead);
   const amplitude = S.sway + (S.sprintSway - S.sway) * sprint;

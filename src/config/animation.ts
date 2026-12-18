@@ -143,6 +143,7 @@ export const SKATING_POSE = {
 };
 
 export const BROADCAST = {
+  bodyFollow: { gain: 0.78, maxWidth: 0.082, leadOutM: 32, shoulderTravelM: 0.11 },
   packOpening: {
     holdM: 3,
     fadeM: 25,
