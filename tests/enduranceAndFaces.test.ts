@@ -6,6 +6,7 @@ import { HOME_RINK } from '../src/config/stadiums';
 import { STEADY } from '../src/config/endurance';
 import { buildPlayerSkaterProfile } from '../src/meta/careerLogic';
 import { createRaceSimulation, stepRaceSimulation } from '../src/engine/raceSimulation';
+import { cruisePreset } from '../src/engine/powerControl';
 import { distanceEffort } from '../src/engine/endurance';
 import { computeEffectiveModifiers } from '../src/engine/physics';
 import { sanitizeCareerState } from '../src/sdk/platform';
@@ -46,6 +47,11 @@ function run(distance: DistanceId, full: boolean) {
 }
 
 describe('distance effort', () => {
+  it('keeps recovery and cruising shortcuts distinct under fatigue', () => {
+    expect(cruisePreset(45)).toBe(70);
+    expect(cruisePreset(42)).toBe(70);
+    expect(cruisePreset(62)).toBe(62);
+  });
   it.each(['3000m', '5000m', '10000m'] as const)(
     'rewards pacing over holding 100%% for %s',
     (distance) => {

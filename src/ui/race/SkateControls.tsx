@@ -1,5 +1,6 @@
 import { ArrowLeftRight, Check, CornerUpLeft, Gauge, Zap } from 'lucide-react';
 import type { CSSProperties } from 'react';
+import { cruisePreset } from '../../engine/powerControl';
 import { STEADY } from '../../config/endurance';
 import { POWER, TURN, WIND } from '../../config/raceControl';
 import { LACTATE_BONK_RECOVER_PCT } from '../../config/balance';
@@ -165,7 +166,7 @@ export function SkateControls({
         />
         <div className="power-presets">
           {presets.map((mode) => {
-            const pct = mode === 'cruise' && steady ? steady : POWER[mode];
+            const pct = mode === 'cruise' ? cruisePreset(steady) : POWER[mode];
             const selected = powerPct === pct;
             return (
               <button
@@ -181,7 +182,7 @@ export function SkateControls({
                     : mode === 'eco'
                       ? t(lang, 'race.paceEco')
                       : mode === 'cruise'
-                        ? t(lang, steady ? 'race.steady' : 'race.paceCruise')
+                        ? t(lang, steady === pct ? 'race.steady' : 'race.paceCruise')
                         : t(lang, 'race.paceSpurt')) +
                   ' ' +
                   pct +

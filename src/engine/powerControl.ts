@@ -13,6 +13,12 @@ export function normalizePower(pct: number) {
   return Number.isFinite(pct) ? Math.min(POWER.spurt, Math.max(POWER.min, pct)) : POWER.cruise;
 }
 
+// The recovery button already selects 45%. Keep four distinct shortcuts even
+// when the recommended output drops below cruise during exhaustion.
+export function cruisePreset(steady?: number) {
+  return steady && steady > POWER.eco && steady < POWER.spurt ? steady : POWER.cruise;
+}
+
 export function powerMode(pct: number): PaceMode {
   if (pct < (POWER.eco + POWER.cruise) / 2) return 'eco';
   return pct < (POWER.cruise + POWER.spurt) / 2 ? 'cruise' : 'spurt';

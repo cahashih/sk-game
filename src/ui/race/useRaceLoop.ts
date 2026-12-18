@@ -10,7 +10,7 @@ import {
 import { CROSSOVER_OBSTRUCTION_PENALTY_SEC } from '../../config/balance';
 import { getStadiumById } from '../../config/stadiums';
 import { POWER } from '../../config/raceControl';
-import { normalizePower, powerMode } from '../../engine/powerControl';
+import { cruisePreset, normalizePower, powerMode } from '../../engine/powerControl';
 import { recordGhostStep, type GhostBuffer } from '../../engine/ghostRecorder';
 import { stepRaceSimulation } from '../../engine/raceSimulation';
 import { t } from '../../i18n';
@@ -147,7 +147,7 @@ export function useRaceLoop() {
   const changePace = useCallback((mode: PaceMode) => {
     const current = simRef.current;
     const steady = current.skaters.find(sk => sk.isPlayer)?.steadyPower ?? STEADY[current.distanceId];
-    changePower(mode === 'cruise' && steady ? steady : POWER[mode]);
+    changePower(mode === 'cruise' ? cruisePreset(steady) : POWER[mode]);
   }, [changePower]);
 
   // Keyboard controls
