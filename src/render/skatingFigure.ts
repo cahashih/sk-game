@@ -264,7 +264,7 @@ export function drawSkatingFigure(
   ctx.save();
   ctx.translate(head.x, head.y);
   ctx.rotate(chase ? m.lean * 0.63 : m.lean * 0.11 - (m.coast ?? 0) * 0.38);
-  paintFace(surface, chase ? 'chase' : front ? 'front' : 'side', kit.suit);
+  paintFace(surface, chase ? 'chase' : front ? 'front' : 'side', kit.suit, m.faceId, m.women);
   ctx.restore();
   ctx.restore();
   return {

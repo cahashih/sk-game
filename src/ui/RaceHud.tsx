@@ -18,7 +18,7 @@ import type {
   RaceSimulationState,
   SkaterSkinId,
 } from '../types/domain';
-import { avatarForSkin } from './art';
+import { portraitPath } from '../config/appearance';
 import { HudLayoutPicker, useHudLayout } from './race/HudLayout';
 import { ArtIcon } from './components/ArtIcon';
 import { formatRaceTime, formatSignedDelta } from './format';
@@ -319,7 +319,7 @@ export function RaceHud({
           </span>
           <span className="duel__skater">
             <FlagChip code={FLAG_BY_SKIN[playerSkin]} />
-            <ArtIcon src={avatarForSkin(playerSkin)} className="duel__avatar" />
+            <ArtIcon src={portraitPath(simState.category, player.faceId)} className="duel__avatar" />
           </span>
           <span className="duel__vs">VS</span>
           <span
@@ -340,7 +340,7 @@ export function RaceHud({
               {duelRival ? `${armbandTitle(duelRival.armband)}, ${laneShort(duelRival.lane)}` : ''}
             </span>
             <FlagChip code={FLAG_BY_SKIN[opponentSkin]} />
-            <ArtIcon src={avatarForSkin(opponentSkin)} className="duel__avatar" />
+            <ArtIcon src={portraitPath(simState.category, duelRival?.faceId ?? 1)} className="duel__avatar" />
           </span>
           <span
             className={`duel__energy sr-only${

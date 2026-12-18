@@ -97,7 +97,9 @@ export function stepRaceSimulation(
     exactClockSec += subDt;
 
     // Advance rhythm oscillator
-    const cycleHz = getRhythmCycleHz(input.paceMode);
+    const rider = skaters[playerIdx];
+    const cycleHz = rider.deliveredPower === undefined
+      ? getRhythmCycleHz(input.paceMode) : rider.cadenceRpm / 60;
     rhythmPhase = (rhythmPhase + subDt * cycleHz) % 1;
     rhythmCursor = rhythmPhase < 0.5 ? rhythmPhase * 2 : (1 - rhythmPhase) * 2;
 

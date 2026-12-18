@@ -1,5 +1,6 @@
 {
   "vertices": 11310,
+  "indices": 67716,
   "bones": [
     "hips",
     "waist",

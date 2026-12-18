@@ -1,3 +1,5 @@
+import { FACES, faceIndex } from '../config/appearance';
+import { hairModel } from './hair';
 import { Group, Material, Mesh } from 'three';
 import { STUDIO } from '../config/studioMotion';
 import type { Kit } from '../config/skatingKits';
@@ -18,10 +20,26 @@ export function athlete(data: ArrayBuffer) {
     head.scale.setScalar(STUDIO.headScale);
     shades.root.scale.setScalar(STUDIO.headScale);
   }
-  root.add(mesh, shades.root, left.root, right.root);
+  const hair = hairModel();
+  hair.mesh.scale.setScalar(STUDIO.headScale);
+  root.add(mesh, shades.root, left.root, right.root, hair.mesh);
   return {
     root,
     body: mesh,
+    appearance(women: boolean, index = 0, stayer = false, expression = 0) {
+      const id = faceIndex(index);
+      const f = FACES[id];
+      const u = mesh.material.uniforms;
+      u.division.value = Number(women);
+      u.stayer.value = Number(stayer);
+      u.shape.value.set(f.jaw, f.cheek, f.nose, f.chin);
+      u.complexion.value.set(f.skin).convertLinearToSRGB();
+      u.hairTint.value.set(f.hair).convertLinearToSRGB();
+      u.beard.value = Number(!women && [3,5,7].includes(id));
+      u.expression.value = expression;
+      hair.set(women,id);
+      shades.root.scale.setScalar(STUDIO.headScale * (women ? .95 : 1));
+    },
     dress(base: Kit, bootTier = 0, fixedBlade = false, equipment?: EquipmentLook) {
       const kit = equipment?.suit ?? base;
       const style = equipment?.bootStyle ?? bootTier;
@@ -37,6 +55,7 @@ export function athlete(data: ArrayBuffer) {
       shades.accent.color.set(kit.suit);
     },
     dispose() {
+      hair.dispose();
       const materials = new Set<Material>();
       root.traverse((part) => {
         if (!(part instanceof Mesh)) return;
@@ -52,6 +71,8 @@ export function athlete(data: ArrayBuffer) {
         bone.position.copy(t.origin);
         bone.quaternion.copy(t.q);
       }
+      hair.mesh.position.copy(frame.bones.head.origin);
+      hair.mesh.quaternion.copy(frame.bones.head.q);
       shades.root.position.copy(frame.bones.head.origin);
       shades.root.quaternion.copy(frame.bones.head.q);
       left.update(frame.left);

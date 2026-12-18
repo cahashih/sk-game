@@ -7,6 +7,8 @@ from urllib.request import urlopen
 import numpy as np
 
 FILES = {
+    'targets/macrodetails/caucasian-female-young.target': '118379f6e8ba9266247fdb8788a20e1df40a239f97ced0b9905bcbcc74f6e820',
+    'targets/macrodetails/universal-female-young-maxmuscle-averageweight.target': '2e56b09b44a8497b927585447fdaac5ea7293521d1f3a3df1059495873c53f4e',
     '3dobjs/base.obj': '8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c',
     'rigs/default.mhskel': '99f179bce0aa850b45d4191a1d0d234c5851f881c057439470ded3bddf729a24',
     'rigs/default_weights.mhw': '0f3641d651ae3d00ad6b4ccee43142edb109d3bd909d27d9e4139ef1beed8625',
@@ -47,9 +49,10 @@ def group(name):
 
 
 def build(folder):
-    obj, skeleton, weights, adult, build = sources(folder)
+    female, muscle, obj, skeleton, weights, adult, build = sources(folder)
     lines = obj.read_text(encoding='utf8').splitlines()
     points = np.array([list(map(float, s.split()[1:])) for s in lines if s.startswith('v ')])
+    base = points.copy()
     for morph, fraction in [(adult,1), (build,.91)]:
         offsets = np.loadtxt(morph)
         points[offsets[:,0].astype(int)] += fraction * offsets[:,1:]
@@ -100,10 +103,32 @@ def build(folder):
     assert np.min(influence.sum(axis=1)) > .90
     influence /= influence.sum(axis=1,keepdims=True)
     OUTPUT.mkdir(exist_ok=True,parents=True)
+    # Retarget the female mesh onto the same skeleton, preserving joint centres.
+    # The two surfaces share topology, fabric coordinates and skin weights.
+    points = base
+    for morph, fraction in [(female, 1), (muscle, .81)]:
+        offsets = np.loadtxt(morph)
+        points[offsets[:,0].astype(int)] += fraction * offsets[:,1:]
+    points *= .1
+    female_bones = [joint(name) for name in ['spine05','spine04','spine02','neck01','head']]
+    for side in ('L', 'R'):
+        female_bones.extend(joint(part+'.'+side) for part in
+            ('upperleg01','lowerleg01','upperarm01','lowerarm01','wrist'))
+    shift = np.array([anchors[k] for k in BONES]) - np.array(female_bones)
+    woman = points[ids] + (shift[bone_ids] * influence[:,:,None]).sum(axis=1)
+    # Keep blade and glove attachments coincident with the shared animation.
+    blend = np.clip((xyz[:,1]+.64)/.16,0,1) * np.clip((.65-abs(xyz[:,0]))/.15,0,1)
+    for _ in range(5):
+        neighbours = np.zeros_like(woman)
+        np.add.at(neighbours,a,woman[b])
+        woman[area] += .35 * (neighbours[area]/np.bincount(a)[area,None]-woman[area])
+    delta = (woman - xyz)*blend[:,None]
+    assert np.abs(delta).max() < .12
     data = b''.join([xyz.astype('<f4').tobytes(), bone_ids.astype('u1').tobytes(),
-                     np.rint(influence*255).astype('u1').tobytes(),index.astype('<u2').tobytes()])
+                     np.rint(influence*255).astype('u1').tobytes(),index.astype('<u2').tobytes(),
+                     np.rint(delta*10000).astype('<i2').tobytes()])
     (OUTPUT/'suit.bin').write_bytes(data)
-    meta = dict(vertices=len(ids), bones=BONES, anchors={k:v.round(6).tolist() for k,v in anchors.items()})
+    meta = dict(vertices=len(ids), indices=len(index), bones=BONES, anchors={k:v.round(6).tolist() for k,v in anchors.items()})
     (OUTPUT/'suit.json').write_text(json.dumps(meta,indent=2)+'\n', encoding='utf8')
     print(f'{len(ids)} vertices, {len(triangles)} triangles, {len(data)} bytes')
 

@@ -69,6 +69,7 @@ interface WallChunk {
 }
 
 export interface RaceWorldLayer {
+  readonly contextLost: boolean;
   build(
     state: RaceSimulationState,
     stadium: StadiumConfig,
@@ -90,12 +91,17 @@ function resolveHorizonFogHex(panorama: RacePanoramaId, indoor: boolean): string
 export function createRaceWorld(
   canvas: HTMLCanvasElement,
   initialTier: WorldQualityTier
-): RaceWorldLayer {
+): RaceWorldLayer | undefined {
   let currentTier = initialTier;
   let contextLost = false;
 
+  // Some embedded browsers expose WebGL2 but reject new contexts.
+  const context = canvas.getContext('webgl2', {
+    antialias: initialTier.antialias, alpha: false, powerPreference: 'high-performance',
+  });
+  if (!context) return undefined;
   const renderer = new WebGLRenderer({
-    canvas,
+    canvas, context,
     antialias: initialTier.antialias,
     alpha: false,
     powerPreference: 'high-performance',
@@ -108,6 +114,8 @@ export function createRaceWorld(
     e.preventDefault();
     contextLost = true;
   };
+  const onRestored = () => { contextLost = false; };
+  canvas.addEventListener('webglcontextrestored', onRestored);
   canvas.addEventListener('webglcontextlost', onContextLost);
 
   const scene = new Scene();
@@ -803,11 +811,12 @@ export function createRaceWorld(
   };
 
   const dispose = () => {
+    canvas.removeEventListener('webglcontextrestored', onRestored);
     canvas.removeEventListener('webglcontextlost', onContextLost);
     clearScene();
     renderer.dispose();
     renderer.forceContextLoss();
   };
 
-  return { build, render, setTier, dispose };
+  return { build, render, setTier, dispose, get contextLost() { return contextLost || context.isContextLost(); } };
 }

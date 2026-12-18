@@ -50,6 +50,7 @@ export interface RaceStance {
   coast: number;
   ready: number;
   celebrate: boolean;
+  fatigue?: number;
   load: number;
 }
 
@@ -206,7 +207,7 @@ export function sampleStride(
   const run = stance?.run ?? 0;
   hip.y += RUN_UP.rise * run * (0.75 - 0.25 * cos(2 * phase));
   hip.x *= 1 - 0.56 * run;
-  const pitch = 0.057 * sprint + 0.74 * wait + 0.92 * coast - 0.15 * line + 0.18 * run;
+  const pitch = (stance?.fatigue ?? 0) + 0.057 * sprint + 0.74 * wait + 0.92 * coast - 0.15 * line + 0.18 * run;
   pivot('hips', hip, rotation(0.71 - 0.64 * pitch, -0.106 * roll, -0.56 * tilt + 0.046 * roll));
   const feet = {
     L: foot('L', cycle, bend, sprint, pelvis, stance),

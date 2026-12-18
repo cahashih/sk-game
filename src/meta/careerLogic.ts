@@ -210,6 +210,7 @@ export function buildPlayerSkaterProfile(
   return {
     id: 'player',
     name: state.playerName || 'Skater',
+    faceId: state.faces?.[state.category] ?? 0,
     category: state.category,
     // Pass base stats because src/engine/raceSimulation.ts applies coach multipliers via computeEffectiveModifiers.
     stats: { ...state.stats },

@@ -335,3 +335,15 @@
     flex-wrap: wrap;
   }
 }
+
+.distance-slider {
+  background: linear-gradient(90deg, #39aaff, #4dc4ff calc(var(--steady) - 13%),
+    #55ffc1 calc(var(--steady) - 6%), #89ffb2 var(--steady),
+    #ffba52 calc(var(--steady) + 10%), #ff555b 100%) center / calc(100% - 18px) 7px no-repeat;
+}
+.distance-meter { height: 4px; background: #35516c; border-radius: 6px; margin: -6px 0 5px; }
+.distance-meter i { display: block; height: 100%; background: #67ccff; border-radius: inherit; }
+.distance-energy { color: #87dcff; }
+.distance-target { color: #85ffca; text-align: center; font-size: clamp(10px, .8vw, 13px); font-weight: 800; }
+.distance-energy[data-low='true'], .distance-target strong { color: #ffc686; }
+.reserve-info:has(.distance-energy) > div:first-child { flex-wrap: wrap; column-gap: 4px; }

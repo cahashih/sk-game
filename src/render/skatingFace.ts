@@ -1,3 +1,4 @@
+import { FACES, faceIndex } from '../config/appearance';
 import type { SkaterView } from './SkaterPainter';
 import type { paintSurface } from './skatingGear';
 
@@ -5,15 +6,18 @@ import type { paintSurface } from './skatingGear';
 export function paintFace(
   surface: ReturnType<typeof paintSurface>,
   view: SkaterView,
-  trim: string
+  trim: string, id = 0, women = false
 ) {
   const { oval, stroke, fill, shade } = surface;
-  const skin = shade(-0.044, -0.026, 0.167, '#ffd3a6', '#db936c', '#824330');
-  const hair = shade(-0.032, -0.096, 0.117, '#644739', '#32221f', '#17151d');
+  const face = FACES[faceIndex(id)];
+  const skin = shade(-0.044, -0.026, 0.167, face.skin, face.skin, '#713a2a');
+  const hair = shade(-0.032, -0.096, 0.117, face.hair, face.hair, '#17151d');
+  if (women && view === 'side') oval({ x: -.116, y: -.07 }, .047, .043, hair);
   if (view === 'chase') {
     oval({ x: 0, y: 0.048 }, 0.067, 0.057, skin);
     for (const dir of [-1, 1]) oval({ x: 0.076 * dir, y: 0.016 }, 0.015, 0.031, skin);
     oval({ x: 0, y: -0.04 }, 0.087, 0.108, hair);
+    if (women) oval({x:0, y:-.044}, .046, .042, hair);
     return;
   }
   const lens = shade(0.023, -0.01, 0.087, '#8beeff', '#0578b4', '#051536');

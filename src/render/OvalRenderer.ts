@@ -451,7 +451,7 @@ export class OvalRenderer {
       ? computeGhostDeltaSec(options.ghostRun, player.distanceM, state.raceClockSec, player.speedMs)
       : null;
 
-    const layer = this.models?.render({
+    const layer = this.world?.contextLost ? undefined : this.models?.render({
       skaters: tracked,
       poses: this.motion,
       cam,

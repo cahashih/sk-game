@@ -21,6 +21,8 @@
   }
   .hub__scene {
     container-type: size;
+    background: url('/ui/finish_ice.webp') center / cover;
+    mask-image: linear-gradient(transparent,black 10% 92%,transparent);
     grid-row: 2;
     position: relative;
     inset: auto;
@@ -33,11 +35,10 @@
     position: absolute;
     left: 50%;
     top: 50%;
-    /* The athlete is between 23% and 66% of the source height. */
-    transform: translate(-50%, -45%);
-    width: min(100%, 149cqh);
+    transform: translate(-50%, -50%);
+    width: min(111%, 156cqh);
     height: auto;
-    mask-image: linear-gradient(transparent, black 21% 68%, transparent 93%);
+    filter: drop-shadow(2px 6px 6px #06245580);
   }
   .hub__bg {
     height: auto;

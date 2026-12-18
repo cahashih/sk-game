@@ -1,3 +1,4 @@
+import { faceIndex } from '../config/appearance';
 import {
   AudioFocusGuard,
   type InterstitialResult,
@@ -131,6 +132,7 @@ export interface GameStoreState {
   toggleBodyFollow: () => void;
   toggleStarterHeel: () => void;
   setCategory: (category: SkaterCategory) => void;
+  setFace: (index: number) => void;
   setPlayerName: (name: string) => void;
   setActiveGhost: (ghost: GhostRun | null) => void;
   syncGhostFromLocation: () => GhostRun | null;
@@ -287,6 +289,13 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
       setCategory: (category) => {
         set((state) => ({
           career: { ...state.career, category },
+        }));
+        void get().persist();
+      },
+
+      setFace: (index) => {
+        set(({ career }) => ({
+          career: { ...career, faces: { ...career.faces, [career.category]: faceIndex(index) } },
         }));
         void get().persist();
       },

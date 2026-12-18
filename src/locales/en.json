@@ -154,6 +154,9 @@
     "windUnit": "m/s",
     "recovering": "Recovering energy",
     "lateNow": "Tap now for a wide turn",
+    "stamina": "Stamina",
+    "steady": "Steady pace",
+    "actual": "Output",
     "reserve": "Energy",
     "headwind": "Headwind",
     "tailwind": "Tailwind",
@@ -232,6 +235,7 @@
   },
   "career": {
     "title": "Athlete Profile",
+    "appearance": "Appearance",
     "playerName": "Skater Name",
     "statsTitle": "Athlete Attributes",
     "upgradeCost": "Upgrade ({coins})",

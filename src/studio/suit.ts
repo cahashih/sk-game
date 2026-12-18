@@ -8,6 +8,7 @@ import {
   SkinnedMesh,
   ShaderMaterial,
   Vector2,
+  Vector4,
 } from 'three';
 import rig from './mesh/suit.json';
 import { bind, type Joint } from './stride';
@@ -18,10 +19,25 @@ const vertexShader = /* glsl */ `
 #include <skinning_pars_vertex>
 varying vec3 rest, normalW, world;
 uniform vec2 sunOffset;
+attribute vec3 femaleDelta, femaleNormal;
+uniform float division, stayer;
+uniform vec4 shape;
 void main(){
   rest=position;
-  vec3 objectNormal=normal;
-  vec3 transformed=position;
+  vec3 objectNormal=mix(normal,femaleNormal,division);
+  vec3 transformed=position+division*femaleDelta;
+  float front=smoothstep(.04,.135,rest.z)*smoothstep(.685,.72,rest.y);
+  float lower=front*(1.-smoothstep(.73,.782,rest.y));
+  float cheek=front*(1.-smoothstep(.0,.04,abs(rest.y-.785)));
+  transformed.x*=1.+shape.x*lower+shape.y*cheek*.65;
+  transformed.x*=1.+division*.09*lower;
+  transformed.y-=division*.007*lower;
+  transformed.z+=shape.z*cheek*(1.-smoothstep(.008,.023,abs(rest.x)));
+  transformed.y-=lower*shape.w;
+  // Reduce upper-body bulk for distance athletes without changing contact points.
+  float torso=smoothstep(.13,.35,rest.y)*(1.-smoothstep(.56,.69,rest.y));
+  transformed.x*=1.-torso*(.048*stayer+.05*division);
+  transformed.z*=1.-torso*.08*stayer;
   // Keep the trapezius continuous with the nape. Only taper at the throat.
   float neck=smoothstep(.598,.693,rest.y)*(1.-smoothstep(.704,.794,rest.y));
   float throat=smoothstep(.019,.087,rest.z);
@@ -49,7 +65,8 @@ void main(){
 
 const fragmentShader = /* glsl */ `
 varying vec3 rest, normalW, world;
-uniform vec3 scarlet, darkRed, blue, white;
+uniform vec3 scarlet, darkRed, blue, white, complexion, hairTint;
+uniform float expression, division, beard;
 uniform vec2 sunOffset;
 const vec3 navy=vec3(.028,.065,.158);
 
@@ -74,34 +91,41 @@ void main(){
   if(y>collar){
     // Bare neck, ears and temples above the collar. The hairline follows the
     // unposed scalp so the texture stays in place during the sprint and lunge.
-    vec3 skin=mix(vec3(.76,.419,.298),vec3(.99,.702,.504),smoothstep(.692,.82,y));
-    float lip=y-.753+.135*x-.0017*smoothstep(.002,.007,x);
+    vec3 skin=complexion*mix(vec3(.76,.64,.62),vec3(1.),smoothstep(.692,.82,y));
+    float jawMask=(1.-smoothstep(.745,.774,y-.26*x))*smoothstep(.016,.052,z);
+    skin=mix(skin,hairTint,beard*jawMask*.36);
+    float lip=y-.753+(.075-.27*expression)*x-.0017*smoothstep(.002,.007,x);
     float mouth=length(vec2(x*.35,lip));
-    float front=smoothstep(.136,.155,z);
-    skin=mix(skin,vec3(.61,.296,.233), (1.-smoothstep(.004,.009,mouth))*front);
-    skin*=1.-.52*band(lip,.0014)*(1.-smoothstep(.014,.023,x))*front;
+    float front=smoothstep(.115,.145,z);
+    skin=mix(skin,complexion*vec3(.74,.41,.45), (1.-smoothstep(.004,.009,mouth))*front);
+    skin*=1.-.64*band(lip,.0013+.002*max(0.,-expression))*(1.-smoothstep(.016,.024,x))*front;
+    float cheekHeat=length(vec2((x-.045)*.8,y-.78));
+    skin.gb*=1.-.13*(1.-smoothstep(.0,.024,cheekHeat))*front;
     float nostril=length(vec2(x-.009,(y-.774)*1.5));
     skin*=1.-.57*(1.-smoothstep(.001,.005,nostril))*front;
     float shadow=(1.-smoothstep(.002,.022,abs(y-.791)))*smoothstep(.016,.039,x);
-    skin*=1.-.26*shadow;
-    skin*=.82+.18*smoothstep(.706,.745,y+.19*z);
+    skin*=1.-.085*shadow;
+    skin*=.91+.09*smoothstep(.706,.745,y+.19*z);
     float ear=smoothstep(.070,.078,x)*(1.-smoothstep(.807,.838,y));
-    skin=mix(skin,vec3(.81,.443,.335),ear*.6);
+    skin=mix(skin,complexion*vec3(.87,.64,.65),ear*.6);
+    float brow=y-.849-.16*x+.004*smoothstep(.037,.062,x);
+    skin=mix(skin,hairTint,band(brow,.003)*smoothstep(.01,.023,x)*(1.-smoothstep(.047,.063,x))*front);
     float line=.764+.062*smoothstep(-.015,.057,z)+.047*smoothstep(.089,.146,z)
                 -.021*smoothstep(.036,.064,x)*smoothstep(.09,.148,z)
                 +.004*sin(104.*rest.x+.6)*smoothstep(.08,.14,z);
+    line-=division*.01;
     float part=rest.x+.36*(y-.88)-.21*z+.004*sin(62.*z+32.*rest.x);
     float locks=sin(281.*part+2.*sin(50.*z)+43.*y);
     vec2 uv=vec2(part+.0018*locks+.013*y,y-.65*z);
     float grain=fract(52.982*fract(dot(floor(uv*vec2(1310.,207.)),vec2(.06711,.005837))));
     float taper=.008+.047*(1.-smoothstep(.008,.13,z));
     float hair=smoothstep(line-.009,line+taper,y+.001*locks+.005*(grain-.5))*(1.-ear);
-    vec3 brown=mix(vec3(.072,.048,.039),vec3(.25,.167,.112),.23+.46*grain+.064*locks);
+    vec3 brown=hairTint*(.62+.37*grain+.13*locks);
     brown*=.72+.35*smoothstep(.774,.907,y);
     color=mix(skin,brown,hair);
     gloss=mix(.061,.036+.05*grain,hair);
     float jawShade = (1.-smoothstep(.698,.733,y)) * smoothstep(.053,.102,z);
-    occlusion=(.66+.33*smoothstep(0.,.035,y-collar))*(1.-.39*jawShade);
+    occlusion=(.81+.18*smoothstep(0.,.035,y-collar))*(1.-.39*jawShade);
   }else if(y>collar-.023 && x<.091){
     color=mix(darkRed,scarlet,smoothstep(.008,.04,collar-y));
     color=mix(color,navy,band(y-collar+.004,.004));
@@ -183,7 +207,16 @@ export function suit(data: ArrayBuffer) {
     'skinWeight',
     new BufferAttribute(new Uint8Array(data, 16 * n, 4 * n), 4, true)
   );
-  geometry.setIndex(new BufferAttribute(new Uint16Array(data, 20 * n), 1));
+  geometry.setIndex(new BufferAttribute(new Uint16Array(data, 20 * n, rig.indices), 1));
+  const packed = new Int16Array(data, 20 * n + 2 * rig.indices, n * 3);
+  const delta = Float32Array.from(packed, value => value / 10000);
+  const rest = geometry.getAttribute('position');
+  geometry.setAttribute('femaleDelta', new BufferAttribute(delta, 3));
+  geometry.setAttribute('position', new BufferAttribute(delta.map((v, i) => v + rest.array[i]), 3));
+  geometry.computeVertexNormals();
+  geometry.setAttribute('femaleNormal', geometry.getAttribute('normal'));
+  geometry.deleteAttribute('normal');
+  geometry.setAttribute('position', rest);
   geometry.computeVertexNormals();
   const mesh = new SkinnedMesh(
     geometry,
@@ -193,6 +226,11 @@ export function suit(data: ArrayBuffer) {
       side: DoubleSide,
       uniforms: {
         sunOffset: { value: new Vector2() },
+        division: { value: 0 }, stayer: { value: 0 },
+        expression: { value: 0 }, beard: { value: 0 },
+        shape: { value: new Vector4(0,0,0,0) },
+        complexion: { value: new Color(1,.7,.5) },
+        hairTint: { value: new Color(.3,.18,.1) },
         scarlet: { value: new Color(0.87, 0.026, 0.105) },
         darkRed: { value: new Color(0.41, 0.013, 0.082) },
         blue: { value: new Color(0.018, 0.21, 0.65) },

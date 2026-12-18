@@ -1,3 +1,4 @@
+import { FACES, faceIndex } from '../config/appearance';
 import { DISTANCES_CONFIG } from '../config/distances';
 import { FIELD } from '../config/raceRules';
 import type {
@@ -422,5 +423,11 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
     },
   };
 
+  // Stable identities are independent of race order and visible atlas slots.
+  const selected = faceIndex(params.playerProfile.faceId);
+  skaters.forEach((sk, index) => {
+    const offset = 1 + ((seed + index - 1) % (FACES.length - 1));
+    sk.faceId = sk.isGhost || sk.isPlayer ? selected : (selected + offset) % FACES.length;
+  });
   return state;
 }

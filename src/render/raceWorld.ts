@@ -90,14 +90,19 @@ export class RaceWorld {
       const tier =
         this.override === 'force_on' ? WORLD3D.quality.tiers[0] : this.quality.getTier();
       const layer = mod.createRaceWorld(canvas, tier);
-      layer.build(state, stadium, panorama, collectVenueImages(stadium.id, panorama));
+      if (!layer) return;
       this.canvas = canvas;
       this.layer = layer;
+      layer.build(state, stadium, panorama, collectVenueImages(stadium.id, panorama));
     } catch {
       this.dispose();
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  get contextLost(): boolean {
+    return this.layer?.contextLost ?? false;
   }
 
   render(
@@ -109,14 +114,14 @@ export class RaceWorld {
     panorama: RacePanoramaId,
     shot: Shot
   ): HTMLCanvasElement | undefined {
-    if (!this.isEnabled() || !this.layer || !this.canvas) {
+    if (!this.isEnabled() || !this.layer || !this.canvas || this.contextLost) {
       return undefined;
     }
     try {
       this.layer.build(state, stadium, panorama, collectVenueImages(stadium.id, panorama));
       const ok = this.layer.render(cam, cssW, cssH, state, shot);
       if (!ok) {
-        this.dispose();
+        if (!this.contextLost) this.dispose();
         return undefined;
       }
       return this.canvas;
@@ -127,7 +132,7 @@ export class RaceWorld {
   }
 
   noteFrame(dtSec: number): void {
-    if (this.override !== 'auto') return;
+    if (this.override !== 'auto' || this.contextLost) return;
     const res = this.quality.noteFrame(dtSec);
     if (res.disabled) {
       this.dispose();

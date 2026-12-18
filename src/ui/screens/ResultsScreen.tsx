@@ -1,3 +1,4 @@
+import { portraitPath } from '../../config/appearance';
 import { Home, RotateCcw, Send, Share2 } from 'lucide-react';
 import { CROSSOVER_OBSTRUCTION_PENALTY_SEC } from '../../config/balance';
 import { DISTANCES_CONFIG } from '../../config/distances';
@@ -152,12 +153,14 @@ export function ResultsScreen({
     <div className={`results${isDq || !won ? ' results--lost' : ''}`} data-testid="results-screen">
       <picture className="results__bg">
         <img
-          src={isDq || !won ? ART.backgrounds.resultsDq : ART.backgrounds.podiumHero}
+          src={ART.backgrounds.finishIce}
           alt=""
           draggable={false}
           decoding="async"
         />
       </picture>
+      <img className="results__athlete" alt="" draggable={false}
+        src={portraitPath(simState.category, player.faceId, won && !isDq ? 'win' : 'rest')} />
       <CoinsPill />
 
       <section className={`results__panel${isDq ? ' results__panel--dq' : ''}`} aria-label={ribbonText}>

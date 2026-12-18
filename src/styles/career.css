@@ -314,3 +314,20 @@
   font-size: calc(12 * var(--u));
   font-weight: 800;
 }
+
+.face-pick, .division-pick { display: flex; gap: 4px; }
+.face-pick { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: 8px; }
+.face-pick button, .division-pick button {
+  background: linear-gradient(155deg,#478cc0,#133663);
+  border: 2px solid #6baaca; border-radius: 10px;
+  min-width: 0; color: white; font: inherit; font-size: clamp(10px,1vw,14px);
+}
+.division-pick button { padding: 5px 7px; }
+.face-pick button { overflow: hidden; aspect-ratio: 1; padding: 0; }
+.face-pick img { width: 100%; height: 100%; object-fit: cover; }
+.face-pick [aria-pressed=true], .division-pick [aria-pressed=true] {
+  border-color: #9af9df; box-shadow: 0 0 8px #48ffd680; background: linear-gradient(#22ae98,#096767);
+}
+.career-block__head:has(.division-pick) { flex-wrap: wrap; }
+
+@media (min-width: 1180px) { .face-pick { grid-template-columns: repeat(8,minmax(0,1fr)); } }

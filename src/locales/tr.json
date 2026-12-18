@@ -154,6 +154,9 @@
     "windUnit": "m/sn",
     "recovering": "Enerji yenileniyor",
     "lateNow": "Şimdi bas · geniş dönüş",
+    "stamina": "Dayanıklılık",
+    "steady": "Sabit tempo",
+    "actual": "Çıkış",
     "reserve": "Enerji",
     "headwind": "Karşı",
     "tailwind": "Arkadan",
@@ -232,6 +235,7 @@
   },
   "career": {
     "title": "Sporcu Profili",
+    "appearance": "Görünüm",
     "playerName": "Patenci Adı",
     "statsTitle": "Sporcu Özellikleri",
     "upgradeCost": "Geliştir ({coins})",

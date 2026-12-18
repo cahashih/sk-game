@@ -28,7 +28,8 @@ import {
 import { useGameStore } from '../../store/gameStore';
 import type { AthleteStatKey } from '../../types/domain';
 import { formatRaceTime } from '../format';
-import { ART, playerAvatarPath } from '../art';
+import { FACES, portraitPath, faceIndex } from '../../config/appearance';
+import { ART } from '../art';
 import { ArtIcon } from '../components/ArtIcon';
 import { ScreenFrame } from '../components/ScreenFrame';
 
@@ -69,6 +70,9 @@ function StatGlyph({ statId }: { statId: AthleteStatKey }) {
 /** Athlete profile in the national-team locker: six upgradeable stats (VISUAL_SPEC §4). */
 export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }: CareerHubProps) {
   const career = useGameStore((s) => s.career);
+  const setFace = useGameStore((s) => s.setFace);
+  const setCategory = useGameStore((s) => s.setCategory);
+  const selectedFace = faceIndex(career.faces?.[career.category]);
   const setPlayerName = useGameStore((s) => s.setPlayerName);
   const upgradeStat = useGameStore((s) => s.upgradeStat);
   const resetCareer = useGameStore((s) => s.resetCareer);
@@ -98,7 +102,7 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
         <div className="career-side">
           <section className="panel career-id">
             <div className="career-id__avatar">
-              <ArtIcon src={playerAvatarPath(career.category, career.equippedGear.suit)} alt="" />
+              <ArtIcon src={portraitPath(career.category, selectedFace)} alt="" />
             </div>
             <div className="career-id__fields">
               <label className="field-label" htmlFor="career-player-name">
@@ -124,6 +128,28 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
                   {Math.round(career.fatigue)}% {t(lang, 'training.fatigue')}
                 </span>
               </div>
+            </div>
+          </section>
+
+          <section className="panel career-block">
+            <div className="career-block__head">
+              <h2 className="panel__title">{t(lang, 'career.appearance')}</h2>
+              <div className="division-pick">
+                {(['men', 'women'] as const).map(category =>
+                  <button type="button" key={category} data-testid={'face-' + category}
+                    aria-pressed={category === career.category} onClick={() => setCategory(category)}>
+                    {t(lang, category === 'men' ? 'common.men' : 'common.women')}
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="face-pick">
+              {FACES.map((_, id) => <button key={id} type="button"
+                aria-pressed={id === selectedFace} data-testid={'face-option-' + id}
+                aria-label={t(lang, 'career.appearance') + ' ' + (id + 1)}
+                onClick={() => setFace(id)}>
+                <ArtIcon src={portraitPath(career.category, id)} alt="" />
+              </button>)}
             </div>
           </section>
 

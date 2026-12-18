@@ -129,7 +129,9 @@ export function createAtlas(data: ArrayBuffer): ModelLayer | undefined {
           drive,
         } = raceStride(motion, sk.distanceM, sk.targetDistanceM - sk.distanceM, fixedBlade);
         const style = TECHNIQUES[motion.style ?? 'allround'];
-        const width = style.build * (motion.women ? 0.94 : 1);
+        const width = style.build;
+        model.appearance(!!motion.women, motion.faceId, motion.stayer,
+          motion.won ? 1 : -(motion.fatigue ?? 0) - (1 - (motion.settle ?? 1)) * .2);
         const height = frame.shot === 'chase_cam' ? M.rearHeight : M.sideHeight;
         const scale =
           (item.heightPx * style.height) / (height + (motion.coast ?? 0) * M.riseOnCoast);

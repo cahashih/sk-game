@@ -1,0 +1,45 @@
+import type { DistanceId } from '../types/domain';
+
+export const STEADY: Partial<Record<DistanceId, number>> = {
+  '1500m': 83,
+  '3000m': 74,
+  '5000m': 69,
+  '10000m': 62,
+  mass_start: 66,
+  team_pursuit: 74,
+};
+
+// Percentage points per simulated second, irrespective of tactical time compression.
+export const ENDURANCE = {
+  driveSpan: 12,
+  fullSwing: 60,
+  threshold: 76,
+  middleThreshold: 81,
+  fitnessBonus: 7,
+  draft: 4,
+  wind: 1.65,
+  trimPerMs: 0.85,
+  drain: 0.075,
+  center: 62,
+  scale: 9.5,
+  maxDrain: 1.45,
+  reserveLimit: 15,
+  emptyPower: 42,
+  bonkPower: 46,
+  strainSpan: 40,
+  baseLoad: 0.072,
+  excessLoad: 0.005,
+  recovery: 0.096,
+  maxRecovery: 2.45,
+  sprintM: 240,
+  reserveCost: 0.19,
+  lateGain: 14,
+  fatiguePenalty: 0.1,
+  cadenceLow: 0.72,
+  cadenceGain: 0.46,
+  tiredCadence: 0.16,
+  tiredSpeed: 0.13,
+  tiredBelow: 32,
+  strainCost: 0.09,
+  fatiguePitch: 0.12,
+} as const;

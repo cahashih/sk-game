@@ -120,6 +120,7 @@ export interface TrackGeometry {
 }
 
 export interface SkaterProfile {
+  faceId?: number;
   id: string;
   name: string;
   category: SkaterCategory;
@@ -222,6 +223,10 @@ export interface RaceSkaterState {
   cadenceRpm: number;
   paceMode: PaceMode;
   lactatePct: number;
+  staminaPct?: number;
+  deliveredPower?: number;
+  steadyPower?: number;
+  faceId?: number;
   heartRateBpm: number;
   inDraft: boolean;
   isBonked: boolean;
@@ -413,6 +418,7 @@ export interface PersonalBestRecord {
 }
 
 export interface CareerState {
+  faces?: Partial<Record<SkaterCategory, number>>;
   version: 1;
   playerName: string;
   category: SkaterCategory;

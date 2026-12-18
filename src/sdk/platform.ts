@@ -1,3 +1,4 @@
+import { faceIndex } from '../config/appearance';
 import {
   type InterstitialResult,
   type LeaderboardEntry,
@@ -337,6 +338,7 @@ export function sanitizeCareerState(raw: unknown, fallback: CareerState): Career
     soundMuted: Boolean(candidate.soundMuted),
     cameraPref,
     followBody: candidate.followBody === true,
+    faces: { men: faceIndex(candidate.faces?.men), women: faceIndex(candidate.faces?.women) },
     coins,
     ratingPoints,
     day,

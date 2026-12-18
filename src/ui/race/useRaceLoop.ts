@@ -1,3 +1,4 @@
+import { STEADY } from '../../config/endurance';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
 import {
@@ -39,7 +40,7 @@ export function useRaceLoop() {
   const [initialRace] = useState(createInitialSimFromStore);
 
   const [simState, setSimState] = useState<RaceSimulationState>(initialRace.sim);
-  const [powerPct, setPowerPct] = useState<number>(POWER.cruise);
+  const [powerPct, setPowerPct] = useState<number>(STEADY[initialRace.sim.distanceId] ?? POWER.cruise);
   const [rhythmBanner, setRhythmBanner] = useState<string>('');
   const [warningBanner, setWarningBanner] = useState<string | null>(null);
   const [isPaused, setIsPaused] = useState<boolean>(() => platformService.isPaused());
@@ -60,7 +61,7 @@ export function useRaceLoop() {
   const ghostBufferRef = useRef<GhostBuffer>(initialRace.ghostBuffer);
   const art = initialRace.art;
   const processedEventsRef = useRef<number>(0);
-  const powerRef = useRef<number>(POWER.cruise);
+  const powerRef = useRef<number>(powerPct);
   const steerRef = useRef<number>(0);
   const pushPendingRef = useRef<FootSide | null>(null);
   const nextFootRef = useRef<FootSide>('L');
@@ -143,7 +144,11 @@ export function useRaceLoop() {
     powerRef.current = normalizePower(pct);
     setPowerPct(powerRef.current);
   }, []);
-  const changePace = useCallback((mode: PaceMode) => changePower(POWER[mode]), [changePower]);
+  const changePace = useCallback((mode: PaceMode) => {
+    const current = simRef.current;
+    const steady = current.skaters.find(sk => sk.isPlayer)?.steadyPower ?? STEADY[current.distanceId];
+    changePower(mode === 'cruise' && steady ? steady : POWER[mode]);
+  }, [changePower]);
 
   // Keyboard controls
   useEffect(() => {

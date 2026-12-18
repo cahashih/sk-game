@@ -3,7 +3,8 @@ import { EVSK_RANKS } from '../../config/evsk';
 import { soundEngine } from '../../audio/SoundEngine';
 import { t, type SupportedLang } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
-import { ART, playerAvatarPath } from '../art';
+import { portraitPath } from '../../config/appearance';
+import { ART } from '../art';
 import { ArtIcon } from './ArtIcon';
 
 /** Language button cycles RU -> EN -> TR so every locale stays one tap away. */
@@ -22,7 +23,7 @@ export function useHudModel() {
     lastErrorKey,
     energyPct,
     rankMeta,
-    avatarSrc: playerAvatarPath(career.category, career.equippedGear.suit),
+    avatarSrc: portraitPath(career.category, career.faces?.[career.category]),
   };
 }
 
@@ -143,7 +144,7 @@ export function AvatarButton({
   onOpen?: () => void;
 }) {
   const career = useGameStore((s) => s.career);
-  const avatarSrc = playerAvatarPath(career.category, career.equippedGear.suit);
+  const avatarSrc = portraitPath(career.category, career.faces?.[career.category]);
   return (
     <button
       type="button"

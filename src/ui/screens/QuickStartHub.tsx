@@ -1,3 +1,4 @@
+import { portraitPath } from '../../config/appearance';
 import { MapPin, Play, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
@@ -7,7 +8,6 @@ import { clampTrackLength, isValidTrackLength } from '../../config/tracks';
 import { t } from '../../i18n';
 import { isHighFatigue } from '../../meta/careerLogic';
 import { useGameStore } from '../../store/gameStore';
-import { ART } from '../art';
 import { click } from '../click';
 import { CampusHeader, AthleteRatings } from '../components/CampusHeader';
 import { CampusDock, CampusScene, type DockKey } from '../components/CampusNavigation';
@@ -75,7 +75,7 @@ export function QuickStartHub({
   const trackLengthM = Math.round(career.selectedTrackLengthM);
   const highFatigue = isHighFatigue(career.fatigue);
   const isExhibition = !distCfg.officialEvskCategories.includes(career.category);
-  const portrait = ART.backgrounds.hubMobile(category);
+  const portrait = portraitPath(category, career.faces?.[category], 'race');
 
   const handleTrackPresetChange = (val: string | number | 'custom') => {
     soundEngine.unlock();

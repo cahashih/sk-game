@@ -8,11 +8,9 @@ import type { EvskRankId, GearSlot, SkaterSkinId, TrainingCampId } from '../type
 export const ART = {
   backgrounds: {
     hubDesktop: './ui/campus_twilight.webp',
-    hubMobile: (category: 'men' | 'women') => `./ui/skater_${category}.webp`,
+    finishIce: './ui/finish_ice.webp',
     russiaMap: './ui/russia_map_clean.webp',
     workshop: './ui/workshop_clean.webp',
-    podiumHero: './ui/podium_hero_clean.webp',
-    resultsDq: './ui/results_dq_clean.webp',
     coachesHq: './ui/coaches_hq_clean.webp',
     hallOfFame: './ui/hall_of_fame_clean.webp',
     proShop: './ui/pro_shop_clean.webp',

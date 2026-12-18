@@ -1,3 +1,5 @@
+import { STEADY } from '../config/endurance';
+import { distanceEffort } from './endurance';
 import { DISTANCES_CONFIG } from '../config/distances';
 import { SKATING } from '../config/raceRules';
 import { POWER, TURN, WIND } from '../config/raceControl';
@@ -61,7 +63,7 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
 
   let pushMissLactate = 0;
   let spamBlockedSpeedGain = false;
-  const output = sk.isPlayer ? forces.output : undefined;
+  let output = sk.isPlayer ? forces.output : undefined;
 
   if (sk.isPlayer) {
     sk.paceMode = input.paceMode;
@@ -140,7 +142,12 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
         )
       )
     : 0;
-  if (output) {
+  const steady = STEADY[state.distanceId];
+  const effort = forces.output && steady
+    ? distanceEffort(sk, sk.isPlayer ? input.powerPct : undefined, steady, wind, mods, subDt)
+    : undefined;
+  if (effort) output = effort.output;
+  if (sk.isPlayer && output) {
     sk.windHeadMs = wind;
     sk.turnFeedbackSec = Math.max(0, (sk.turnFeedbackSec ?? 0) - subDt);
     if (!proj.isCurve && !rt.turnLocked) sk.turnLine = undefined;
@@ -166,6 +173,7 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
     }
   );
 
+  if (effort) targetSpeed *= effort.speed;
   if (!sk.isBonked && sk.stumbleTimerSec <= 0) targetSpeed *= 1 - WIND.speedPerMs * wind;
   if (rt.rotationDropTimerSec > 0) {
     targetSpeed *= SKATING.rotationDrop;
@@ -194,7 +202,7 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
   sk.cadenceRpm = sliding
     ? 0
     : Math.round(
-        getRhythmCycleHz(sk.paceMode) * 60 * (sk.stumbleTimerSec > 0 ? SKATING.stumble : 1)
+        (effort?.cadence ?? getRhythmCycleHz(sk.paceMode)) * 60 * (sk.stumbleTimerSec > 0 ? SKATING.stumble : 1)
       );
 
   // Curve dynamics, marker block hits & lane swap lateral interpolation
@@ -248,7 +256,7 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
 
   // Physiology (lactate, HR, bonk hysteresis)
   const load =
-    output && wind
+    !effort && output && wind
       ? { ...output, lactateRatePerSec: output.lactateRatePerSec + wind * WIND.fatiguePerMs }
       : output;
   const physRes = stepSkaterPhysiology(sk, mods, sk.inDraft, pushMissLactate, subDt, load);
@@ -270,7 +278,7 @@ export function advanceSkater(step: RaceStep, sk: RaceSkaterState, forces: StepF
   const nextDist = sk.distanceM + dDist;
   const nextCoveredS = rt.coveredCanonicalS + ds;
   const nextS = normalizeS(prevS + ds, state.geometry.lapLengthM);
-  if (output) crossTurn(step, sk, nextS);
+  if (sk.isPlayer && output) crossTurn(step, sk, nextS);
 
   return { nextS, ds, nextCoveredS, nextDist };
 }
