@@ -150,12 +150,12 @@ describe('Tier 2 — Build & Viewport Guardrail Boundaries (F1, F2)', () => {
       expect(layoutRace.scrollWidth).toBeLessThanOrEqual(360);
 
       const boxPush = await browser.getBoundingBox(['[data-testid="btn-rhythm-push"]']);
-      const boxSwap = await browser.getBoundingBox(['[data-testid="btn-lane-swap"]']);
+      const boxBoost = await browser.getBoundingBox(['[data-testid="btn-boost"]']);
       const boxEco = await browser.getBoundingBox(['[data-testid="pace-btn-eco"]']);
       expect(boxPush, 'Missing btn-rhythm-push bounding box').not.toBeNull();
-      expect(boxSwap, 'Missing btn-lane-swap bounding box').not.toBeNull();
+      expect(boxBoost, 'Missing btn-boost bounding box').not.toBeNull();
       expect(boxEco, 'Missing pace-btn-eco bounding box').not.toBeNull();
-      expect(boxesOverlap(boxPush!, boxSwap!)).toBe(false);
+      expect(boxesOverlap(boxPush!, boxBoost!)).toBe(false);
       expect(boxesOverlap(boxPush!, boxEco!)).toBe(false);
       expect(browser.pageErrors).toEqual([]);
     });

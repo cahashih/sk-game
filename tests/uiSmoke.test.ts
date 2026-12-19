@@ -294,8 +294,8 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
       'pace-btn-eco',
       'pace-btn-cruise',
       'pace-btn-spurt',
+      'btn-boost',
       'btn-rhythm-push',
-      'btn-lane-swap',
       'ghost-delta-badge',
       'coach-split-board',
       'race-pause-overlay',
@@ -333,7 +333,68 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
     expect(runningHudHtml).toContain('data-testid="track-progress"');
     expect(runningHudHtml).toMatch(/data-segment="(straight|curve)"/);
     expect(runningHudHtml).toMatch(/data-next="(curve|straight|finish)"/);
+    expect(runningHudHtml).toContain('data-controls-mode="lever-plus-2"');
+    expect(runningHudHtml).toContain('data-testid="btn-boost"');
     expect(RAW_KEY_RE.test(runningHudHtml)).toBe(false);
+
+    // Contextual action paddle transitions: start -> mandatory crossover swap -> curve turn -> team rotate
+    const renderHud = (override: Partial<typeof sim>) =>
+      renderToStaticMarkup(
+        React.createElement(RaceHud, {
+          simState: { ...sim, ...override },
+          lang: 'ru',
+          paceMode: 'cruise',
+          activeGhost: ghost,
+          rhythmBanner: '',
+          warningBanner: null,
+          isPaused: false,
+          soundMuted: false,
+          effectiveMuted: false,
+          cameraPref: 'auto',
+          isMobileViewport: true,
+          onPush: () => {},
+          onSwapLane: () => {},
+          onPaceChange: () => {},
+          onSteerChange: () => {},
+          onTogglePause: () => {},
+          onToggleMute: () => {},
+          onToggleCamera: () => {},
+          onExitRace: () => {},
+        })
+      );
+
+    expect(
+      renderHud({
+        phase: 'running',
+        control: { powerPct: 70, taps: 1, starting: true, turn: 'idle', seconds: 0, fallRemaining: 0 },
+      })
+    ).toContain('data-context="start"');
+
+    const crossoverS = (sim.geometry.crossoverZone.startS + sim.geometry.crossoverZone.endS) / 2;
+    const swapHudHtml = renderHud({
+      phase: 'running',
+      mustSwapThisStraight: true,
+      control: { powerPct: 70, taps: 4, starting: false, turn: 'open', seconds: 0.4, fallRemaining: 0 },
+      skaters: sim.skaters.map((s) => (s.isPlayer ? { ...s, sAlongOval: crossoverS } : s)),
+    });
+    expect(swapHudHtml).toContain('data-context="swap"');
+    expect(swapHudHtml).toContain('data-testid="btn-lane-swap"');
+
+    const turnHudHtml = renderHud({
+      phase: 'running',
+      mustSwapThisStraight: false,
+      control: { powerPct: 70, taps: 4, starting: false, turn: 'open', seconds: 0.4, fallRemaining: 0 },
+      skaters: sim.skaters.map((s) => (s.isPlayer ? { ...s, sAlongOval: crossoverS } : s)),
+    });
+    expect(turnHudHtml).toContain('data-context="turn"');
+
+    const teamRotateHtml = renderHud({
+      distanceId: 'team_pursuit',
+      phase: 'running',
+      mustSwapThisStraight: false,
+      control: { powerPct: 70, taps: 4, starting: false, turn: 'idle', seconds: 0, fallRemaining: 0 },
+    });
+    expect(teamRotateHtml).toContain('data-context="swap"');
 
     // Finished results screen (manual timing stadium -> evsk-timing-notice visible)
     const finishedSim = {

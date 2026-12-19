@@ -27,8 +27,22 @@ type Props = Pick<
   team: boolean;
 };
 
+type ActionContext = 'start' | 'swap' | 'turn';
+
 const presets = ['min', 'eco', 'cruise', 'spurt'] as const;
 const THROTTLE_LEDS = Array.from({ length: 14 }, (_, i) => i);
+
+/** Keep detent labels cleanly separated along the lever rail even if steady drops near eco. */
+function layoutScaleTicks(values: readonly number[]) {
+  const raw = values.map((pct) => ((pct - POWER.min) / (POWER.spurt - POWER.min)) * 100);
+  const labelPos = [...raw];
+  const minGap = 21;
+  if (labelPos.length >= 4) {
+    labelPos[2] = Math.min(100 - minGap, Math.max(labelPos[1] + minGap, labelPos[2]));
+    labelPos[1] = Math.min(labelPos[2] - minGap, Math.max(minGap, labelPos[1]));
+  }
+  return { raw, labelPos };
+}
 
 export function SkateControls({
   lang,
@@ -51,10 +65,7 @@ export function SkateControls({
   const racing = phase === 'running' || phase === 'photofinish';
   const starting = control?.starting ?? true;
   const turn = control?.turn ?? 'idle';
-  const active =
-    racing && (starting || (turn === 'open' && (control?.seconds ?? 0) >= TURN.lateSec));
   const disabled = isPaused || raceOver;
-  const action = starting ? t(lang, 'race.startAction') : t(lang, 'race.turnAction');
   const seconds = control?.seconds ?? 0;
   const player = simState.skaters.find((s) => s.isPlayer) ?? simState.skaters[0];
   const reserve = Math.ceil(100 - player.lactatePct);
@@ -65,13 +76,60 @@ export function SkateControls({
   const fill = (powerPct - POWER.min) / (POWER.spurt - POWER.min);
   const steadyFill = ((steady ?? POWER.cruise) - POWER.min) / (POWER.spurt - POWER.min);
   const approach = turn === 'approach' || turn === 'open';
-  const progress = starting
+
+  // Single contextual right paddle: Launch -> Mandatory Crossover Swap -> Turn -> Team Rotate.
+  // Mandatory crossover swap outranks curve entry because missing the crossover corridor is DQ,
+  // whereas missing the turn gate only swings the skater onto a wider outer line.
+  const actionContext: ActionContext = starting
+    ? 'start'
+    : racing && crossoverActive
+      ? 'swap'
+      : racing && team && turn !== 'open' && turn !== 'approach' && turn !== 'fall'
+        ? 'swap'
+        : 'turn';
+
+  const isSwap = actionContext === 'swap';
+  const isStart = actionContext === 'start';
+  const active =
+    racing &&
+    (isStart
+      ? true
+      : isSwap
+        ? crossoverActive
+        : turn === 'open' && (control?.seconds ?? 0) >= TURN.lateSec);
+
+  const actionLabel = isStart
+    ? t(lang, 'race.startAction')
+    : isSwap
+      ? swapShortLabel
+      : t(lang, 'race.turnAction');
+  const actionAriaLabel = isStart
+    ? t(lang, 'race.startAction')
+    : isSwap
+      ? t(lang, team ? 'race.rotateLead' : 'race.swapLane')
+      : t(lang, 'race.turnAction');
+
+  const triggerAction = () => {
+    if (isSwap) onSwapLane();
+    else onPush();
+  };
+
+  const progress = isStart
     ? (control?.taps ?? 0) / POWER.launchTaps
-    : turn === 'locked'
-      ? 1
-      : approach
-        ? 1 - seconds / TURN.previewSec
-        : 0;
+    : isSwap
+      ? crossoverActive
+        ? 1
+        : 0
+      : turn === 'locked'
+        ? 1
+        : approach
+          ? 1 - seconds / TURN.previewSec
+          : 0;
+
+  const presetValues = presets.map((mode) =>
+    mode === 'cruise' ? cruisePreset(steady) : POWER[mode]
+  );
+  const { raw: tickPos, labelPos } = layoutScaleTicks(presetValues);
 
   const boosting = Boolean(control?.boosting ?? player.boosting);
   const boostHeat = Math.min(1, Math.max(0, control?.boostHeat ?? player.boostHeat ?? 0));
@@ -111,7 +169,7 @@ export function SkateControls({
   };
 
   return (
-    <div className="race-hud__bottom">
+    <div className="race-hud__bottom" data-controls-mode="lever-plus-2">
       <div className="power-deck" data-boosting={String(boosting)}>
         <div className="reserve-info" data-low={low} data-testid="reserve" data-value={reserve}>
           <div>
@@ -187,8 +245,7 @@ export function SkateControls({
           </div>
         )}
         <div
-          className="throttle-rail"
-          data-hot={String(powerPct >= 88 || boosting)}
+          className="throttle-quadrant"
           style={
             {
               '--power': `${fill * 100}%`,
@@ -196,102 +253,94 @@ export function SkateControls({
             } as CSSProperties
           }
         >
-          <div className="throttle-slot" aria-hidden="true">
-            <div className="throttle-leds">
-              {THROTTLE_LEDS.map((idx) => {
-                const ratio = (idx + 0.5) / THROTTLE_LEDS.length;
-                const lit = ratio <= fill + 0.02;
-                const zone =
-                  ratio < 0.36 ? 'eco' : ratio < 0.72 ? 'cruise' : ratio < 0.88 ? 'warn' : 'max';
-                return (
-                  <span
-                    key={idx}
-                    className={`throttle-led throttle-led--${zone}${lit ? ' is-lit' : ''}`}
-                  />
-                );
-              })}
+          <div className="throttle-rail" data-hot={String(powerPct >= 88 || boosting)}>
+            <div className="throttle-slot" aria-hidden="true">
+              <div className="throttle-leds">
+                {THROTTLE_LEDS.map((idx) => {
+                  const ratio = (idx + 0.5) / THROTTLE_LEDS.length;
+                  const lit = ratio <= fill + 0.02;
+                  const zone =
+                    ratio < 0.36 ? 'eco' : ratio < 0.72 ? 'cruise' : ratio < 0.88 ? 'warn' : 'max';
+                  return (
+                    <span
+                      key={idx}
+                      className={`throttle-led throttle-led--${zone}${lit ? ' is-lit' : ''}`}
+                    />
+                  );
+                })}
+              </div>
+              {steady && <span className="throttle-steady-mark" />}
             </div>
-            {steady && <span className="throttle-steady-mark" />}
+            <div className="throttle-detents" aria-hidden="true">
+              {tickPos.map((pos, idx) => (
+                <span
+                  key={presets[idx]}
+                  className="throttle-detent"
+                  style={{ '--pos': `${pos}%` } as CSSProperties}
+                />
+              ))}
+            </div>
+            <div className="throttle-knob" aria-hidden="true">
+              <span className="throttle-knob__grip" />
+              <span className="throttle-knob__led" />
+              <span className="throttle-knob__grip" />
+            </div>
+            <input
+              aria-label={t(lang, 'race.power')}
+              className={steady ? 'power-slider distance-slider' : 'power-slider'}
+              type="range"
+              data-testid="power-slider"
+              min={POWER.min}
+              max={POWER.spurt}
+              step={1}
+              value={powerPct}
+              aria-valuetext={powerPct + '%'}
+              disabled={disabled}
+              onChange={(e) => onPowerChange?.(e.currentTarget.valueAsNumber)}
+            />
           </div>
-          <div className="throttle-knob" aria-hidden="true">
-            <span className="throttle-knob__grip" />
-            <span className="throttle-knob__led" />
-            <span className="throttle-knob__grip" />
+          <div className="throttle-scale" role="group" aria-label={t(lang, 'race.power')}>
+            {presets.map((mode, idx) => {
+              const pct = presetValues[idx];
+              const selected = powerPct === pct;
+              return (
+                <button
+                  type="button"
+                  key={mode}
+                  className="throttle-tick"
+                  disabled={disabled}
+                  data-testid={'pace-btn-' + mode}
+                  data-max={String(mode === 'spurt')}
+                  data-active={String(selected)}
+                  aria-pressed={selected}
+                  style={{ '--pos': `${labelPos[idx]}%` } as CSSProperties}
+                  aria-label={
+                    (mode === 'min'
+                      ? t(lang, 'race.rest')
+                      : mode === 'eco'
+                        ? t(lang, 'race.paceEco')
+                        : mode === 'cruise'
+                          ? t(lang, steady === pct ? 'race.steady' : 'race.paceCruise')
+                          : t(lang, 'race.paceSpurt')) +
+                    ' ' +
+                    pct +
+                    '%'
+                  }
+                  onClick={() =>
+                    mode === 'min' || (mode === 'cruise' && steady)
+                      ? onPowerChange?.(pct)
+                      : onPaceChange(mode)
+                  }
+                >
+                  {pct}%
+                </button>
+              );
+            })}
           </div>
-          <input
-            aria-label={t(lang, 'race.power')}
-            className={steady ? 'power-slider distance-slider' : 'power-slider'}
-            type="range"
-            data-testid="power-slider"
-            min={POWER.min}
-            max={POWER.spurt}
-            step={1}
-            value={powerPct}
-            aria-valuetext={powerPct + '%'}
-            disabled={disabled}
-            onChange={(e) => onPowerChange?.(e.currentTarget.valueAsNumber)}
-          />
-        </div>
-        <div className="power-presets">
-          {presets.map((mode) => {
-            const pct = mode === 'cruise' ? cruisePreset(steady) : POWER[mode];
-            const selected = powerPct === pct;
-            return (
-              <button
-                type="button"
-                key={mode}
-                disabled={disabled}
-                data-testid={'pace-btn-' + mode}
-                data-active={String(selected)}
-                aria-pressed={selected}
-                aria-label={
-                  (mode === 'min'
-                    ? t(lang, 'race.rest')
-                    : mode === 'eco'
-                      ? t(lang, 'race.paceEco')
-                      : mode === 'cruise'
-                        ? t(lang, steady === pct ? 'race.steady' : 'race.paceCruise')
-                        : t(lang, 'race.paceSpurt')) +
-                  ' ' +
-                  pct +
-                  '%'
-                }
-                onClick={() =>
-                  mode === 'min' || (mode === 'cruise' && steady)
-                    ? onPowerChange?.(pct)
-                    : onPaceChange(mode)
-                }
-              >
-                <i className="detent-pip" aria-hidden="true" />
-                <span>{pct}%</span>
-              </button>
-            );
-          })}
         </div>
       </div>
 
       <div className="cockpit-levers">
-        {simState.distanceId !== 'mass_start' && (
-          <button
-            type="button"
-            className={'cockpit-paddle hud-pill-btn--swap' + (crossoverActive ? ' is-glowing' : '')}
-            data-testid="btn-lane-swap"
-            disabled={disabled}
-            aria-label={t(lang, team ? 'race.rotateLead' : 'race.swapLane')}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onSwapLane();
-            }}
-            onClick={(e) => {
-              if (!e.detail) onSwapLane();
-            }}
-          >
-            <span className="cockpit-paddle__led" aria-hidden="true" />
-            <ArrowLeftRight size={20} />
-            <span className="cockpit-paddle__label">{swapShortLabel}</span>
-          </button>
-        )}
-
         <button
           type="button"
           className="cockpit-lever-boost"
@@ -311,7 +360,7 @@ export function SkateControls({
           <span className="boost-lever__track" aria-hidden="true">
             <span className="boost-lever__heat" />
             <span className="boost-lever__handle">
-              <Flame size={15} />
+              <Flame size={16} />
             </span>
           </span>
           <span className="boost-lever__meta">
@@ -322,43 +371,53 @@ export function SkateControls({
 
         <button
           type="button"
-          className="cockpit-paddle race-action"
+          className={
+            'cockpit-paddle race-action' +
+            (isSwap && crossoverActive ? ' is-glowing' : '') +
+            (!isStart && !isSwap && turn === 'idle' ? ' is-standby' : '')
+          }
           data-testid="btn-rhythm-push"
+          data-context={actionContext}
           data-turn={turn}
           data-line={player.turnLine}
           data-next={nextFootSide === 'L'}
           data-starting={starting}
           data-active={active}
           disabled={disabled}
-          aria-label={action}
+          aria-label={actionAriaLabel}
           onPointerDown={(e) => {
             e.preventDefault();
-            onPush();
+            triggerAction();
           }}
           onClick={(e) => {
-            if (!e.detail) onPush();
+            if (!e.detail) triggerAction();
           }}
         >
           <span className="cockpit-paddle__led" aria-hidden="true" />
-          <span data-testid="btn-rhythm-push-alt" data-next={nextFootSide === 'R'}>
-            {starting ? (
-              <Zap size={20} />
+          <span
+            data-testid={isSwap ? 'btn-lane-swap' : 'btn-rhythm-push-alt'}
+            data-next={nextFootSide === 'R'}
+          >
+            {isStart ? (
+              <Zap size={22} />
+            ) : isSwap ? (
+              <ArrowLeftRight size={22} />
             ) : turn === 'locked' && player.turnLine === 'clean' ? (
-              <Check size={20} />
+              <Check size={22} />
             ) : (
-              <CornerUpLeft size={20} />
+              <CornerUpLeft size={22} />
             )}
-            <span>
-              {action}
-              {starting && racing && ' ' + (control?.taps ?? 0) + '/' + POWER.launchTaps}
+            <span className="cockpit-paddle__label">
+              {actionLabel}
+              {isStart && racing && ' ' + (control?.taps ?? 0) + '/' + POWER.launchTaps}
             </span>
           </span>
-          {approach && (
+          {!isSwap && approach && (
             <b className="turn-time tabular-nums">
               {seconds.toFixed(1)} {t(lang, 'common.secondsShort')}
             </b>
           )}
-          {(starting || turn !== 'idle') && (
+          {(isStart || isSwap || turn !== 'idle') && (
             <i className="race-action__bar">
               <i style={{ transform: 'scaleX(' + progress + ')' }} />
             </i>
