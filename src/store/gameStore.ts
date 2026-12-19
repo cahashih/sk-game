@@ -10,7 +10,7 @@ import {
 import { create } from 'zustand';
 import { soundEngine } from '../audio/SoundEngine';
 import { HOME_RINK } from '../config/stadiums';
-import { createHomeCareer } from '../config/athlete';
+import { createHomeCareer, INFINITE_COINS, INFINITE_COINS_AMOUNT } from '../config/athlete';
 import {
   type MetaActionResult,
   type RaceOutcomeExtra,
@@ -155,9 +155,12 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
       result: MetaActionResult<TExtra>
     ): MetaActionResult<TExtra> => {
       if (result.ok) {
+        const nextCareer: CareerState = INFINITE_COINS
+          ? { ...result.state, coins: Math.max(result.state.coins, INFINITE_COINS_AMOUNT) }
+          : result.state;
         set({
-          career: result.state,
-          highFatigueWarning: isHighFatigue(result.state.fatigue),
+          career: nextCareer,
+          highFatigueWarning: isHighFatigue(nextCareer.fatigue),
           lastErrorKey: null,
         });
         void get().persist();
@@ -196,6 +199,7 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
         const resolvedLang = info.hasExplicitLaunchLang ? info.lang : loaded.lang;
         const finalCareer: CareerState = {
           ...loaded,
+          coins: INFINITE_COINS ? Math.max(loaded.coins, INFINITE_COINS_AMOUNT) : loaded.coins,
           unlockedStadiumIds: loaded.unlockedStadiumIds.includes(HOME_RINK.id)
             ? loaded.unlockedStadiumIds
             : [HOME_RINK.id, ...loaded.unlockedStadiumIds],

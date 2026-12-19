@@ -1,4 +1,5 @@
 import { Volume2, VolumeX, X } from 'lucide-react';
+import { INFINITE_COINS } from '../../config/athlete';
 import { EVSK_RANKS } from '../../config/evsk';
 import { soundEngine } from '../../audio/SoundEngine';
 import { t, type SupportedLang } from '../../i18n';
@@ -83,9 +84,14 @@ export function LangButton({ compact = false }: { compact?: boolean }) {
 export function CoinsPill({ testId = 'topbar-coins' }: { testId?: string }) {
   const career = useGameStore((s) => s.career);
   return (
-    <span className="pill tabular-nums" data-testid={testId} title={t(career.lang, 'common.coins')}>
+    <span
+      className="pill tabular-nums"
+      data-testid={testId}
+      data-coins={String(career.coins)}
+      title={t(career.lang, 'common.coins')}
+    >
       <ArtIcon src={ART.icon('coins')} alt="" className="pill__art" />
-      {career.coins}
+      {INFINITE_COINS ? '∞' : career.coins}
     </span>
   );
 }

@@ -114,6 +114,10 @@ export const INITIAL_STAT_XP: Record<AthleteStatKey, number> = {
   composure: 0,
 };
 
+/** Keeps the player's coin balance topped up to a JSON-safe sentinel value. */
+export const INFINITE_COINS = true;
+export const INFINITE_COINS_AMOUNT = 999_999_999;
+
 export function createInitialCareerState(): CareerState {
   return {
     version: 1,
@@ -163,6 +167,7 @@ export function createHomeCareer(): CareerState {
   const base = createInitialCareerState();
   return {
     ...base,
+    coins: INFINITE_COINS ? INFINITE_COINS_AMOUNT : base.coins,
     selectedStadiumId: HOME_RINK.id,
     selectedTrackLengthM: HOME_RINK.lapLengthM,
     bladeBend: HOME_RINK.iceHardness,
