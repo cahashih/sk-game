@@ -1,4 +1,5 @@
 import { heroPath, portraitPath } from '../../config/appearance';
+import { useEquippedHeroSrc } from '../components/HeroPortrait';
 import { MapPin, Play, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
@@ -76,7 +77,8 @@ export function QuickStartHub({
   const highFatigue = isHighFatigue(career.fatigue);
   const isExhibition = !distCfg.officialEvskCategories.includes(career.category);
   const portrait = portraitPath(category, career.faces?.[category], 'race');
-  const hero = heroPath(category, career.faces?.[category]);
+  const heroBase = heroPath(category, career.faces?.[category]);
+  const { src: hero, tinted: heroTinted } = useEquippedHeroSrc(heroBase, career.equippedGear);
 
   const handleTrackPresetChange = (val: string | number | 'custom') => {
     soundEngine.unlock();
@@ -178,6 +180,11 @@ export function QuickStartHub({
         <img
           className="hub-hero__img"
           data-testid="hub-hero-img"
+          data-gear-suit={career.equippedGear.suit}
+          data-gear-boots={career.equippedGear.boots}
+          data-gear-blades={career.equippedGear.blades}
+          data-gear-visor={career.equippedGear.visor}
+          data-gear-tinted={String(heroTinted)}
           src={hero}
           alt=""
           draggable={false}

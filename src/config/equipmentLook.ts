@@ -1,5 +1,5 @@
 import type { CareerState } from '../types/domain';
-import type { Kit } from './skatingKits';
+import { KITS, type Kit } from './skatingKits';
 
 const SUITS: Readonly<Partial<Record<string, Kit>>> = {
   suit_t2_flash: {
@@ -45,6 +45,22 @@ const BOOT_STYLES: Readonly<Partial<Record<string, number>>> = {
   boots_t3_drive: 5,
   boots_t3_flow: 6,
 };
+
+export interface HeroBootPalette {
+  shell: string;
+  highlight: string;
+  stripe: string;
+  lightShell?: boolean;
+}
+
+const HERO_BOOTS: Readonly<Partial<Record<string, HeroBootPalette>>> = {
+  boots_t2_thermo: { shell: '#143059', highlight: '#4d9dff', stripe: '#38d9ff' },
+  boots_t3_carbon_custom: { shell: '#181c28', highlight: '#76849d', stripe: '#f4bc3b' },
+  boots_t2_arc: { shell: '#1b2030', highlight: '#52617d', stripe: '#ff7e29' },
+  boots_t3_drive: { shell: '#281322', highlight: '#823257', stripe: '#ff3658' },
+  boots_t3_flow: { shell: '#d5e7f8', highlight: '#ffffff', stripe: '#22c8ff', lightShell: true },
+};
+
 const BLADE_COLORS: Readonly<Partial<Record<string, number>>> = {
   blades_t1_steel: 0xcd892d,
   blades_t2_viking: 0x151626,
@@ -70,3 +86,20 @@ export function resolveEquipmentLook(parts: CareerState['equippedGear']) {
   };
 }
 export type EquipmentLook = ReturnType<typeof resolveEquipmentLook>;
+
+export interface HeroEquipmentLook {
+  suitKit: Kit | null;
+  boot: HeroBootPalette | null;
+  rail: number | null;
+  lens: number | null;
+}
+
+/** Resolves visual palettes for the 2D Style C hero cutouts (Hub & Results). */
+export function resolveHeroEquipmentLook(parts: CareerState['equippedGear']): HeroEquipmentLook {
+  const suitKit =
+    parts.suit === 'suit_t4_aero_pro' ? KITS.gold_pro : (SUITS[parts.suit] ?? null);
+  const boot = HERO_BOOTS[parts.boots] ?? null;
+  const rail = parts.blades === 'blades_t1_steel' ? null : (BLADE_COLORS[parts.blades] ?? null);
+  const lens = LENS_COLORS[parts.visor] ?? null;
+  return { suitKit, boot, rail, lens };
+}

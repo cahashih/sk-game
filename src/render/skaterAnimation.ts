@@ -32,6 +32,17 @@ export function fallPose(remaining: number) {
   return ramp((TURN.fallSec - remaining) / TURN.dropSec) * ramp(remaining / TURN.riseSec);
 }
 
+/** Brief "blade-clip / leg tangle" spike during the opening fraction of a fall. */
+export function tripPose(remaining: number) {
+  if (remaining <= 0 || remaining >= TURN.fallSec) return 0;
+  const elapsed = TURN.fallSec - remaining;
+  const peak = TURN.tripSec * 0.45;
+  const end = TURN.tripSec + 0.16;
+  if (elapsed >= end) return 0;
+  if (elapsed <= peak) return ramp(elapsed / Math.max(0.05, peak));
+  return 1 - ramp((elapsed - peak) / Math.max(0.05, end - peak));
+}
+
 export function isPreStart(phase: RacePhase): boolean {
   return phase === 'countdown' || phase === 'marks' || phase === 'ready' || phase === 'hold';
 }
@@ -59,6 +70,8 @@ export interface StridePose {
   fixedBlade?: boolean;
   arms?: number;
   fall?: number;
+  trip?: number;
+  boosting?: boolean;
   supportSide?: number;
   style?: Technique;
   fatigue?: number;
@@ -204,6 +217,8 @@ export class SkaterAnimation {
       faceId: skater.faceId,
       arms: distance ? m.arms : undefined,
       fall: fallPose(fallRemaining),
+      trip: tripPose(fallRemaining),
+      boosting: Boolean(skater.boosting),
       cycle: m.cycle,
       settle: m.settle,
       style: m.style,
@@ -211,13 +226,17 @@ export class SkaterAnimation {
       frequency: hz,
       breath: Math.sin(m.breathing * Math.PI * 2),
       fatigue: m.fatigue,
-      burst: (!long || action >= POWER.bothArms) && m.pace === 'spurt' && now - m.since < BOOST_BURST_SEC,
+      burst:
+        Boolean(skater.boosting) ||
+        ((!long || action >= POWER.bothArms) && m.pace === 'spurt' && now - m.since < BOOST_BURST_SEC),
       lean: -m.turn * (m.bank * (1 + STRIDE.rollRad * Math.sin(m.cycle * Math.PI * 2))),
       turn: m.turn,
       tuck: m.tuck,
       impulse: m.impulse,
       effort:
-        m.effort + (!long && m.pace === 'spurt' ? Math.exp(-(now - m.since) * SKATING_POSE.burstDecay) : 0),
+        m.effort +
+        (skater.boosting ? 0.55 : 0) +
+        (!long && m.pace === 'spurt' ? Math.exp(-(now - m.since) * SKATING_POSE.burstDecay) : 0),
     };
   }
 }

@@ -32,6 +32,7 @@ import {
 } from '../../engine/trackGeometry';
 import type { RacePanoramaId, RaceSimulationState, StadiumConfig } from '../../types/domain';
 import { PANORAMA_SKY, isOutdoorsPanorama } from '../backdrop';
+import type { ModelFrame } from '../raceModels';
 import type { SceneCamera, Shot } from '../sceneCamera';
 import { resolveIceColors } from '../trackPaint';
 import {
@@ -40,6 +41,11 @@ import {
   type BuiltPanorama,
 } from './panorama';
 import { sceneCameraWorldMatrix, sceneProjectionMatrix, sceneViewMatrix } from './projection';
+import {
+  createUnifiedSkaterPass,
+  type UnifiedSkaterPass,
+  type UnifiedSkaterResult,
+} from './skaterPass';
 import {
   createBoardAdTexture,
   createIceEnvTexture,
@@ -52,11 +58,12 @@ import {
   buildProfileSegment,
   buildTrackArcRibbon,
   buildTrackRing,
+  mergeStaticGeometries,
   sampleOvalRingS,
   type ExtrudedProfilePoint,
 } from './trackMeshes';
 
-const OUTER_WALL_CHUNKS = 96;
+const OUTER_WALL_CHUNKS = 24;
 const RED_LINE_HEX = '#c23c43';
 const DIVIDER_DASH_HEX = '#c94349';
 
@@ -68,15 +75,28 @@ interface WallChunk {
   oy: number;
 }
 
+export interface RaceWorldRenderOutput {
+  ok: boolean;
+  skaters?: UnifiedSkaterResult;
+}
+
 export interface RaceWorldLayer {
   readonly contextLost: boolean;
+  setSkaterMesh(suitData: ArrayBuffer): void;
   build(
     state: RaceSimulationState,
     stadium: StadiumConfig,
     panorama: RacePanoramaId,
     venueImages: readonly HTMLImageElement[]
   ): void;
-  render(cam: SceneCamera, cssW: number, cssH: number, state: RaceSimulationState, shot: Shot): boolean;
+  render(
+    cam: SceneCamera,
+    cssW: number,
+    cssH: number,
+    state: RaceSimulationState,
+    shot: Shot,
+    skaterRender?: { frame: ModelFrame; opacities: ReadonlyMap<string, number> }
+  ): RaceWorldRenderOutput;
   setTier(tier: WorldQualityTier): void;
   dispose(): void;
 }
@@ -130,10 +150,19 @@ export function createRaceWorld(
   let envTexture: Texture | null = null;
   let mastPoles: InstancedMesh | null = null;
   let mastHeads: InstancedMesh | null = null;
+  let skaterPass: UnifiedSkaterPass | null = null;
   let lastCssW = 0;
   let lastCssH = 0;
   let lastPr = 0;
   let builtKey = '';
+
+  const setSkaterMesh = (suitData: ArrayBuffer) => {
+    if (skaterPass || contextLost) return;
+    const isMobile =
+      typeof window !== 'undefined' &&
+      (window.innerWidth <= 640 || window.innerHeight > window.innerWidth);
+    skaterPass = createUnifiedSkaterPass(renderer, suitData, isMobile);
+  };
 
   const clearScene = () => {
     panoBuilt?.dispose();
@@ -344,14 +373,18 @@ export function createRaceWorld(
       materials.push(stripMat);
       const stripSpan = geom.straightLengthM * 0.8;
       const stripLat = geom.innerCurveRadiusM + geom.laneWidthM * 0.5;
+      const stripInst = new InstancedMesh(stripGeo, stripMat, strips * 2);
+      const stripMat4 = new Matrix4();
+      let sIdx = 0;
       for (const ySign of [-1, 1]) {
         for (let i = 0; i < strips; i += 1) {
           const u = strips > 1 ? i / (strips - 1) - 0.5 : 0;
-          const m = new Mesh(stripGeo, stripMat);
-          m.position.set(u * stripSpan, ySign * stripLat, roofZ - 0.35);
-          scene.add(m);
+          stripMat4.makeTranslation(u * stripSpan, ySign * stripLat, roofZ - 0.35);
+          stripInst.setMatrixAt(sIdx++, stripMat4);
         }
       }
+      stripInst.instanceMatrix.needsUpdate = true;
+      scene.add(stripInst);
     }
 
     // Racing ice sheet
@@ -403,7 +436,7 @@ export function createRaceWorld(
     materials.push(edgeLipMat);
     scene.add(new Mesh(edgeLipGeo, edgeLipMat));
 
-    // ISU lane markings
+    // ISU lane markings (merged into 2 static draw calls total instead of ~160 meshes)
     const markZ = WORLD3D.ice.markZ;
     const redMat = new MeshBasicMaterial({
       color: RED_LINE_HEX,
@@ -413,11 +446,10 @@ export function createRaceWorld(
     });
     materials.push(redMat);
 
+    const redGeos: BufferGeometry[] = [];
     const redLineHalf = Math.max(T.redWidth, WORLD3D.ice.lineWidthM) * 0.5;
     for (const lat of [inner, outer]) {
-      const geo = buildTrackRing(geom, lat - redLineHalf, lat + redLineHalf, markZ, samplesS);
-      geometries.push(geo);
-      scene.add(new Mesh(geo, redMat));
+      redGeos.push(buildTrackRing(geom, lat - redLineHalf, lat + redLineHalf, markZ, samplesS));
     }
 
     const halfDiv = T.dividerWidth * 0.5;
@@ -431,12 +463,16 @@ export function createRaceWorld(
       materials.push(dashMat);
       const period = 2.6;
       const dashOn = 1.5;
+      const dashGeos: BufferGeometry[] = [];
       for (let s = 0; s < geom.lapLengthM; s += period) {
         const sEnd = Math.min(geom.lapLengthM, s + dashOn);
         if (sEnd <= s) continue;
-        const geo = buildTrackArcRibbon(geom, s, sEnd, divider - halfDiv, divider + halfDiv, markZ, 0.8);
-        geometries.push(geo);
-        scene.add(new Mesh(geo, dashMat));
+        dashGeos.push(buildTrackArcRibbon(geom, s, sEnd, divider - halfDiv, divider + halfDiv, markZ, 0.8));
+      }
+      if (dashGeos.length > 0) {
+        const mergedDash = mergeStaticGeometries(dashGeos);
+        geometries.push(mergedDash);
+        scene.add(new Mesh(mergedDash, dashMat));
       }
     } else {
       const whiteLineMat = new MeshBasicMaterial({
@@ -453,49 +489,52 @@ export function createRaceWorld(
       scene.add(new Mesh(geo, whiteLineMat));
     }
 
-    // Staggered start lines + finish line
+    // Staggered start lines + finish line (merged into the single red-line mesh)
     const layout = computeDistanceRaceLayout(geom, state.distanceId, state.category);
     if (layout.innerStartS !== layout.outerStartS) {
       const sInner = normalizeS(layout.innerStartS, geom.lapLengthM);
       if (sInner >= 0.6) {
-        const gInner = buildTrackArcRibbon(
-          geom,
-          sInner - T.redWidth * 0.5,
-          sInner + T.redWidth * 0.5,
-          inner,
-          divider,
-          markZ,
-          0.5
+        redGeos.push(
+          buildTrackArcRibbon(
+            geom,
+            sInner - T.redWidth * 0.5,
+            sInner + T.redWidth * 0.5,
+            inner,
+            divider,
+            markZ,
+            0.5
+          )
         );
-        geometries.push(gInner);
-        scene.add(new Mesh(gInner, redMat));
       }
       const sOuter = normalizeS(layout.outerStartS, geom.lapLengthM);
       if (sOuter >= 0.6) {
-        const gOuter = buildTrackArcRibbon(
-          geom,
-          sOuter - T.redWidth * 0.5,
-          sOuter + T.redWidth * 0.5,
-          divider,
-          outer,
-          markZ,
-          0.5
+        redGeos.push(
+          buildTrackArcRibbon(
+            geom,
+            sOuter - T.redWidth * 0.5,
+            sOuter + T.redWidth * 0.5,
+            divider,
+            outer,
+            markZ,
+            0.5
+          )
         );
-        geometries.push(gOuter);
-        scene.add(new Mesh(gOuter, redMat));
       }
     }
-    const finishGeo = buildTrackArcRibbon(
-      geom,
-      -T.redWidth * 0.5,
-      T.redWidth * 0.5,
-      inner,
-      outer,
-      markZ,
-      0.5
+    redGeos.push(
+      buildTrackArcRibbon(
+        geom,
+        -T.redWidth * 0.5,
+        T.redWidth * 0.5,
+        inner,
+        outer,
+        markZ,
+        0.5
+      )
     );
-    geometries.push(finishGeo);
-    scene.add(new Mesh(finishGeo, redMat));
+    const mergedRed = mergeStaticGeometries(redGeos);
+    geometries.push(mergedRed);
+    scene.add(new Mesh(mergedRed, redMat));
 
     // Inner track curb / snow ridge
     if (outdoor) {
@@ -760,20 +799,26 @@ export function createRaceWorld(
     cssW: number,
     cssH: number,
     _state: RaceSimulationState,
-    shot: Shot
-  ): boolean => {
-    if (contextLost) return false;
+    shot: Shot,
+    skaterRender?: { frame: ModelFrame; opacities: ReadonlyMap<string, number> }
+  ): RaceWorldRenderOutput => {
+    if (contextLost) return { ok: false };
     try {
       if (renderer.getContext().isContextLost()) {
         contextLost = true;
-        return false;
+        return { ok: false };
       }
     } catch {
       contextLost = true;
-      return false;
+      return { ok: false };
     }
 
-    const pr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, currentTier.pixelRatio);
+    const devicePr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    const isMobile = cssW <= 640 || cssH > cssW;
+    const capPr = isMobile
+      ? Math.min(currentTier.pixelRatio, WORLD3D.quality.mobileMaxPixelRatio)
+      : currentTier.pixelRatio;
+    const pr = Math.min(devicePr, capPr);
     if (cssW !== lastCssW || cssH !== lastCssH || pr !== lastPr) {
       lastCssW = cssW;
       lastCssH = cssH;
@@ -799,8 +844,17 @@ export function createRaceWorld(
     );
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
+    renderer.setRenderTarget(null);
+    renderer.setViewport(0, 0, cssW, cssH);
+    renderer.setScissorTest(false);
+    renderer.autoClear = true;
     renderer.render(scene, camera);
-    return !renderer.getContext().isContextLost();
+
+    let skaters: UnifiedSkaterResult | undefined;
+    if (skaterRender && skaterPass) {
+      skaters = skaterPass.render(skaterRender.frame, cssW, cssH, skaterRender.opacities);
+    }
+    return { ok: !renderer.getContext().isContextLost(), skaters };
   };
 
   const setTier = (tier: WorldQualityTier) => {
@@ -813,10 +867,21 @@ export function createRaceWorld(
   const dispose = () => {
     canvas.removeEventListener('webglcontextrestored', onRestored);
     canvas.removeEventListener('webglcontextlost', onContextLost);
+    skaterPass?.dispose();
+    skaterPass = null;
     clearScene();
     renderer.dispose();
     renderer.forceContextLoss();
   };
 
-  return { build, render, setTier, dispose, get contextLost() { return contextLost || context.isContextLost(); } };
+  return {
+    setSkaterMesh,
+    build,
+    render,
+    setTier,
+    dispose,
+    get contextLost() {
+      return contextLost || context.isContextLost();
+    },
+  };
 }

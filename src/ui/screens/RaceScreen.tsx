@@ -29,6 +29,7 @@ function RaceAttempt({
     lastRaceSummary,
 
     canvasRef,
+    worldCanvasRef,
     simState,
     paceMode,
     rhythmBanner,
@@ -52,6 +53,11 @@ function RaceAttempt({
   }, [isRaceEnded, onRaceEndedChange]);
   return (
     <div className="race-screen">
+      <canvas
+        ref={worldCanvasRef}
+        className="race-screen__world"
+        aria-hidden="true"
+      />
       <canvas
         ref={canvasRef}
         className="race-screen__canvas"

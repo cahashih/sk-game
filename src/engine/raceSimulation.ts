@@ -1,5 +1,13 @@
 import { MAX_SUBSTEP_SEC } from '../config/raceRules';
-import { powerMode, powerOutput, readControl, normalizePower } from './powerControl';
+import { TURN } from '../config/raceControl';
+import {
+  powerMode,
+  powerOutput,
+  readControl,
+  normalizePower,
+  triggerEpicFall,
+} from './powerControl';
+import { cyclicSDistance } from './trackGeometry';
 import type { RaceInputState, RacePhase, RaceSimEvent, RaceSimulationState } from '../types/domain';
 import { advanceGhost, applyCrossover } from './crossoverLogic';
 import { checkFinish, rotateTeams, scoreCrossings } from './modeRules';
@@ -77,7 +85,16 @@ export function stepRaceSimulation(
   };
   let phase: RacePhase = state.phase;
   const playerRt = runtime[player.id];
-  const step: RaceStep = { state, skaters, runtime, input, playerIdx, events, exactClockSec };
+  const step: RaceStep = {
+    state,
+    skaters,
+    runtime,
+    input,
+    playerIdx,
+    events,
+    exactClockSec,
+    rngState: meta.rngState,
+  };
   const launch = launchSkaters(step, dtSec, playerModifiers);
   if ('phase' in launch) return launch;
   const { justLaunchedThisStep, lastReactionSec } = launch;
@@ -133,6 +150,7 @@ export function stepRaceSimulation(
       }
       scoreCrossings(step, sk, position, subDt, score);
     }
+    resolveDominoKnockdowns(step);
     if (meta.ghostRun) advanceGhost(step, subDt);
     phase = checkFinish(step, phase, score);
   }
@@ -178,6 +196,7 @@ export function stepRaceSimulation(
     lastReactionSec,
     _internal: {
       ...meta,
+      rngState: step.rngState,
       exactClockSec,
       skaterRuntime: runtime,
       rhythmPhase,
@@ -185,4 +204,42 @@ export function stepRaceSimulation(
       ...score,
     },
   } as InternalRaceSimulationState;
+}
+
+/** A sliding fallen skater who flies through any upright skater knocks them down too. */
+function resolveDominoKnockdowns(step: RaceStep) {
+  const { skaters, runtime, state } = step;
+  const lapM = state.geometry.lapLengthM;
+  const maxLat = state.geometry.laneWidthM + 1.85;
+  for (const slider of skaters) {
+    if (slider.isGhost || slider.disqualReason !== null || slider.finishTimeSec !== null) continue;
+    const rtA = runtime[slider.id];
+    if (!rtA || rtA.fallRemaining <= TURN.riseSec || slider.speedMs < 3.2) continue;
+
+    for (const target of skaters) {
+      if (
+        target === slider ||
+        target.isGhost ||
+        target.disqualReason !== null ||
+        target.finishTimeSec !== null
+      ) {
+        continue;
+      }
+      const rtB = runtime[target.id];
+      if (!rtB || !rtB.hasLaunched || rtB.fallRemaining > 0) continue;
+
+      const dS = cyclicSDistance(slider.sAlongOval, target.sAlongOval, lapM);
+      const dLat = Math.abs(slider.lateralOffsetM - target.lateralOffsetM);
+      if (dS <= TURN.dominoRadiusS && dLat <= TURN.dominoRadiusLat) {
+        triggerEpicFall(
+          step,
+          target,
+          rtB,
+          'knockdown',
+          slider.speedMs * TURN.dominoTransferSpeed
+        );
+        target.lateralOffsetM = Math.min(maxLat, target.lateralOffsetM + 0.32);
+      }
+    }
+  }
 }

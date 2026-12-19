@@ -119,16 +119,17 @@ export const WORLD3D = {
     indoor: 1.0,
   },
   quality: {
+    mobileMaxPixelRatio: 1.5,
     tiers: [
-      { pixelRatio: 2, antialias: true, env: true, masts: true },
+      { pixelRatio: 1.75, antialias: true, env: true, masts: true },
       { pixelRatio: 1.25, antialias: true, env: true, masts: true },
-      { pixelRatio: 0.85, antialias: false, env: false, masts: false },
+      { pixelRatio: 1.0, antialias: true, env: false, masts: true },
     ] as readonly WorldQualityTier[],
-    warmupSec: 1.5,
-    downgradeFrameSec: 1 / 40,
+    warmupSec: 1.8,
+    downgradeFrameSec: 1 / 34,
     downgradeAfterSec: 2.5,
-    fallbackFrameSec: 1 / 24,
-    fallbackAfterSec: 4,
+    fallbackFrameSec: 1 / 18,
+    fallbackAfterSec: 5,
     emaRate: 4,
   },
   /** Per-stadium outer edge style; default is 'boards' indoors and 'snowbank' outdoors. */

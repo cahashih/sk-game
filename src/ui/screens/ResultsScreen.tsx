@@ -1,4 +1,4 @@
-import { portraitPath } from '../../config/appearance';
+import { heroPath } from '../../config/appearance';
 import { Home, RotateCcw, Send, Share2 } from 'lucide-react';
 import { CROSSOVER_OBSTRUCTION_PENALTY_SEC } from '../../config/balance';
 import { DISTANCES_CONFIG } from '../../config/distances';
@@ -12,6 +12,7 @@ import type { EvskRankId, GhostRun, RaceSimulationState } from '../../types/doma
 import { ART } from '../art';
 import { CoinsPill } from '../components/HudBits';
 import { ArtIcon } from '../components/ArtIcon';
+import { useEquippedHeroSrc } from '../components/HeroPortrait';
 import { formatRaceTime } from '../format';
 
 export interface ResultsScreenProps {
@@ -148,6 +149,8 @@ export function ResultsScreen({
   const dqReason = t(lang, player?.disqualReason ?? 'race.dqFalseStart');
   const ribbonText = isDq ? t(lang, 'race.dqTitle') : t(lang, won ? 'results.victory' : 'results.finish');
   const bladesWorn = career.bladeSharpnessPct < WORN_BLADES_PCT;
+  const heroBase = heroPath(simState.category, player?.faceId ?? career.faces?.[simState.category]);
+  const { src: heroSrc, tinted: heroTinted } = useEquippedHeroSrc(heroBase, career.equippedGear);
 
   return (
     <div className={`results${isDq || !won ? ' results--lost' : ''}`} data-testid="results-screen">
@@ -159,8 +162,19 @@ export function ResultsScreen({
           decoding="async"
         />
       </picture>
-      <img className="results__athlete" alt="" draggable={false}
-        src={portraitPath(simState.category, player.faceId, won && !isDq ? 'win' : 'rest')} />
+      <img
+        className={`results__athlete${won && !isDq ? ' results__athlete--win' : ' results__athlete--rest'}`}
+        data-testid="results-hero-img"
+        data-gear-suit={career.equippedGear.suit}
+        data-gear-boots={career.equippedGear.boots}
+        data-gear-blades={career.equippedGear.blades}
+        data-gear-visor={career.equippedGear.visor}
+        data-gear-tinted={String(heroTinted)}
+        alt=""
+        draggable={false}
+        decoding="async"
+        src={heroSrc}
+      />
       <CoinsPill />
 
       <section className={`results__panel${isDq ? ' results__panel--dq' : ''}`} aria-label={ribbonText}>

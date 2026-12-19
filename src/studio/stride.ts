@@ -43,6 +43,7 @@ export interface RaceStance {
   run?: number;
   arms?: number;
   fall?: number;
+  trip?: number;
   fixedBlade?: boolean;
   bank: number;
   start: number;
@@ -120,6 +121,15 @@ function foot(
   // With a rigid frame the boot and runner leave together. Pivot around
   // the toe and preserve clearance as the recovering leg swings through.
   const fall = stance?.fall ?? 0;
+  const trip = stance?.trip ?? 0;
+  if (trip > 0) {
+    // Leg-clip ("нога за ногу"): outside skate hooks behind inside ankle as knees buckle.
+    origin.lerp(vec(sign > 0 ? -0.14 : 0.16, sign > 0 ? 0.06 : 0.19, sign > 0 ? 0.12 : -0.16), trip);
+    yaw = mix(yaw, sign > 0 ? -0.68 : 0.72, trip);
+    edge = mix(edge, sign > 0 ? -0.75 : 0.65, trip);
+    pitch = mix(pitch, sign > 0 ? 0.35 : 0.78, trip);
+    kneeAim = mix(kneeAim, -sign * 0.65, trip);
+  }
   if (fall > 0) {
     // Inside leg folds under the pelvis, outside skate slides away.
     origin.lerp(vec(sign > 0 ? 0.02 : -0.49, 0.045, sign > 0 ? -0.58 : -0.18), fall);
@@ -172,6 +182,7 @@ export function sampleStride(
   const phase = tau * cycle;
   const bones: Record<string, Transform> = {};
   const fall = stance?.fall ?? 0;
+  const trip = stance?.trip ?? 0;
   const tilt = mix(
     stance?.bank ?? bankAngle(C.speed.bend, C.turnRadius) * bend,
     TURN.maxRoll,
@@ -192,6 +203,7 @@ export function sampleStride(
       load,
     -0.084 + 0.058 * coast + 0.043 * line
   );
+  if (trip > 0) hip.lerp(vec(0.06, 0.44, 0.14), trip * 0.65);
   if (fall > 0) hip.lerp(vec(0.18, 0.205, -0.07), fall);
   function pivot(name: Joint, origin: Vector3, q: Quaternion) {
     bones[name] = { origin, q };
@@ -207,7 +219,14 @@ export function sampleStride(
   const run = stance?.run ?? 0;
   hip.y += RUN_UP.rise * run * (0.75 - 0.25 * cos(2 * phase));
   hip.x *= 1 - 0.56 * run;
-  const pitch = (stance?.fatigue ?? 0) + 0.057 * sprint + 0.74 * wait + 0.92 * coast - 0.15 * line + 0.18 * run;
+  const pitch =
+    (stance?.fatigue ?? 0) +
+    0.057 * sprint +
+    0.74 * wait +
+    0.92 * coast -
+    0.15 * line +
+    0.18 * run -
+    0.46 * trip;
   pivot('hips', hip, rotation(0.71 - 0.64 * pitch, -0.106 * roll, -0.56 * tilt + 0.046 * roll));
   const feet = {
     L: foot('L', cycle, bend, sprint, pelvis, stance),
@@ -357,6 +376,15 @@ export function sampleStride(
       const raising = swing.lerp(unit(leadElbow.clone().sub(shoulder)), gather).normalize();
       elbow.copy(shoulder).addScaledVector(raising, upperLength);
       reach.lerp(unit(target.sub(leadElbow)), gather).normalize();
+    }
+    if (trip > 0 && fall < 0.75) {
+      // Arms throw wide and forward during the stumble right before hitting the ice.
+      const flail = trip * (1 - fall);
+      const target = vec(sign * 0.54, 0.48, 0.56);
+      const joint = hinge(shoulder, target, vec(sign, 0.35, -0.45), upperLength, lowerLength);
+      swing.lerp(unit(joint.clone().sub(shoulder)), flail).normalize();
+      elbow.copy(shoulder).addScaledVector(swing, upperLength);
+      reach.lerp(unit(target.sub(joint)), flail).normalize();
     }
     if (fall > 0) {
       // Brace on the inside glove and keep the free arm clear of the skating line.

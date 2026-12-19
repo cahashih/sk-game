@@ -63,6 +63,7 @@ export function computeTacticalCompression(
 
   if (
     !playerRt.hasLaunched ||
+    input.boostRequested ||
     (input.powerPct !== undefined &&
       (playerRt.fallRemaining > 0 ||
         turnETA(state.geometry, player, playerRt) <= TURN.previewSec + TURN.resumeMarginSec)) ||

@@ -30,7 +30,12 @@ export interface SkaterRuntimeMeta {
   launchQuality: number;
   launchTaps: number;
   turnLocked: boolean;
+  missedTurn: boolean;
   fallRemaining: number;
+  fallCause?: 'trip' | 'knockdown';
+  aiTripCount: number;
+  boosting: boolean;
+  boostHeat: number;
   hasLaunched: boolean;
   lastRotationClockSec: number;
   rotationDropTimerSec: number;
@@ -75,4 +80,5 @@ export interface RaceStep {
   playerIdx: number;
   input: RaceInputState;
   exactClockSec: number;
+  rngState: number;
 }

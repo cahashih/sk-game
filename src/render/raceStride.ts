@@ -27,6 +27,7 @@ export function raceStride(
     run: moving * (1 - smooth(distance / RUN_UP.length)),
     arms: pose.arms,
     fall: pose.fall,
+    trip: pose.trip,
     fixedBlade,
     bank: -pose.lean * moving,
     start,

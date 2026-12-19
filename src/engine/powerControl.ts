@@ -88,6 +88,8 @@ export function readControl(
     turn,
     seconds: Number.isFinite(seconds) ? seconds : 0,
     fallRemaining: rt.fallRemaining,
+    boosting: rt.boosting,
+    boostHeat: rt.boostHeat,
   };
 }
 
@@ -128,6 +130,33 @@ export function pressAction(step: RaceStep, sk: RaceSkaterState): number {
   return 0;
 }
 
+export function triggerEpicFall(
+  step: RaceStep,
+  sk: RaceSkaterState,
+  rt: SkaterRuntimeMeta,
+  cause: 'trip' | 'knockdown',
+  inheritedSpeedMs = 0
+) {
+  rt.fallRemaining = TURN.fallSec;
+  rt.fallCause = cause;
+  rt.boosting = false;
+  rt.boostHeat = 0;
+  rt.turnLocked = false;
+  rt.missedTurn = false;
+  sk.speedMs = Math.max(sk.speedMs * TURN.retainedSpeed, inheritedSpeedMs);
+  sk.stumbleTimerSec = Math.max(sk.stumbleTimerSec, TURN.tripSec);
+  sk.fallRemaining = rt.fallRemaining;
+  sk.fallCause = cause;
+  sk.boosting = false;
+  sk.boostHeat = 0;
+  step.events.push({
+    type: cause === 'knockdown' ? 'skater_knockdown' : 'turn_fall',
+    skaterId: sk.id,
+    timeSec: roundToCentisecond(step.exactClockSec),
+    detail: cause,
+  });
+}
+
 export function crossTurn(step: RaceStep, sk: RaceSkaterState, nextS: number) {
   const rt = step.runtime[sk.id];
   const geometry = step.state.geometry;
@@ -135,12 +164,17 @@ export function crossTurn(step: RaceStep, sk: RaceSkaterState, nextS: number) {
   const next = getOvalSegmentAtS(geometry, nextS);
   if (next !== 'curve1' && next !== 'curve2') return;
   if (!rt.turnLocked) {
-    rt.fallRemaining = TURN.fallSec;
-    sk.speedMs *= TURN.retainedSpeed;
+    // Missing the turn gate no longer causes an automatic fall: the athlete carries
+    // momentum wide onto a longer outer arc and loses a touch of entry speed.
+    sk.turnLine = 'wide';
+    rt.missedTurn = true;
+    sk.speedMs *= TURN.missedWideSpeed;
+    sk.turnFeedbackSec = TURN.feedbackSec * 1.5;
     step.events.push({
-      type: 'turn_fall',
+      type: 'push_miss',
       skaterId: sk.id,
       timeSec: roundToCentisecond(step.exactClockSec),
+      detail: 'wide_turn',
     });
   } else if (sk.turnLine === 'cut') {
     // Correcting a cut costs speed even though the path was shorter.

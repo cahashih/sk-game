@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createHomeCareer } from '../src/config/athlete';
-import { POWER, TURN } from '../src/config/raceControl';
+import { BOOST, POWER, TURN } from '../src/config/raceControl';
 import { DISTANCE_ORDER } from '../src/config/distances';
 import { skatingPose } from '../src/render/skatingPose';
 import { HOME_RINK } from '../src/config/stadiums';
 import { buildPlayerSkaterProfile } from '../src/meta/careerLogic';
 import { normalizePower, powerOutput } from '../src/engine/powerControl';
 import { createRaceSimulation, stepRaceSimulation } from '../src/engine/raceSimulation';
-import { armDrive, fallPose, SkaterAnimation } from '../src/render/skaterAnimation';
+import { armDrive, fallPose, SkaterAnimation, tripPose } from '../src/render/skaterAnimation';
 import { raceStride } from '../src/render/raceStride';
 import type { DistanceId, RaceSimulationState, LaneId } from '../src/types/domain';
 
@@ -26,13 +26,21 @@ function initial(distanceId: DistanceId = '500m', length = 400, lane: LaneId = '
     seed: 777,
   });
 }
-function step(s: RaceSimulationState, push = false, power = 70, swap = false, dt = 0.05) {
+function step(
+  s: RaceSimulationState,
+  push = false,
+  power = 70,
+  swap = false,
+  dt = 0.05,
+  boost = false
+) {
   return stepRaceSimulation(s, dt, {
     pushTriggered: push,
     paceMode: 'cruise',
     swapLaneRequested: swap,
     steerLateral: 0,
     powerPct: power,
+    boostRequested: boost,
   });
 }
 function until(s: RaceSimulationState, done: (s: RaceSimulationState) => boolean) {
@@ -92,24 +100,27 @@ describe('one-button launch and player power', () => {
 });
 
 describe('single turn window per straight', () => {
-  it('never auto-books early presses and recovers from a single fall', () => {
+  it('never auto-books early presses and takes a wide arc without falling when missed', () => {
     let race = until(initial(), (s) => s.control?.turn === 'approach');
     race = step(race, true);
     expect(race.control?.turn).toBe('approach');
     expect(race.events.at(-1)?.type).toBe('push_miss');
     const open = until(race, (s) => s.control?.turn === 'open');
-    let missed = until(open, (s) => s.control?.turn === 'fall');
-    expect(player(missed).speedMs).toBeLessThan(player(open).speedMs / 2);
+    let clean = step(open, true);
+    expect(clean.control?.turn).toBe('locked');
+    expect(step(open, true)).toEqual(clean);
+    expect(step(clean, true).events.filter((e) => e.type === 'turn_enter')).toHaveLength(1);
+
+    // Missing the turn gate completely takes a wide outer arc instead of falling.
+    let missed = open;
+    for (let i = 0; i < 36; i++) missed = step(missed);
+    for (let i = 0; i < 35; i++) clean = step(clean);
+    expect(missed.events.filter((e) => e.type === 'turn_fall')).toHaveLength(0);
+    expect(missed.control?.turn).not.toBe('fall');
+    expect(player(missed).turnLine).toBe('wide');
+    expect(player(missed).lateralOffsetM).toBeGreaterThan(player(clean).lateralOffsetM + 1.0);
+    expect(player(missed).cadenceRpm).toBeGreaterThan(0);
     expect(step(missed, false, 70, false, 0)).toBe(missed);
-    missed = until(missed, (s) => s.control?.turn === 'idle');
-    expect(missed.events.filter((e) => e.type === 'turn_fall')).toHaveLength(1);
-    expect(player(step(missed)).cadenceRpm).toBeGreaterThan(0);
-    expect(player(step(missed)).speedMs).toBeGreaterThan(player(missed).speedMs);
-    expect(step(open, true).control?.turn).toBe('locked');
-    expect(step(open, true)).toEqual(step(open, true));
-    expect(step(step(open, true), true).events.filter((e) => e.type === 'turn_enter')).toHaveLength(
-      1
-    );
   });
 
   it.each([
@@ -247,5 +258,95 @@ describe('line choice and energy', () => {
     const rate = (distanceM: number, now: number) =>
       motion.advance({ ...sk, distanceM }, 'running', false, now, false, 0, 25, '500m').frequency!;
     expect(rate(1, 0)).toBeGreaterThan(rate(36, 1) + 0.4);
+  });
+});
+
+describe('hold-to-boost, epic slide falls and domino collisions', () => {
+  it('boosts speed, burns reserve, and triggers an epic long slide on over-boost', () => {
+    const base = until(initial(), (s) => s.raceClockSec > 3.5);
+    let normal = base;
+    let boosted = base;
+    for (let i = 0; i < 12; i++) {
+      normal = step(normal, false, 70, false, 0.05, false);
+      boosted = step(boosted, false, 70, false, 0.05, true);
+    }
+    expect(player(boosted).speedMs).toBeGreaterThan(player(normal).speedMs + 0.4);
+    expect(player(boosted).lactatePct).toBeGreaterThan(player(normal).lactatePct + 4);
+    expect(boosted.control?.boosting).toBe(true);
+    expect(boosted.control?.boostHeat ?? 0).toBeGreaterThan(0.1);
+
+    // Keep holding boost hard into the turn until a leg-clip trip triggers.
+    let crashed = boosted;
+    for (let i = 0; i < 200 && crashed.control?.turn !== 'fall'; i++) {
+      crashed = step(crashed, false, 95, false, 0.05, true);
+    }
+    expect(crashed.control?.turn).toBe('fall');
+    expect(crashed.events.some((e) => e.type === 'turn_fall' && e.skaterId === 'player')).toBe(
+      true
+    );
+    expect(tripPose(TURN.fallSec - TURN.tripSec * 0.4)).toBeGreaterThan(0.5);
+    expect(tripPose(0)).toBe(0);
+
+    // Measure epic slide distance and outward drift until recovery.
+    const crashDist = player(crashed).distanceM;
+    const crashLat = player(crashed).lateralOffsetM;
+    let recovered = crashed;
+    let peakLat = crashLat;
+    for (let i = 0; i < 120 && recovered.control?.turn === 'fall'; i++) {
+      recovered = step(recovered, false, 70, false, 0.05, false);
+      peakLat = Math.max(peakLat, player(recovered).lateralOffsetM);
+    }
+    expect(recovered.control?.turn).not.toBe('fall');
+    expect(player(recovered).distanceM - crashDist).toBeGreaterThan(14);
+    expect(peakLat).toBeGreaterThan(crashLat + 1.0);
+    expect(player(step(recovered)).cadenceRpm).toBeGreaterThan(0);
+  });
+
+  it('knocks down an upright rival when a sliding skater flies through them', () => {
+    let race = until(initial('mass_start'), (s) => s.raceClockSec > 5);
+    // Drive the player into an over-boost trip, then place an upright rival right in the slide path.
+    for (let i = 0; i < 200 && race.control?.turn !== 'fall'; i++) {
+      race = step(race, false, 95, false, 0.05, true);
+    }
+    expect(race.control?.turn).toBe('fall');
+    const clone = structuredClone(race);
+    const p = player(clone);
+    const victim = clone.skaters.find((s) => !s.isPlayer && !s.isGhost && (s.fallRemaining ?? 0) <= 0)!;
+    victim.sAlongOval = (p.sAlongOval + 1.2) % clone.geometry.lapLengthM;
+    victim.lateralOffsetM = p.lateralOffsetM + 0.25;
+    const after = step(clone, false, 70, false, 0.05, false);
+    const afterVictim = after.skaters.find((s) => s.id === victim.id)!;
+    expect(afterVictim.fallRemaining ?? 0).toBeGreaterThan(0);
+    expect(afterVictim.fallCause).toBe('knockdown');
+    expect(
+      after.events.some((e) => e.type === 'skater_knockdown' && e.skaterId === victim.id)
+    ).toBe(true);
+  });
+
+  it('gives AI rivals realistic curve fall risk when pushing hard with fatigue', () => {
+    expect(BOOST.aiCurveBaseRatePerSec).toBeGreaterThan(0);
+    let rivalFell = false;
+    for (let seed = 1; seed <= 24 && !rivalFell; seed++) {
+      let s = createRaceSimulation({
+        distanceId: 'mass_start',
+        stadium: HOME_RINK,
+        trackLengthOverrideM: 400,
+        playerStartLane: 'inner',
+        playerProfile: profile,
+        opponentProfile: { ...profile, id: 'opp' },
+        category: 'men',
+        cameraPref: 'auto',
+        coachId: 'veteran_mentor',
+        seed,
+      });
+      for (let i = 0; i < 650 && s.phase !== 'finished'; i++) {
+        s = step(s, s.control?.turn === 'open', 70, false, 0.1, false);
+        if (s.events.some((e) => e.type === 'turn_fall' && e.skaterId !== 'player')) {
+          rivalFell = true;
+          break;
+        }
+      }
+    }
+    expect(rivalFell).toBe(true);
   });
 });

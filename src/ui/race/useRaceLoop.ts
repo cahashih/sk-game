@@ -53,6 +53,7 @@ export function useRaceLoop() {
   );
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const worldCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [replay] = useState(() => new FinishReplay());
   const [models] = useState(() => new RaceModels());
   const [world] = useState(() => new RaceWorld());
@@ -74,6 +75,7 @@ export function useRaceLoop() {
   }, []);
 
   const swapPendingRef = useRef<boolean>(false);
+  const boostHeldRef = useRef<boolean>(false);
   const pausedRef = useRef<boolean>(isPaused);
 
   const raceEndedRef = useRef(false);
@@ -105,16 +107,23 @@ export function useRaceLoop() {
         soundEngine.stopSkating();
         pushPendingRef.current = null;
         swapPendingRef.current = false;
+        boostHeldRef.current = false;
         steerRef.current = 0;
         platformService.gameplayStop();
       } else if (ready.current && !raceEndedRef.current) platformService.gameplayStart();
     });
     void Promise.all([
       preloadRaceArtPlan(art),
-      models.prepare(),
-      world.prepare(simRef.current, getStadiumById(art.stadiumId), art.panorama),
+      models.prepare(true),
+      world.prepare(
+        simRef.current,
+        getStadiumById(art.stadiumId),
+        art.panorama,
+        worldCanvasRef.current
+      ),
     ]).then(() => {
       if (disposed) return;
+      world.setSkaterMesh(models.getMeshData());
       ready.current = true;
       if (!pausedRef.current) platformService.gameplayStart();
     });
@@ -137,6 +146,15 @@ export function useRaceLoop() {
     if (!ready.current || raceEndedRef.current || pausedRef.current) return;
     soundEngine.unlock();
     swapPendingRef.current = true;
+  }, []);
+  const setBoostHeld = useCallback((active: boolean) => {
+    if (!active) {
+      boostHeldRef.current = false;
+      return;
+    }
+    if (!ready.current || raceEndedRef.current || pausedRef.current) return;
+    soundEngine.unlock();
+    boostHeldRef.current = true;
   }, []);
   const changePower = useCallback((pct: number) => {
     if (pausedRef.current || raceEndedRef.current) return;
@@ -182,9 +200,12 @@ export function useRaceLoop() {
         changePace('cruise');
       } else if (e.code === 'Digit3' || e.code === 'Numpad3') {
         changePace('spurt');
-      } else if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      } else if (e.code === 'KeyX') {
         e.preventDefault();
         swapLane();
+      } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyB') {
+        e.preventDefault();
+        setBoostHeld(true);
       } else if (
         e.target instanceof HTMLInputElement &&
         e.target.type === 'range' &&
@@ -210,16 +231,24 @@ export function useRaceLoop() {
         e.code === 'ArrowRight'
       ) {
         steerRef.current = 0;
+      } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyB') {
+        setBoostHeld(false);
       }
+    };
+    const onBlur = () => {
+      steerRef.current = 0;
+      boostHeldRef.current = false;
     };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
     };
-  }, [push, togglePause, changePace, changePower, swapLane]);
+  }, [push, togglePause, changePace, changePower, swapLane, setBoostHeld]);
 
   // Main simulation + Canvas render loop
   useEffect(() => {
@@ -231,6 +260,33 @@ export function useRaceLoop() {
     const warn = (message: string) => {
       warningSec = HUD_HINT.warningSec;
       setWarningBanner(message);
+    };
+
+    let lastHudSyncMs = 0;
+    let lastHudSim = simRef.current;
+
+    const needsImmediateHudSync = (prev: RaceSimulationState, next: RaceSimulationState): boolean => {
+      if (
+        prev.phase !== next.phase ||
+        prev.events.length !== next.events.length ||
+        prev.mustSwapThisStraight !== next.mustSwapThisStraight ||
+        prev.crossoverCompletedForLap !== next.crossoverCompletedForLap ||
+        prev.control?.turn !== next.control?.turn ||
+        prev.control?.starting !== next.control?.starting ||
+        prev.control?.taps !== next.control?.taps ||
+        prev.control?.boosting !== next.control?.boosting
+      ) {
+        return true;
+      }
+      const p0 = prev.skaters.find((s) => s.isPlayer) ?? prev.skaters[0];
+      const p1 = next.skaters.find((s) => s.isPlayer) ?? next.skaters[0];
+      return (
+        p0.lane !== p1.lane ||
+        p0.currentLap !== p1.currentLap ||
+        p0.isBonked !== p1.isBonked ||
+        p0.turnLine !== p1.turnLine ||
+        p0.inDraft !== p1.inDraft
+      );
     };
 
     const frame = (now: number) => {
@@ -246,12 +302,14 @@ export function useRaceLoop() {
 
       if (!isTerminal) {
         const side = pushPendingRef.current;
+        const swapped = swapPendingRef.current;
         const input = {
           pushTriggered: side !== null,
-          swapLaneRequested: swapPendingRef.current,
+          swapLaneRequested: swapped,
           powerPct: powerRef.current,
           paceMode: powerMode(powerRef.current),
           steerLateral: steerRef.current,
+          boostRequested: boostHeldRef.current,
         };
         pushPendingRef.current = null;
         swapPendingRef.current = false;
@@ -279,13 +337,28 @@ export function useRaceLoop() {
 
           const curLang = langRef.current;
           for (const evt of newEvents) {
+            if (evt.type === 'skater_knockdown') {
+              warn(
+                t(
+                  curLang,
+                  evt.skaterId === 'player' ? 'race.knockdownPlayer' : 'race.knockdownRival'
+                )
+              );
+              continue;
+            }
+            if (evt.type === 'turn_fall') {
+              warn(t(curLang, evt.skaterId === 'player' ? 'race.tripFall' : 'race.rivalFell'));
+              continue;
+            }
             if (evt.skaterId && evt.skaterId !== 'player') continue;
-            if (evt.type.startsWith('push_')) feedbackSec = PUSH_FEEDBACK_SEC;
+            if (evt.type.startsWith('push_') && evt.detail !== 'wide_turn') {
+              feedbackSec = PUSH_FEEDBACK_SEC;
+            }
             if (evt.type === 'push_perfect') {
               setRhythmBanner(t(curLang, 'race.rhythmPerfect'));
             } else if (evt.type === 'push_good') {
               setRhythmBanner(t(curLang, 'race.rhythmGood'));
-            } else if (evt.type === 'push_miss') {
+            } else if (evt.type === 'push_miss' && evt.detail !== 'wide_turn') {
               setRhythmBanner(t(curLang, 'race.rhythmMiss'));
             } else if (evt.type === 'block_hit') {
               warn(t(curLang, 'race.blockHit'));
@@ -306,24 +379,48 @@ export function useRaceLoop() {
         }
 
         ghostBufferRef.current = recordGhostStep(ghostBufferRef.current, curr);
-        setSimState(curr);
+
+        const mobileNow = window.innerWidth <= 640 || window.innerHeight > window.innerWidth;
+        const hudIntervalMs = mobileNow ? 80 : 66;
+        if (
+          side !== null ||
+          swapped ||
+          now - lastHudSyncMs >= hudIntervalMs ||
+          needsImmediateHudSync(lastHudSim, curr)
+        ) {
+          lastHudSyncMs = now;
+          lastHudSim = curr;
+          setSimState(curr);
+        }
 
         if ((curr.phase === 'finished' || curr.phase === 'dq') && !raceEndedRef.current) {
           raceEndedRef.current = true;
+          boostHeldRef.current = false;
           platformService.gameplayStop();
 
           const result = commitFinish(curr, ghostBufferRef.current);
           wonRef.current = result.wonMatchup;
           setRecordedGhost(result.recordedGhost);
+          lastHudSyncMs = now;
+          lastHudSim = curr;
+          setSimState(curr);
         }
       }
 
       // Render Canvas
       const canvas = canvasRef.current;
       if (canvas) {
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
         const cssW = Math.max(320, canvas.clientWidth || window.innerWidth);
         const cssH = Math.max(240, canvas.clientHeight || window.innerHeight);
+        const rawDpr = window.devicePixelRatio || 1;
+        const isMobile = cssW <= 640 || cssH > cssW;
+        // When WebGL3D renders stadium + skaters directly on worldCanvasRef, the 2D overlay
+        // only draws thin UI-adjacent markings/particles and stays crisp at 1x on phones.
+        const dpr = world.isDirectCanvas()
+          ? isMobile
+            ? 1
+            : Math.min(1.5, rawDpr)
+          : Math.min(isMobile ? 1.5 : 2, rawDpr);
         const targetW = Math.round(cssW * dpr);
         const targetH = Math.round(cssH * dpr);
         if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -374,6 +471,7 @@ export function useRaceLoop() {
     lastRaceSummary,
 
     canvasRef,
+    worldCanvasRef,
     simState,
     paceMode: powerMode(powerPct),
     rhythmBanner,
@@ -386,6 +484,7 @@ export function useRaceLoop() {
     controls: {
       powerPct,
       onPowerChange: changePower,
+      onBoostChange: setBoostHeld,
       onPush: push,
       onSwapLane: swapLane,
       onPaceChange: (mode: PaceMode) => {

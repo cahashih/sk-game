@@ -30,6 +30,7 @@ import { nearestRival } from './race/nearestRival';
 export interface RaceHudProps {
   powerPct?: number;
   onPowerChange?: (power: number) => void;
+  onBoostChange?: (active: boolean) => void;
   simState: RaceSimulationState;
   lang: SupportedLang;
   paceMode: PaceMode;
@@ -110,6 +111,7 @@ function FlagChip({ code }: { code: FlagCode }) {
 export function RaceHud({
   powerPct,
   onPowerChange,
+  onBoostChange,
   simState,
   lang,
   paceMode,
@@ -500,6 +502,7 @@ export function RaceHud({
           simState,
           powerPct,
           onPowerChange,
+          onBoostChange,
           paceMode,
           nextFootSide,
           crossoverActive,

@@ -256,3 +256,64 @@ export function buildProfileSegment(
   const mid = projectOvalPosition(geom, (sStart + sEnd) * 0.5, profile[0].latOffset);
   return { geometry: geo, midX: mid.x, midY: mid.y };
 }
+
+/**
+ * Merges static indexed BufferGeometries (with position, normal, uv) into a single
+ * draw call and disposes the intermediate pieces.
+ */
+export function mergeStaticGeometries(geos: readonly BufferGeometry[]): BufferGeometry {
+  let totalVerts = 0;
+  let totalIndices = 0;
+  let hasNormal = true;
+  let hasUv = true;
+
+  for (const g of geos) {
+    const pos = g.getAttribute('position');
+    if (!pos) continue;
+    totalVerts += pos.count;
+    if (!g.getAttribute('normal')) hasNormal = false;
+    if (!g.getAttribute('uv')) hasUv = false;
+    const idx = g.getIndex();
+    totalIndices += idx ? idx.count : pos.count;
+  }
+
+  const positions = new Float32Array(totalVerts * 3);
+  const normals = hasNormal ? new Float32Array(totalVerts * 3) : null;
+  const uvs = hasUv ? new Float32Array(totalVerts * 2) : null;
+  const indices = new Uint32Array(totalIndices);
+
+  let vOffset = 0;
+  let iOffset = 0;
+  for (const g of geos) {
+    const pos = g.getAttribute('position');
+    if (!pos) continue;
+    positions.set(pos.array as Float32Array, vOffset * 3);
+    if (normals) {
+      const n = g.getAttribute('normal');
+      if (n) normals.set(n.array as Float32Array, vOffset * 3);
+    }
+    if (uvs) {
+      const uv = g.getAttribute('uv');
+      if (uv) uvs.set(uv.array as Float32Array, vOffset * 2);
+    }
+    const idx = g.getIndex();
+    if (idx) {
+      for (let i = 0; i < idx.count; i += 1) {
+        indices[iOffset++] = idx.getX(i) + vOffset;
+      }
+    } else {
+      for (let i = 0; i < pos.count; i += 1) {
+        indices[iOffset++] = vOffset + i;
+      }
+    }
+    vOffset += pos.count;
+    g.dispose();
+  }
+
+  const merged = new BufferGeometry();
+  merged.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  if (normals) merged.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  if (uvs) merged.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+  merged.setIndex(Array.from(indices));
+  return merged;
+}

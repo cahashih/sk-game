@@ -7,7 +7,8 @@ import {
   GEAR_SLOTS,
   getEquipmentById,
 } from '../src/config/equipment';
-import { resolveEquipmentLook } from '../src/config/equipmentLook';
+import { resolveEquipmentLook, resolveHeroEquipmentLook } from '../src/config/equipmentLook';
+import { needsHeroTint, recolorHeroPixels } from '../src/render/heroEquipmentTint';
 import { getTotalGearBonuses, purchaseGearWithCoins, equipGear } from '../src/meta/careerLogic';
 import { ART } from '../src/ui/art';
 import { gearPercent } from '../src/ui/components/GearComparison';
@@ -116,5 +117,55 @@ describe('workshop catalogue', () => {
     expect(gearPercent(0.025, 'ru')).toBe('2,5%');
     expect(gearPercent(0.005, 'en')).toBe('0.5%');
     expect(gearPercent(0.065, 'tr')).toBe('%6,5');
+  });
+
+  it('syncs every non-starter gear item to the Style C hero cutout without tinting skin', () => {
+    const starter = createHomeCareer().equippedGear;
+    expect(needsHeroTint(starter)).toBe(false);
+
+    for (const item of EQUIPMENT_CATALOG.filter((x) => x.tier > 1)) {
+      const equipped = { ...starter, [item.slot]: item.id };
+      expect(needsHeroTint(equipped), item.id).toBe(true);
+    }
+
+    // Synthetic 1×100 vertical strip covering face, visor, red suit, white yoke, blue trim, boot, blade.
+    const h = 100;
+    const pixels = new Uint8ClampedArray(h * 4);
+    const put = (y: number, r: number, g: number, b: number) => {
+      pixels[y * 4] = r;
+      pixels[y * 4 + 1] = g;
+      pixels[y * 4 + 2] = b;
+      pixels[y * 4 + 3] = 255;
+    };
+    put(7, 40, 210, 235); // visor cyan lens
+    put(11, 224, 168, 134); // face peach skin (must NOT change)
+    put(24, 240, 244, 248); // white chest yoke
+    put(32, 32, 95, 195); // blue chevron trim
+    put(50, 210, 34, 42); // red skinsuit body
+    put(86, 200, 32, 38); // boot heel red stripe
+    put(93, 195, 205, 215); // skate blade bridge
+
+    const look = resolveHeroEquipmentLook({
+      suit: 'suit_t4_aero_pro',
+      boots: 'boots_t3_flow',
+      blades: 'blades_t4_gold_clap',
+      visor: 'visor_t2_amber',
+    });
+    recolorHeroPixels(pixels, 1, h, look);
+
+    // Face peach skin untouched
+    expect([pixels[11 * 4], pixels[11 * 4 + 1], pixels[11 * 4 + 2]]).toEqual([224, 168, 134]);
+    // Visor shifted from cyan to warm amber (R > B)
+    expect(pixels[7 * 4]).toBeGreaterThan(pixels[7 * 4 + 2] + 60);
+    // Chest yoke shifted from white to championship gold (R > B)
+    expect(pixels[24 * 4]).toBeGreaterThan(pixels[24 * 4 + 2] + 60);
+    // Blue trim shifted to crimson (R > B)
+    expect(pixels[32 * 4]).toBeGreaterThan(pixels[32 * 4 + 2] + 40);
+    // Red suit shifted to dark stealth carbon (low brightness)
+    expect(pixels[50 * 4]).toBeLessThan(85);
+    // Boot stripe shifted from red to bright ice-cyan (B > R)
+    expect(pixels[86 * 4 + 2]).toBeGreaterThan(pixels[86 * 4] + 40);
+    // Skate blade tinted gold (R > B)
+    expect(pixels[93 * 4]).toBeGreaterThan(pixels[93 * 4 + 2] + 40);
   });
 });

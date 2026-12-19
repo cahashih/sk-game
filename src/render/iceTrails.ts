@@ -33,8 +33,11 @@ export class IceTrails {
     line.push({ x, y, side: blade.side, time, drive: blade.drive });
   }
   paint(ctx: CanvasRenderingContext2D, cam: SceneCamera, time: number, width: number, height: number) {
-    ctx.save();
-    ctx.lineCap = 'round';
+    // Batch trail segments into 3 opacity buckets so Canvas2D issues <= 6 strokes/frame instead of 200+.
+    const buckets: [number, number, number, number][][] = [[], [], []];
+    const maxGapSq = B.maxTrailGapM * B.maxTrailGapM;
+    let maxWidth = 1.2;
+
     for (const line of this.lines.values()) {
       while (line.length && time - line[0].time > B.trailLifeSec) line.shift();
       if (line.length < 2) continue;
@@ -50,24 +53,45 @@ export class IceTrails {
           b.y < height + 40 &&
           b.x > -80 &&
           b.x < width + 80 &&
-          (cur.x - prev.x) ** 2 + (cur.y - prev.y) ** 2 < B.maxTrailGapM ** 2
+          (cur.x - prev.x) ** 2 + (cur.y - prev.y) ** 2 < maxGapSq
         ) {
-          ctx.globalAlpha = (1 - (time - cur.time) / B.trailLifeSec) * (0.29 + 0.27 * cur.drive);
-          ctx.strokeStyle = '#5195bb';
-          ctx.lineWidth = Math.min(3, Math.max(0.75, b.pxPerM * 0.014));
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-          ctx.strokeStyle = '#fff';
-          ctx.lineWidth *= 0.8;
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y + 1.4);
-          ctx.lineTo(b.x, b.y + 1.4);
-          ctx.stroke();
+          const alpha = (1 - (time - cur.time) / B.trailLifeSec) * (0.29 + 0.27 * cur.drive);
+          const idx = alpha > 0.34 ? 2 : alpha > 0.16 ? 1 : 0;
+          buckets[idx].push([a.x, a.y, b.x, b.y]);
+          const lw = Math.min(3, Math.max(0.75, b.pxPerM * 0.014));
+          if (lw > maxWidth) maxWidth = lw;
         }
         a = b;
       }
+    }
+
+    if (!buckets[0].length && !buckets[1].length && !buckets[2].length) return;
+    const bucketAlphas = [0.1, 0.24, 0.42];
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let bIdx = 0; bIdx < 3; bIdx++) {
+      const segs = buckets[bIdx];
+      if (!segs.length) continue;
+      ctx.globalAlpha = bucketAlphas[bIdx];
+      ctx.strokeStyle = '#5195bb';
+      ctx.lineWidth = maxWidth;
+      ctx.beginPath();
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        ctx.moveTo(s[0], s[1]);
+        ctx.lineTo(s[2], s[3]);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = maxWidth * 0.78;
+      ctx.beginPath();
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        ctx.moveTo(s[0], s[1] + 1.4);
+        ctx.lineTo(s[2], s[3] + 1.4);
+      }
+      ctx.stroke();
     }
     ctx.restore();
   }

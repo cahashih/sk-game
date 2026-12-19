@@ -250,6 +250,21 @@ export function skatingPose(m: StridePose, distanceM: number, remainingM: number
     leftArm: arm(-1),
     rightArm: arm(1),
   };
+  if (m.trip) {
+    const trip = m.trip;
+    const nudge = (point: Joint, x: number, y: number, z: number) => {
+      point.x = mix(point.x, x, trip);
+      point.y = mix(point.y, y, trip);
+      point.z = mix(point.z, z, trip);
+    };
+    nudge(chest, chest.x + 0.22, chest.y, chest.z - 0.18);
+    nudge(head, head.x + 0.26, head.y, head.z - 0.22);
+    // Cross the ankles sharply ("нога за ногу") and fling arms out.
+    nudge(pose.left.ankle, hip.x + 0.08, 0.12, 0.12);
+    nudge(pose.right.ankle, hip.x - 0.12, -0.14, 0.22);
+    nudge(pose.leftArm.hand, chest.x + 0.48, -0.52, chest.z - 0.12);
+    nudge(pose.rightArm.hand, chest.x + 0.44, 0.52, chest.z - 0.08);
+  }
   if (m.fall) {
     const slide = (point: Joint, x: number, y: number, z: number) => {
       point.x = mix(point.x, x, m.fall!);

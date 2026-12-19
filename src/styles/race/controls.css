@@ -8,10 +8,11 @@
 .race-hud__float,
 .race-hud__bottom {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 8px;
 }
 .race-hud__float {
+  align-items: center;
   right: var(--r);
   border-radius: 14px;
   padding: 3px;
@@ -43,27 +44,54 @@
 .race-hud__float button:hover {
   background: #486c94;
 }
+
+/* ═══ Cockpit Bottom Control Console ═══ */
 .race-hud__bottom {
   left: var(--l);
   right: var(--r);
   bottom: var(--b);
-  gap: clamp(10px, 1vw, 20px);
+  gap: clamp(8px, 1vw, 18px);
 }
-.race-hud__bottom button,
-.power-deck {
-  border-radius: 18px;
+.cockpit-levers {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(7px, 0.8vw, 12px);
+  pointer-events: none;
+}
+
+.power-deck,
+.cockpit-paddle,
+.cockpit-lever-boost {
   pointer-events: auto;
-  background: var(--ink);
-  box-shadow: var(--lift);
-  border: var(--edge);
-  font-size: var(--label);
   touch-action: none;
+  font-size: var(--label);
 }
+
+/* ── Throttle Power Console (Left) ── */
 .power-deck {
-  width: clamp(232px, 23vw, 340px);
-  padding: 9px 13px 7px;
+  position: relative;
+  width: clamp(244px, 24vw, 344px);
+  padding: 9px 13px 8px;
   margin-right: auto;
+  border-radius: 16px;
+  background:
+    linear-gradient(180deg, rgba(24, 46, 74, 0.94) 0%, rgba(10, 22, 39, 0.96) 56%, rgba(6, 15, 29, 0.98) 100%);
+  border: 1.5px solid rgba(124, 186, 245, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(190, 232, 255, 0.24),
+    inset 0 -3px 8px rgba(0, 5, 14, 0.72),
+    0 8px 22px rgba(2, 10, 24, 0.52);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
 }
+.power-deck[data-boosting='true'] {
+  border-color: rgba(255, 168, 72, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 160, 0.36),
+    inset 0 -3px 10px rgba(48, 12, 0, 0.65),
+    0 0 22px rgba(255, 124, 34, 0.35),
+    0 8px 22px rgba(2, 10, 24, 0.56);
+}
+
 .power-info,
 .power-presets,
 .power-info span {
@@ -75,121 +103,419 @@
 }
 .power-info {
   justify-content: space-between;
-  color: #daedff;
+  color: #d8edff;
+  margin-bottom: 3px;
 }
 .power-info b,
 .power-info svg {
-  color: #72edff;
+  color: #69ecff;
 }
-.power-slider {
-  display: block;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
+.power-info__speed {
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+/* ── Mechanical Throttle Rail + Metallic Handle ── */
+.throttle-rail {
+  position: relative;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  margin: 2px 0 6px;
+  --pad: 14px;
+}
+.throttle-slot {
+  position: relative;
   width: 100%;
-  height: 34px;
-  margin: 0;
-  touch-action: none;
-  background: linear-gradient(90deg, #40c0ff, #78ffcb var(--power), #3a526f var(--power)) center /
-    100% 7px no-repeat;
-}
-.power-slider::-webkit-slider-thumb {
-  appearance: none;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 3px solid white;
-  background: #00aee9;
+  height: 16px;
+  padding: 3px 4px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #040b15 0%, #0d1d31 100%);
+  border: 1px solid rgba(110, 168, 224, 0.28);
   box-shadow:
-    0 1px 5px #002757,
-    0 0 10px #39caff8c;
+    inset 0 2px 5px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(168, 220, 255, 0.14);
 }
-.power-slider::-moz-range-thumb {
-  width: 17px;
-  height: 17px;
-  border-radius: 50%;
-  border: 3px solid white;
-  background: #00aee9;
+.throttle-leds {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 3px;
+  height: 100%;
+}
+.throttle-led {
+  border-radius: 2px;
+  background: rgba(58, 86, 118, 0.34);
+  transition: background-color 90ms ease, box-shadow 90ms ease;
+}
+.throttle-led--eco.is-lit {
+  background: #3bc4ff;
+  box-shadow: 0 0 6px rgba(59, 196, 255, 0.65);
+}
+.throttle-led--cruise.is-lit {
+  background: #4ef7bc;
+  box-shadow: 0 0 6px rgba(78, 247, 188, 0.65);
+}
+.throttle-led--warn.is-lit {
+  background: #ffb84d;
+  box-shadow: 0 0 7px rgba(255, 184, 77, 0.72);
+}
+.throttle-led--max.is-lit {
+  background: #ff5647;
+  box-shadow: 0 0 8px rgba(255, 86, 71, 0.82);
+}
+.throttle-steady-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: calc(var(--pad) + (100% - var(--pad) * 2) * var(--steady) / 100%);
+  width: 2.5px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: #8cffcf;
+  box-shadow: 0 0 6px #65ffbe;
+  pointer-events: none;
+}
+
+.throttle-knob {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--pad) + (100% - var(--pad) * 2) * var(--power) / 100%);
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 30px;
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: linear-gradient(180deg, #eff7ff 0%, #99b6d4 22%, #526e8c 54%, #2d435b 82%, #7c98b5 100%);
+  border: 1.5px solid #d9eeff;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 0 -2px 3px rgba(6, 17, 32, 0.75),
+    0 3px 0 #071324,
+    0 5px 10px rgba(0, 10, 26, 0.72);
+  pointer-events: none;
+  transition: border-color 110ms ease, box-shadow 110ms ease;
+}
+.throttle-knob__grip {
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(10, 25, 44, 0.75);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.throttle-knob__led {
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background: #59eeff;
+  box-shadow: 0 0 7px #4ae8ff;
+}
+.throttle-rail[data-hot='true'] .throttle-knob__led {
+  background: #ff7733;
+  box-shadow: 0 0 9px #ff6c24;
+}
+
+/* Invisible accessible range overlaying the mechanical lever rail */
+.power-slider {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+  z-index: 3;
+  touch-action: none;
+}
+.power-slider:active {
+  cursor: grabbing;
+}
+
+/* ── Detent Rocker Switches (25 / 45 / 70 / 100%) ── */
+.power-presets {
+  gap: 5px;
 }
 .power-presets button {
   flex: 1;
-  padding: 0;
-  height: 29px;
-  background: #1b3859;
-  color: #cce4fb;
-  font-size: 0.9em;
-  border: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 2px 0 3px;
+  height: 30px;
+  background: linear-gradient(180deg, #213d5e 0%, #12253c 100%);
+  color: #c9e3fb;
+  font-size: 0.88em;
+  border: 1px solid rgba(122, 180, 236, 0.28);
   border-radius: 8px;
+  box-shadow:
+    inset 0 1px 0 rgba(206, 236, 255, 0.2),
+    0 2px 0 #071323;
+  transition: transform 70ms ease, background 100ms ease, border-color 100ms ease;
+}
+.power-presets button:active {
+  transform: translateY(1.5px);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+.detent-pip {
+  width: 14px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: rgba(132, 172, 210, 0.32);
 }
 .power-presets button:last-child {
-  color: #ffd392;
+  color: #ffd699;
 }
 .power-presets button[aria-pressed='true'] {
-  background: #0e6883;
-  box-shadow: inset 0 0 0 1px #6eedff;
-  color: white;
+  background: linear-gradient(180deg, #12718f 0%, #0a465c 100%);
+  border-color: #79efff;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(186, 248, 255, 0.45),
+    0 0 10px rgba(72, 224, 255, 0.28);
+}
+.power-presets button[aria-pressed='true'] .detent-pip {
+  background: #7bf5ff;
+  box-shadow: 0 0 6px #7bf5ff;
 }
 .power-presets button:last-child[aria-pressed='true'] {
-  background: #a44310;
-  box-shadow: inset 0 0 0 1px #ffcb82;
+  background: linear-gradient(180deg, #b84912 0%, #742808 100%);
+  border-color: #ffc576;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 174, 0.42),
+    0 0 10px rgba(255, 134, 48, 0.38);
 }
-.race-hud__bottom > button,
-.race-action span {
+.power-presets button:last-child[aria-pressed='true'] .detent-pip {
+  background: #ffcb76;
+  box-shadow: 0 0 6px #ff9d3b;
+}
+
+/* ── Mechanical Cockpit Paddles (Swap & Start/Turn) ── */
+.cockpit-paddle {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: clamp(86px, 8.6vw, 138px);
+  height: 86px;
+  padding: 6px 4px;
+  border-radius: 16px;
+  color: #cfe4f8;
+  background: linear-gradient(180deg, #213c5d 0%, #10233a 52%, #091627 100%);
+  border: 1.5px solid rgba(132, 192, 248, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(214, 240, 255, 0.28),
+    inset 0 -3px 0 rgba(4, 12, 24, 0.65),
+    0 5px 0 #040d1a,
+    0 9px 20px rgba(2, 10, 24, 0.54);
+  transition: transform 70ms ease, box-shadow 70ms ease, border-color 120ms ease, background 120ms ease;
+}
+.cockpit-paddle:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 8, 18, 0.72),
+    0 2px 0 #040d1a,
+    0 4px 10px rgba(2, 10, 24, 0.45);
+}
+.cockpit-paddle__led {
+  position: absolute;
+  top: 6px;
+  width: 32px;
+  height: 3.5px;
+  border-radius: 3px;
+  background: rgba(130, 184, 232, 0.4);
+}
+.cockpit-paddle__label {
+  font-size: 0.92em;
+  letter-spacing: 0.03em;
+}
+.race-action > span:not(.cockpit-paddle__led) {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   font-weight: 900;
 }
-.race-hud__bottom > button {
-  width: clamp(94px, 9.5vw, 155px);
-  height: 78px;
-  color: #bad1e8;
-  position: relative;
-  padding: 0;
-}
-.race-hud__bottom > button:active {
-  transform: scale(0.96);
-}
-.race-hud__bottom .hud-pill-btn--swap.is-glowing {
+
+.hud-pill-btn--swap.is-glowing {
   animation: swap-glow 1s ease-in-out infinite;
-  background: #8e4403;
-  border-color: #ffce84;
-  color: #fff3da;
+  background: linear-gradient(180deg, #b85b0a 0%, #783304 100%);
+  border-color: #ffd286;
+  color: #fff6e0;
 }
-.race-action > i {
-  background: #0004;
-  width: 72%;
+.hud-pill-btn--swap.is-glowing .cockpit-paddle__led {
+  background: #ffe198;
+  box-shadow: 0 0 8px #ffbe52;
+}
+
+.race-action__bar {
+  background: rgba(0, 0, 0, 0.42);
+  width: 74%;
   height: 4px;
   border-radius: 4px;
   overflow: hidden;
 }
-.race-action i i {
+.race-action__bar i {
   display: block;
   height: 100%;
   transform-origin: left;
   background: currentColor;
 }
-.race-hud__bottom .race-action[data-turn='approach'] {
-  background: linear-gradient(#9b5b13, #5f320a);
-  border-color: #ffd188;
-  color: #ffe5b9;
+.race-action[data-turn='approach'] {
+  background: linear-gradient(180deg, #b86c16 0%, #6f3909 100%);
+  border-color: #ffd592;
+  color: #ffebc7;
 }
-.race-hud__bottom .race-action[data-active='true'] {
-  background: linear-gradient(160deg, #02886f, #005655);
+.race-action[data-turn='approach'] .cockpit-paddle__led {
+  background: #ffcf72;
+  box-shadow: 0 0 8px #ffb13c;
+}
+.race-action[data-active='true'] {
+  background: linear-gradient(180deg, #06a382 0%, #016059 100%);
+  border-color: #93ffeb;
   box-shadow:
-    inset 0 0 0 2px #87ffe7,
-    0 0 18px #25e3c775;
-  color: #fff;
+    inset 0 1px 0 rgba(205, 255, 245, 0.55),
+    0 5px 0 #023332,
+    0 0 22px rgba(34, 232, 198, 0.52);
+  color: #ffffff;
+}
+.race-action[data-active='true'] .cockpit-paddle__led {
+  background: #a4fff0;
+  box-shadow: 0 0 10px #52ffe1;
 }
 .race-action[data-turn='locked'][data-line='clean'] span {
-  color: #80ffe0;
+  color: #8effe6;
 }
 .race-action[data-turn='locked']:not([data-line='clean']) span,
 .race-action[data-turn='open'][data-active='false'] span {
-  color: #ffcd8b;
+  color: #ffd296;
 }
+
+/* ── Spring-Loaded Mechanical Hold-to-Boost Overdrive Lever ── */
+.cockpit-lever-boost {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: clamp(78px, 7.6vw, 114px);
+  height: 98px;
+  padding: 6px 6px 6px;
+  border-radius: 16px;
+  color: #ffdcb0;
+  background: linear-gradient(180deg, #273245 0%, #141c2b 58%, #0a101b 100%);
+  border: 1.5px solid rgba(255, 168, 86, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 184, 0.25),
+    inset 0 -3px 0 rgba(5, 8, 16, 0.72),
+    0 5px 0 #060a14,
+    0 9px 20px rgba(2, 10, 24, 0.58);
+  transition: border-color 110ms ease, box-shadow 110ms ease, background 110ms ease;
+}
+.cockpit-lever-boost[data-available='false'] {
+  opacity: 0.62;
+  border-color: rgba(132, 164, 198, 0.24);
+}
+.boost-lever__track {
+  position: relative;
+  width: 34px;
+  height: 52px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #060b14 0%, #111c2d 100%);
+  border: 1px solid rgba(255, 180, 110, 0.3);
+  box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+}
+.boost-lever__heat {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--heat, 0%);
+  background: linear-gradient(0deg, #32d8ff 0%, #ffad33 52%, #ff3b2f 100%);
+  opacity: 0.92;
+  transition: height 75ms linear;
+}
+.boost-lever__handle {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 3px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #161d29;
+  background: linear-gradient(180deg, #fff2dc 0%, #ffc46e 32%, #d87a1c 74%, #91430a 100%);
+  border: 1px solid #ffe5b8;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 2px 5px rgba(0, 0, 0, 0.75);
+  transition: transform 90ms cubic-bezier(0.22, 1, 0.36, 1), background 90ms ease;
+}
+.cockpit-lever-boost[data-boosting='true'] {
+  border-color: #ffae47;
+  background: linear-gradient(180deg, #4b230d 0%, #261209 62%, #130907 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 172, 0.42),
+    0 4px 0 #1f0a03,
+    0 0 24px rgba(255, 118, 28, 0.56);
+}
+.cockpit-lever-boost[data-boosting='true'] .boost-lever__handle {
+  transform: translateY(-20px);
+  color: #ffffff;
+  background: linear-gradient(180deg, #fff0ba 0%, #ff8524 38%, #d42b16 86%, #7d1208 100%);
+  box-shadow:
+    inset 0 1px 0 #fff7d6,
+    0 0 12px rgba(255, 112, 32, 0.85);
+}
+.cockpit-lever-boost[data-danger='true'] {
+  border-color: #ff5b4d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 206, 198, 0.45),
+    0 4px 0 #2b0606,
+    0 0 24px rgba(255, 58, 44, 0.65);
+  animation: boost-risk-pulse 0.45s ease-in-out infinite alternate;
+}
+@keyframes boost-risk-pulse {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.22);
+  }
+}
+.boost-lever__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+  gap: 1px;
+}
+.boost-lever__meta strong {
+  font-size: 0.92em;
+  letter-spacing: 0.04em;
+  color: #ffe2b3;
+}
+.cockpit-lever-boost[data-danger='true'] .boost-lever__meta strong {
+  color: #ff8c7a;
+}
+.boost-lever__meta small {
+  font-size: 0.68em;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: rgba(214, 232, 250, 0.72);
+}
+
 .turn-time {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -206,13 +532,15 @@
   margin: 0;
 }
 [data-layout='deck'] .race-panel {
-  bottom: calc(var(--b) + 108px);
+  bottom: calc(var(--b) + 112px);
 }
 @media (min-width: 1000px) {
   [data-layout='deck'] .race-panel {
     bottom: var(--b);
   }
 }
+
+/* ── Tablet & Mobile Responsive Cockpit ── */
 @media (max-width: 820px) {
   .hud-float-btn__label {
     display: none;
@@ -226,55 +554,116 @@
     padding: 0;
   }
   .race-hud__bottom {
-    gap: 6px;
+    gap: 5px;
   }
-  .race-hud__bottom > button {
-    width: clamp(62px, 19vw, 92px);
-    height: 77px;
-    font-size: clamp(9px, 2.64vw, 12px);
-    border-radius: 15px;
+  .cockpit-levers {
+    gap: 5px;
+  }
+  .cockpit-paddle {
+    width: clamp(54px, 16vw, 82px);
+    height: 82px;
+    font-size: clamp(9px, 2.5vw, 11.5px);
+    border-radius: 14px;
+    box-shadow:
+      inset 0 1px 0 rgba(214, 240, 255, 0.26),
+      0 3px 0 #040d1a,
+      0 6px 14px rgba(2, 10, 24, 0.45);
+  }
+  .cockpit-paddle__led {
+    width: 24px;
+  }
+  .cockpit-lever-boost {
+    width: clamp(56px, 15.5vw, 76px);
+    height: 92px;
+    padding: 5px 4px;
+    font-size: clamp(9px, 2.4vw, 11px);
+    border-radius: 14px;
+  }
+  .boost-lever__track {
+    width: 28px;
+    height: 46px;
+  }
+  .boost-lever__handle {
+    height: 21px;
+  }
+  .cockpit-lever-boost[data-boosting='true'] .boost-lever__handle {
+    transform: translateY(-17px);
   }
   .power-deck {
     width: auto;
-    max-width: 300px;
+    max-width: 280px;
     min-width: 0;
     flex: 1;
-    padding: 6px 8px;
-    border-radius: 15px;
+    padding: 6px 7px 6px;
+    border-radius: 14px;
   }
   .power-info {
-    font-size: clamp(10px, 2.8vw, 12px);
+    font-size: clamp(10px, 2.7vw, 12px);
   }
   .power-info svg {
     display: none;
+  }
+  .throttle-rail {
+    height: 30px;
+    margin: 1px 0 5px;
+    --pad: 12px;
+  }
+  .throttle-slot {
+    height: 14px;
+  }
+  .throttle-leds {
+    gap: 2px;
+  }
+  .throttle-knob {
+    width: 24px;
+    height: 26px;
+  }
+  .throttle-knob__grip,
+  .throttle-knob__led {
+    width: 13px;
   }
   .power-presets {
     gap: 3px;
   }
   .power-presets button {
     height: 28px;
+    font-size: clamp(9px, 2.5vw, 11px);
+  }
+  .detent-pip {
+    width: 10px;
   }
   [data-layout='deck'] .race-panel {
-    bottom: calc(var(--b) + 100px);
+    bottom: calc(var(--b) + 104px);
   }
 }
-@media (max-width: 355px) {
-  .power-deck {
-    padding-inline: 5px;
+
+@media (max-width: 400px) {
+  .cockpit-paddle {
+    width: 52px;
+    height: 80px;
   }
-  .power-info,
+  .cockpit-paddle.race-action {
+    width: 64px;
+  }
+  .cockpit-lever-boost {
+    width: 56px;
+    height: 88px;
+  }
+  .boost-lever__meta small {
+    display: none;
+  }
+  .power-deck {
+    padding: 5px 6px;
+  }
   .power-presets button {
     font-size: 9px;
   }
 }
 
-.power-deck {
-  position: relative;
-}
 .reserve-info {
   --reserve: #74ffb2;
   color: var(--reserve);
-  font-size: clamp(10px, 0.9vw, 15px);
+  font-size: clamp(10px, 0.9vw, 14px);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
@@ -285,6 +674,7 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 4px;
 }
 .reserve-info span {
   color: #8de6ff;
@@ -293,11 +683,11 @@
   color: #ffcd8b;
 }
 .reserve-track {
-  height: 7px;
+  height: 6px;
   overflow: hidden;
   border-radius: 6px;
-  background: #35516c;
-  margin: 4px 0 9px;
+  background: #1a2d44;
+  margin: 3px 0 6px;
 }
 .reserve-track i {
   display: block;
@@ -326,24 +716,41 @@
     bottom: calc(100% + 125px);
   }
 }
-
 @media (max-width: 430px) {
   .reserve-info {
-    font-size: clamp(8px, 2.52vw, 10px);
+    font-size: clamp(8.5px, 2.4vw, 10px);
   }
   .reserve-info > div:first-child {
     flex-wrap: wrap;
   }
 }
 
-.distance-slider {
-  background: linear-gradient(90deg, #39aaff, #4dc4ff calc(var(--steady) - 13%),
-    #55ffc1 calc(var(--steady) - 6%), #89ffb2 var(--steady),
-    #ffba52 calc(var(--steady) + 10%), #ff555b 100%) center / calc(100% - 18px) 7px no-repeat;
+.distance-meter {
+  height: 4px;
+  background: #1a2d44;
+  border-radius: 6px;
+  margin: -3px 0 5px;
 }
-.distance-meter { height: 4px; background: #35516c; border-radius: 6px; margin: -6px 0 5px; }
-.distance-meter i { display: block; height: 100%; background: #67ccff; border-radius: inherit; }
-.distance-energy { color: #87dcff; }
-.distance-target { color: #85ffca; text-align: center; font-size: clamp(10px, .8vw, 13px); font-weight: 800; }
-.distance-energy[data-low='true'], .distance-target strong { color: #ffc686; }
-.reserve-info:has(.distance-energy) > div:first-child { flex-wrap: wrap; column-gap: 4px; }
+.distance-meter i {
+  display: block;
+  height: 100%;
+  background: #67ccff;
+  border-radius: inherit;
+}
+.distance-energy {
+  color: #87dcff;
+}
+.distance-target {
+  color: #85ffca;
+  text-align: center;
+  font-size: clamp(9.5px, 0.78vw, 12.5px);
+  font-weight: 800;
+}
+.distance-energy[data-low='true'],
+.distance-target strong {
+  color: #ffc686;
+}
+.reserve-info:has(.distance-energy) > div:first-child {
+  flex-wrap: wrap;
+  column-gap: 4px;
+}

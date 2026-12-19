@@ -185,6 +185,7 @@ export type RaceSimEventType =
   | 'push_miss'
   | 'turn_enter'
   | 'turn_fall'
+  | 'skater_knockdown'
   | 'crossover_enter'
   | 'crossover_complete'
   | 'crossover_violation'
@@ -231,6 +232,10 @@ export interface RaceSkaterState {
   inDraft: boolean;
   isBonked: boolean;
   stumbleTimerSec: number;
+  fallRemaining?: number;
+  fallCause?: 'trip' | 'knockdown';
+  boosting?: boolean;
+  boostHeat?: number;
   falseStarts: number;
   warnings: number;
   penaltyTimeSec?: number;
@@ -248,6 +253,8 @@ export interface RaceSimulationState {
     turn: 'idle' | 'approach' | 'open' | 'locked' | 'fall';
     seconds: number;
     fallRemaining: number;
+    boosting?: boolean;
+    boostHeat?: number;
   };
   phase: RacePhase;
   distanceId: DistanceId;

@@ -1,4 +1,5 @@
-import { RUN_UP } from '../config/raceControl';
+import { RUN_UP, TURN } from '../config/raceControl';
+import { RACE_MODEL } from '../config/raceModel';
 import { bodyFollowOffset } from './bodyFollow';
 import {
   BROADCAST as B,
@@ -228,7 +229,8 @@ export class OvalRenderer {
       cut &&
       this.lastShot &&
       state.geometry.lapLengthM === this.lastLapLengthM &&
-      shot !== 'head-on'
+      shot !== 'head-on' &&
+      !(this.world?.isDirectCanvas() && !options.replay)
     ) {
       this.transition.capture(ctx);
     }
@@ -380,7 +382,7 @@ export class OvalRenderer {
           geom.innerCurveRadiusM + sk.lateralOffsetM,
           state.distanceId,
           sk.isPlayer ? state.control?.powerPct : undefined,
-          sk.isPlayer ? state.control?.fallRemaining : 0
+          sk.fallRemaining ?? (sk.isPlayer ? state.control?.fallRemaining : 0)
         );
       this.motion.set(sk.id, {
         ...pose,
@@ -420,16 +422,58 @@ export class OvalRenderer {
     ctx.clearRect(0, 0, width, height);
     const blur =
       options.replay || shot === 'head-on' || state.phase === 'finished' ? 0 : this.speedBlend;
-    const worldCanvas = this.world?.render(cam, width, height, state, stadium, panorama, shot);
+
+    const view: SkaterView = shot === 'chase_cam' ? 'chase' : shot === 'head-on' ? 'front' : 'side';
+    const tracked = this.trackSkaters(cam, state, view, shot, width, height, options, lineup);
+    const playerItem = tracked.find((item) => item.skater === player) ?? null;
+    const skaterOpacities = new Map<string, number>();
+    for (const item of tracked) {
+      const opacity =
+        playerItem &&
+        view === 'side' &&
+        !item.skater.isGhost &&
+        state.skaters.length <= B.detailedFieldSize
+          ? foregroundOpacity(playerItem, item)
+          : 1;
+      skaterOpacities.set(item.skater.id, opacity);
+    }
+
+    const skaterFrame = {
+      skaters: tracked,
+      poses: this.motion,
+      cam,
+      shot,
+      pixelRatio: ctx.canvas.width / width,
+      fieldSize: state.skaters.length,
+      bootTier: options.bootTier,
+      equipment: options.equipment,
+      fixedBlade: options.fixedBlade,
+    };
+
+    const worldFrame = this.world?.render(
+      cam,
+      width,
+      height,
+      state,
+      stadium,
+      panorama,
+      shot,
+      this.models ? { frame: skaterFrame, opacities: skaterOpacities } : undefined
+    );
+    const unifiedSkaters = worldFrame?.skaters;
     if (this.world && ctx.canvas?.dataset) {
-      const worldBackend = worldCanvas ? 'webgl3d' : 'canvas';
+      const worldBackend = worldFrame ? 'webgl3d' : 'canvas';
       if (ctx.canvas.dataset.worldRenderer !== worldBackend) {
         ctx.canvas.dataset.worldRenderer = worldBackend;
       }
     }
     let gate: TrackSample | undefined;
-    if (worldCanvas) {
-      ctx.drawImage(worldCanvas, 0, 0, width, height);
+    if (worldFrame) {
+      // Zero-copy on live race: mounted WebGL canvas sits behind ctx.canvas in GPU compositor.
+      // Only copy in replay modal (FinishViewer) where FinishViewer owns its own 2D canvas.
+      if (!worldFrame.direct || options.replay) {
+        ctx.drawImage(worldFrame.canvas, 0, 0, width, height);
+      }
       const range = sampleTrackRange(shot, geom, player.sAlongOval);
       ctx.save();
       ctx.beginPath();
@@ -445,80 +489,75 @@ export class OvalRenderer {
       gate = paintTrack(ctx, rig, width, height, state, stadium, panorama, shot);
     }
     this.trails.paint(ctx, cam, this.renderClockSec, width, height);
-    const view: SkaterView = shot === 'chase_cam' ? 'chase' : shot === 'head-on' ? 'front' : 'side';
-    const tracked = this.trackSkaters(cam, state, view, shot, width, height, options, lineup);
     const ghostDeltaSec = options.ghostRun
       ? computeGhostDeltaSec(options.ghostRun, player.distanceM, state.raceClockSec, player.speedMs)
       : null;
 
-    const layer = this.world?.contextLost ? undefined : this.models?.render({
-      skaters: tracked,
-      poses: this.motion,
-      cam,
-      shot,
-      pixelRatio: ctx.canvas.width / width,
-      fieldSize: state.skaters.length,
-      bootTier: options.bootTier,
-      equipment: options.equipment,
-      fixedBlade: options.fixedBlade,
-    });
+    // Only touch the legacy offscreen skaterAtlas when unified WebGL3D did not draw the skaters.
+    const layer =
+      unifiedSkaters || this.world?.contextLost ? undefined : this.models?.render(skaterFrame);
     if (this.models && ctx.canvas.dataset) {
-      const backend = layer ? 'webgl' : 'canvas';
+      const backend = unifiedSkaters || layer ? 'webgl' : 'canvas';
       if (ctx.canvas.dataset.skaterRenderer !== backend)
         ctx.canvas.dataset.skaterRenderer = backend;
     }
     this.drawSlipstreams(ctx, tracked, state);
 
     // Far skaters, then the dial on the ice, then everyone nearer than the player.
-    const playerItem = tracked.find((item) => item.skater === player) ?? null;
     let dialDrawn = Boolean(options.replay);
     for (const item of tracked) {
       if (!dialDrawn && playerItem && item.depth <= playerItem.depth) {
         this.drawDial(ctx, cam, state, player, playerItem, options.nextFoot);
         dialDrawn = true;
       }
-      const opacity =
-        playerItem &&
-        view === 'side' &&
-        !item.skater.isGhost &&
-        state.skaters.length <= B.detailedFieldSize
-          ? foregroundOpacity(playerItem, item)
-          : 1;
-      if (opacity < 1) {
-        ctx.save();
-        ctx.globalAlpha *= opacity;
+      const opacity = skaterOpacities.get(item.skater.id) ?? 1;
+      const unifiedBlade = unifiedSkaters?.blades.get(item.skater.id);
+      if (unifiedBlade) {
+        this.motion.get(item.skater.id)!.supportSide = unifiedBlade.side;
+        if (item.skater.isGhost) {
+          ctx.save();
+          ctx.translate(item.x, item.y);
+          drawGhostPin(ctx, item.skater.name, item.heightPx, ghostDeltaSec);
+          ctx.restore();
+        }
+        item.blade = unifiedBlade;
+      } else {
+        if (opacity < 1) {
+          ctx.save();
+          ctx.globalAlpha *= opacity;
+        }
+        const modelBlade = layer?.draw(ctx, item);
+        if (modelBlade) this.motion.get(item.skater.id)!.supportSide = modelBlade.side;
+        if (modelBlade && item.skater.isGhost) {
+          ctx.save();
+          ctx.translate(item.x, item.y);
+          drawGhostPin(ctx, item.skater.name, item.heightPx, ghostDeltaSec);
+          ctx.restore();
+        }
+        item.blade =
+          modelBlade ??
+          drawSkater(ctx, {
+            skater: item.skater,
+            animation: this.motion.get(item.skater.id),
+            simplifyTrim: tracked.length > B.detailedFieldSize && !item.skater.isPlayer,
+            screenX: item.x,
+            screenY: item.y,
+            scale: item.scale,
+            facingRight: item.facingRight,
+            isCurve: item.isCurve,
+            phase: state.phase,
+            renderClockSec: this.renderClockSec,
+            suitColorHex: options.suitColorHex,
+            ghostDeltaSec: item.skater.isGhost ? ghostDeltaSec : null,
+            packIndex: item.packIndex,
+            skin: item.skin,
+            view,
+            heightPx: item.heightPx,
+            distanceToFinishM: item.skater.targetDistanceM - item.skater.distanceM,
+            won: options.won === true,
+          });
+        if (opacity < 1) ctx.restore();
       }
-      const modelBlade = layer?.draw(ctx, item);
-      if (modelBlade) this.motion.get(item.skater.id)!.supportSide = modelBlade.side;
-      if (modelBlade && item.skater.isGhost) {
-        ctx.save();
-        ctx.translate(item.x, item.y);
-        drawGhostPin(ctx, item.skater.name, item.heightPx, ghostDeltaSec);
-        ctx.restore();
-      }
-      item.blade =
-        modelBlade ??
-        drawSkater(ctx, {
-          skater: item.skater,
-          animation: this.motion.get(item.skater.id),
-          simplifyTrim: tracked.length > B.detailedFieldSize && !item.skater.isPlayer,
-          screenX: item.x,
-          screenY: item.y,
-          scale: item.scale,
-          facingRight: item.facingRight,
-          isCurve: item.isCurve,
-          phase: state.phase,
-          renderClockSec: this.renderClockSec,
-          suitColorHex: options.suitColorHex,
-          ghostDeltaSec: item.skater.isGhost ? ghostDeltaSec : null,
-          packIndex: item.packIndex,
-          skin: item.skin,
-          view,
-          heightPx: item.heightPx,
-          distanceToFinishM: item.skater.targetDistanceM - item.skater.distanceM,
-          won: options.won === true,
-        });
-      if (opacity < 1) ctx.restore();
       if (item.blade && state.phase !== 'finished')
         this.trails.add(this.renderClockSec, geom, item.skater, item.blade);
     }
@@ -528,7 +567,34 @@ export class OvalRenderer {
       !options.replay &&
       (state.distanceId === 'mass_start' || state.distanceId === 'team_pursuit')
     ) {
-      layer?.markPlayer(ctx, player.id);
+      const hm = unifiedSkaters?.headMarkers.get(player.id);
+      if (hm) {
+        const size = Math.max(
+          RACE_MODEL.marker.minPx,
+          Math.min(RACE_MODEL.marker.maxPx, hm.scale * RACE_MODEL.marker.scale)
+        );
+        ctx.save();
+        ctx.translate(hm.x, hm.y);
+        ctx.scale(size, size);
+        ctx.beginPath();
+        ctx.moveTo(-1, -0.8);
+        ctx.lineTo(0, -0.52);
+        ctx.lineTo(1, -0.8);
+        ctx.lineTo(0, 0.15);
+        ctx.closePath();
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 0.35;
+        ctx.strokeStyle = '#073754';
+        ctx.stroke();
+        ctx.lineWidth = 0.14;
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+        ctx.fillStyle = '#31ffff';
+        ctx.fill();
+        ctx.restore();
+      } else {
+        layer?.markPlayer(ctx, player.id);
+      }
     }
     this.drawSpray(ctx, tracked, state, safeDt, view);
     const outdoor = isOutdoorsPanorama(panorama);
@@ -711,23 +777,42 @@ export class OvalRenderer {
         const blade = item.blade;
         if (skater.isGhost || !blade) continue;
         const pushed = skater.isPlayer && this.pushed;
+        const slidingFall = (skater.fallRemaining ?? 0) > TURN.riseSec && skater.speedMs > 2.5;
         const spraying =
           skater.speedMs > SPRAY.minSpeed &&
-          (item.isCurve || skater.paceMode === 'spurt' || state.phase === 'photofinish');
+          (item.isCurve ||
+            skater.paceMode === 'spurt' ||
+            skater.boosting ||
+            state.phase === 'photofinish');
         const launching = skater.distanceM > 0 && skater.distanceM < RUN_UP.length;
-        const count = pushed ? SPRAY.pushCount : launching && blade.drive > 0.38
-          ? drops * RUN_UP.spray : spraying && blade.drive > 0.25 ? drops : 0;
+        const count = slidingFall
+          ? Math.max(2, drops * 4)
+          : pushed
+            ? SPRAY.pushCount
+            : launching && blade.drive > 0.38
+              ? drops * RUN_UP.spray
+              : skater.boosting && blade.drive > 0.18
+                ? Math.max(1, drops * 2)
+                : spraying && blade.drive > 0.25
+                  ? drops
+                  : 0;
         for (let n = 0; n < count && this.particles.length < MAX_SPRAY_PARTICLES; n++) {
-          const weight = (item.heightPx / SPRAY.referenceHeight) * (0.55 + 0.45 * blade.drive);
+          const weight =
+            (item.heightPx / SPRAY.referenceHeight) *
+            (slidingFall ? 1.35 : 0.55 + 0.45 * blade.drive);
           const direction = view === 'chase' ? blade.side : item.facingRight ? -1 : 1;
           this.particles.push({
-            x: blade.x,
+            x: blade.x + (slidingFall ? (Math.random() - 0.5) * 14 : 0),
             y: blade.y,
-            vx: direction * (SPRAY.speed + Math.random() * SPRAY.spread) * weight,
-            vy: -(SPRAY.lift + Math.random() * SPRAY.spread) * weight,
-            life: SPRAY.lifeSec - Math.random() * SPRAY.lifeJitter,
-            maxLife: SPRAY.lifeSec,
-            size: Math.max(1, Math.min(5, 2.2 * weight)),
+            vx:
+              direction *
+              (SPRAY.speed * (slidingFall ? 1.55 : 1) + Math.random() * SPRAY.spread) *
+              weight,
+            vy:
+              -(SPRAY.lift * (slidingFall ? 1.35 : 1) + Math.random() * SPRAY.spread) * weight,
+            life: SPRAY.lifeSec * (slidingFall ? 1.3 : 1) - Math.random() * SPRAY.lifeJitter,
+            maxLife: SPRAY.lifeSec * (slidingFall ? 1.3 : 1),
+            size: Math.max(1, Math.min(6, (slidingFall ? 3.1 : 2.2) * weight)),
           });
         }
       }

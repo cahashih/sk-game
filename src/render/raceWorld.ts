@@ -3,9 +3,17 @@ import { WORLD3D } from '../config/world3d';
 import type { RacePanoramaId, RaceSimulationState, StadiumConfig } from '../types/domain';
 import { panoramaPath } from './backdrop';
 import { getArtImage } from './raceAssets';
+import type { ModelFrame } from './raceModels';
 import type { SceneCamera, Shot } from './sceneCamera';
 import { isWorldQualityDisabled, WorldQualityController } from './world3d/quality';
 import type { RaceWorldLayer } from './world3d/RaceWorldScene';
+import type { UnifiedSkaterResult } from './world3d/skaterPass';
+
+export interface RaceWorldFrame {
+  canvas: HTMLCanvasElement;
+  direct: boolean;
+  skaters?: UnifiedSkaterResult;
+}
 
 type WorldOverride = 'force_on' | 'force_off' | 'auto';
 
@@ -57,6 +65,8 @@ function collectVenueImages(stadiumId: string, panorama: RacePanoramaId): HTMLIm
 export class RaceWorld {
   private layer?: RaceWorldLayer;
   private canvas: HTMLCanvasElement | null = null;
+  private directCanvas = false;
+  private pendingSuitData: ArrayBuffer | null = null;
   private readonly quality = new WorldQualityController(true);
   private readonly override: WorldOverride = readWorldOverride();
   private generation = 0;
@@ -67,12 +77,24 @@ export class RaceWorld {
     return !this.quality.isDisabled();
   }
 
+  setSkaterMesh(data: ArrayBuffer | undefined): void {
+    if (!data) return;
+    this.pendingSuitData = data;
+    this.layer?.setSkaterMesh(data);
+  }
+
+  isDirectCanvas(): boolean {
+    return this.directCanvas && Boolean(this.layer && this.canvas && !this.contextLost && this.isEnabled());
+  }
+
   async prepare(
     state: RaceSimulationState,
     stadium: StadiumConfig,
-    panorama: RacePanoramaId
+    panorama: RacePanoramaId,
+    targetCanvas?: HTMLCanvasElement | null
   ): Promise<void> {
     if (this.layer || !this.isEnabled() || typeof document === 'undefined') {
+      if (targetCanvas) targetCanvas.style.visibility = 'hidden';
       return;
     }
     const generation = ++this.generation;
@@ -84,17 +106,27 @@ export class RaceWorld {
           timer = setTimeout(() => resolve(null), WORLD3D.waitMs);
         }),
       ]);
-      if (!mod || generation !== this.generation || !this.isEnabled()) return;
+      if (!mod || generation !== this.generation || !this.isEnabled()) {
+        if (targetCanvas) targetCanvas.style.visibility = 'hidden';
+        return;
+      }
 
-      const canvas = document.createElement('canvas');
+      const canvas = targetCanvas ?? document.createElement('canvas');
       const tier =
         this.override === 'force_on' ? WORLD3D.quality.tiers[0] : this.quality.getTier();
       const layer = mod.createRaceWorld(canvas, tier);
-      if (!layer) return;
+      if (!layer) {
+        if (targetCanvas) targetCanvas.style.visibility = 'hidden';
+        return;
+      }
       this.canvas = canvas;
+      this.directCanvas = Boolean(targetCanvas);
+      if (this.directCanvas) canvas.style.visibility = 'visible';
       this.layer = layer;
+      if (this.pendingSuitData) layer.setSkaterMesh(this.pendingSuitData);
       layer.build(state, stadium, panorama, collectVenueImages(stadium.id, panorama));
     } catch {
+      if (targetCanvas) targetCanvas.style.visibility = 'hidden';
       this.dispose();
     } finally {
       clearTimeout(timer);
@@ -112,19 +144,20 @@ export class RaceWorld {
     state: RaceSimulationState,
     stadium: StadiumConfig,
     panorama: RacePanoramaId,
-    shot: Shot
-  ): HTMLCanvasElement | undefined {
+    shot: Shot,
+    skaterRender?: { frame: ModelFrame; opacities: ReadonlyMap<string, number> }
+  ): RaceWorldFrame | undefined {
     if (!this.isEnabled() || !this.layer || !this.canvas || this.contextLost) {
       return undefined;
     }
     try {
       this.layer.build(state, stadium, panorama, collectVenueImages(stadium.id, panorama));
-      const ok = this.layer.render(cam, cssW, cssH, state, shot);
-      if (!ok) {
+      const res = this.layer.render(cam, cssW, cssH, state, shot, skaterRender);
+      if (!res.ok) {
         if (!this.contextLost) this.dispose();
         return undefined;
       }
-      return this.canvas;
+      return { canvas: this.canvas, direct: this.directCanvas, skaters: res.skaters };
     } catch {
       this.dispose();
       return undefined;
@@ -143,8 +176,12 @@ export class RaceWorld {
 
   dispose(): void {
     this.generation += 1;
+    if (this.directCanvas && this.canvas) {
+      this.canvas.style.visibility = 'hidden';
+    }
     this.layer?.dispose();
     this.layer = undefined;
     this.canvas = null;
+    this.directCanvas = false;
   }
 }

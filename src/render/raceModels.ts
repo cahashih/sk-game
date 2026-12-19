@@ -47,9 +47,12 @@ export function warmModels() {
 /** One context shared by the race and its finish viewer. No second animation loop. */
 export class RaceModels {
   private layer?: ModelLayer;
+  private meshData?: ArrayBuffer;
+  private createFn?: (data: ArrayBuffer) => ModelLayer | undefined;
   private generation = 0;
-  async prepare() {
-    if (this.layer) return;
+
+  async prepare(deferAtlas = false) {
+    if (this.layer || (deferAtlas && this.meshData)) return;
     const generation = ++this.generation;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -59,7 +62,11 @@ export class RaceModels {
           timer = setTimeout(() => resolve(null), RACE_MODEL.waitMs);
         }),
       ]);
-      if (source && generation === this.generation) this.layer = source.create(source.data);
+      if (source && generation === this.generation) {
+        this.meshData = source.data;
+        this.createFn = source.create;
+        if (!deferAtlas) this.layer = source.create(source.data);
+      }
     } catch {
       // WebGL can be unavailable in embedded browsers. The canvas path is always ready.
     } finally {
@@ -67,8 +74,15 @@ export class RaceModels {
     }
   }
 
+  getMeshData(): ArrayBuffer | undefined {
+    return this.meshData;
+  }
+
   render(frame: ModelFrame) {
     try {
+      if (!this.layer && this.createFn && this.meshData) {
+        this.layer = this.createFn(this.meshData);
+      }
       if (this.layer?.render(frame)) return this.layer;
     } catch {
       this.dispose();
@@ -80,5 +94,7 @@ export class RaceModels {
     this.generation++;
     this.layer?.dispose();
     this.layer = undefined;
+    this.meshData = undefined;
+    this.createFn = undefined;
   }
 }

@@ -327,6 +327,16 @@ export class SoundEngine {
     this.playTone(165, 75, 0.12, 'square', 0.26);
   }
 
+  public playCrashImpact(heavy = false): void {
+    if (!this.canPlay()) return;
+    // Blade clatter + body thud + extended ice-skid hiss
+    this.playTone(135, 44, heavy ? 0.28 : 0.22, 'sawtooth', heavy ? 0.34 : 0.26);
+    this.playNoiseBurst(heavy ? 0.68 : 0.52, heavy ? 0.32 : 0.24, 'bandpass', 1750, 0.04);
+    if (heavy) {
+      this.playTone(95, 38, 0.24, 'triangle', 0.3, 0.06);
+    }
+  }
+
   public playPersonalBest(): void {
     this.playTone(523.25, 523.25, 0.11, 'triangle', 0.22, 0);
     this.playTone(659.25, 659.25, 0.11, 'triangle', 0.22, 0.09);
@@ -374,7 +384,11 @@ export class SoundEngine {
           break;
         case 'turn_fall':
           this.playSkateScrape(1);
-          this.playBlockHit();
+          this.playCrashImpact(false);
+          break;
+        case 'skater_knockdown':
+          this.playSkateScrape(1);
+          this.playCrashImpact(true);
           break;
         case 'block_hit':
           this.playBlockHit();
