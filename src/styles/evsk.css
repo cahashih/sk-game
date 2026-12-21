@@ -179,3 +179,47 @@
 .evsk-table tr.is-met .evsk-table__time {
   color: var(--green-pale);
 }
+
+.evsk-class-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.evsk-class-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  padding: 5px 10px;
+}
+
+.evsk-class-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 6px #4ade80;
+}
+
+.evsk-class-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(3, 10, 24, 0.55);
+  border: 1px solid rgba(125, 211, 252, 0.3);
+  font-size: 12px;
+  color: #bae6fd;
+}
+
+.evsk-class-summary b {
+  color: #f8fafc;
+}
+
+.evsk-class-summary small {
+  color: #93c5fd;
+  opacity: 0.9;
+}

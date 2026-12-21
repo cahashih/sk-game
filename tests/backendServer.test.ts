@@ -396,4 +396,152 @@ describe('backendServer (REST, SQLite, Events, Anti-Cheat, Live WS Matchmaking)'
     c2.ws.close();
     solo.ws.close();
   });
+
+  it('matches 2 live players over SSE + HTTP POST fallback, relays state/knockdown, reports status, and notifies disconnect', async () => {
+    const openSse = async (clientId: string) => {
+      const controller = new AbortController();
+      const res = await fetch(`${baseUrl}/api/online/stream?clientId=${encodeURIComponent(clientId)}`, {
+        signal: controller.signal,
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toContain('text/event-stream');
+      expect(res.headers.get('x-accel-buffering')).toBe('no');
+
+      const msgs: Record<string, unknown>[] = [];
+      const waiters: Array<{ type: string; res: (m: Record<string, unknown>) => void }> = [];
+      const reader = res.body!.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+
+      const pump = (async () => {
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            let idx = buf.indexOf('\n\n');
+            while (idx >= 0) {
+              const block = buf.slice(0, idx);
+              buf = buf.slice(idx + 2);
+              for (const line of block.split('\n')) {
+                if (line.startsWith('data:')) {
+                  const raw = line.slice(5).trim();
+                  if (!raw) continue;
+                  const parsed = JSON.parse(raw) as Record<string, unknown>;
+                  msgs.push(parsed);
+                  for (let i = waiters.length - 1; i >= 0; i -= 1) {
+                    if (waiters[i].type === parsed.type) {
+                      waiters.splice(i, 1)[0].res(parsed);
+                    }
+                  }
+                }
+              }
+              idx = buf.indexOf('\n\n');
+            }
+          }
+        } catch {
+          // Stream aborted on cleanup
+        }
+      })();
+
+      const waitFor = (type: string, timeoutMs = 4000) => {
+        const existing = msgs.find((m) => m.type === type);
+        if (existing) return Promise.resolve(existing);
+        return new Promise<Record<string, unknown>>((resolve, reject) => {
+          const timer = setTimeout(
+            () => reject(new Error(`SSE timeout for ${type}; got ${msgs.map((x) => x.type).join(',')}`)),
+            timeoutMs
+          );
+          waiters.push({
+            type,
+            res: (m) => {
+              clearTimeout(timer);
+              resolve(m);
+            },
+          });
+        });
+      };
+
+      const send = async (message: Record<string, unknown>) => {
+        const postRes = await fetch(`${baseUrl}/api/online/send`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ clientId, message }),
+        });
+        expect(postRes.status).toBe(200);
+      };
+
+      const close = async () => {
+        controller.abort();
+        await pump;
+      };
+
+      return { waitFor, send, close };
+    };
+
+    const s1 = await openSse('sse_p1');
+    const s2 = await openSse('sse_p2');
+
+    const statusBefore = await fetch(`${baseUrl}/api/online/status`).then((r) => r.json());
+    expect(statusBefore.ok).toBe(true);
+    expect(statusBefore.onlinePlayers).toBeGreaterThanOrEqual(2);
+
+    await s1.send({
+      type: 'mm_join',
+      playerId: 'sp1',
+      name: 'Elena',
+      rank: '1_jun',
+      stadiumId: 'vologda_lokomotiv',
+      distanceId: '500m',
+      lapLengthM: 400,
+      category: 'women',
+    });
+    await s2.send({
+      type: 'mm_join',
+      playerId: 'sp2',
+      name: 'Daria',
+      rank: '2_jun',
+      stadiumId: 'vologda_lokomotiv',
+      distanceId: '500m',
+      lapLengthM: 400,
+      category: 'women',
+    });
+
+    const r1 = await s1.waitFor('room_start');
+    const r2 = await s2.waitFor('room_start');
+    expect(r1.roomId).toBe(r2.roomId);
+    const lane1 = (r1.you as { lane: string }).lane;
+    const lane2 = (r2.you as { lane: string }).lane;
+    expect(lane1).not.toBe(lane2);
+
+    await s1.send({
+      type: 'race_state',
+      roomId: r1.roomId,
+      t: 2.1,
+      distanceM: 29.4,
+      sAlongOval: 29.4,
+      lateralOffsetM: 0,
+      lane: lane1,
+      speedMs: 13.0,
+    });
+    const st = await s2.waitFor('race_state');
+    expect(st.fromPlayerId).toBe('sp1');
+    expect(st.distanceM).toBe(29.4);
+
+    await s1.send({
+      type: 'race_knockdown',
+      roomId: r1.roomId,
+      victimPlayerId: 'sp2',
+      cause: 'knockdown',
+      atSec: 3.0,
+    });
+    const kd = await s2.waitFor('race_knockdown');
+    expect(kd.victimPlayerId).toBe('sp2');
+
+    await s1.close();
+    const disc = await s2.waitFor('peer_disconnected');
+    expect(disc.playerId).toBe('sp1');
+
+    await s2.close();
+  });
 });

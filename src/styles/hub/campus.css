@@ -499,6 +499,41 @@
   background: #47b7ff21;
   color: #95f0ff;
 }
+
+.hub-online-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  align-self: stretch;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(6, 20, 42, 0.82);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.hub-online-pill.is-on {
+  border-color: rgba(74, 222, 128, 0.72);
+  background: rgba(6, 46, 36, 0.82);
+  color: #bbf7d0;
+}
+
+.hub-online-pill__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #94a3b8;
+  flex: none;
+}
+
+.hub-online-pill.is-on .hub-online-pill__dot {
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
+}
 .hub-top button:active:not(:disabled) {
   box-shadow: none;
   transform: scale(0.96);

@@ -1,6 +1,11 @@
 import { HybridCloudStorage } from '@yandex-sdk';
 import { DISTANCES_CONFIG } from '../config/distances';
-import { EVSK_NORMS_SEC, EVSK_NORMS_TIERS, type EvskNormDistance, getStadiumEffectiveMaxRank, minEvskRank } from '../config/evsk';
+import {
+  EVSK_NORMS_TIERS,
+  getEvskNormsForStadium,
+  getStadiumEffectiveMaxRank,
+  minEvskRank,
+} from '../config/evsk';
 import { getStadiumById } from '../config/stadiums';
 import type { DistanceId, EvskRankId, GhostRun, SkaterCategory } from '../types/domain';
 import { createSeededRivalGhost } from './ghostShare';
@@ -62,8 +67,8 @@ function computeSeededTimeSec(
   const iceFactor = 1 + (5 - stadium.iceQualityStars) * 0.015;
 
   const norms =
-    EVSK_NORMS_SEC[distanceId as EvskNormDistance]?.[category] ??
-    EVSK_NORMS_SEC[distanceId as EvskNormDistance]?.men;
+    getEvskNormsForStadium(stadium, distanceId, category) ??
+    getEvskNormsForStadium(stadium, distanceId, 'men');
 
   if (norms && norms.length > 0) {
     const safeIdx = Math.min(norms.length - 1, Math.max(0, tierIdx));
@@ -80,8 +85,9 @@ function inferEvskRankForTime(
   category: SkaterCategory,
   timeSec: number
 ): EvskRankId {
+  const stadium = getStadiumById(stadiumId);
   const distCfg = DISTANCES_CONFIG[distanceId];
-  const norms = EVSK_NORMS_SEC[distanceId as EvskNormDistance]?.[category];
+  const norms = getEvskNormsForStadium(stadium, distanceId, category);
   if (!distCfg.officialEvskCategories.includes(category) || !norms) {
     return 'none';
   }
@@ -92,7 +98,6 @@ function inferEvskRankForTime(
       break;
     }
   }
-  const stadium = getStadiumById(stadiumId);
   return minEvskRank(uncapped, getStadiumEffectiveMaxRank(stadium));
 }
 

@@ -1,8 +1,14 @@
 import { heroPath } from '../../config/appearance';
 import { Home, RotateCcw, Send, Share2 } from 'lucide-react';
+import { INFINITE_COINS } from '../../config/athlete';
 import { CROSSOVER_OBSTRUCTION_PENALTY_SEC } from '../../config/balance';
 import { DISTANCES_CONFIG } from '../../config/distances';
-import { EVSK_ORDER, EVSK_RANKS } from '../../config/evsk';
+import {
+  EVSK_ORDER,
+  EVSK_RANKS,
+  EVSK_VENUE_CLASS_META,
+  getStadiumEvskClass,
+} from '../../config/evsk';
 import { getStadiumById } from '../../config/stadiums';
 import { t } from '../../i18n';
 import { encodeGhostRun } from '../../sdk/ghostShare';
@@ -20,6 +26,7 @@ export interface ResultsScreenProps {
   summary: LastRaceSummary | null;
   recordedGhost: GhostRun | null;
   sessionKind?: 'regular' | 'event_warmup' | 'event_official';
+  isLiveOnlineRace?: boolean;
   eventRank?: number | null;
   eventTotal?: number | null;
   onRetryRewarded: () => void;
@@ -40,6 +47,7 @@ export function ResultsScreen({
   summary,
   recordedGhost,
   sessionKind,
+  isLiveOnlineRace = false,
   eventRank,
   eventTotal,
   onRetryRewarded,
@@ -86,6 +94,7 @@ export function ResultsScreen({
   const medal = isDq ? null : place === 1 ? 'gold' : place === 2 ? 'silver' : place === 3 ? 'bronze' : null;
 
   const evsk = summary?.evsk;
+  const venueClassMeta = EVSK_VENUE_CLASS_META[evsk?.venueClass ?? getStadiumEvskClass(stadium)];
   const achievedRank = evsk?.achievedRank ?? 'none';
   const rankMeta = EVSK_RANKS[achievedRank] ?? EVSK_RANKS.none;
   const careerRankMeta = EVSK_RANKS[career.currentRank] ?? EVSK_RANKS.none;
@@ -213,23 +222,32 @@ export function ResultsScreen({
 
         <div className="results__tags">
           <span
-            className="hud-chip"
+            className="sr-only"
             data-testid="race-phase"
             data-phase={simState.phase}
           >
-            {!isDq && <ArtIcon src={ART.icon('finish_flags')} className="results__flag" />}
             {isDq ? 'DQ' : t(lang, 'race.finishTitle')}
           </span>
-          {!isDq && place > 0 && (
+          {!isDq && place > 0 && (simState.distanceId === 'mass_start' || simState.distanceId === 'team_pursuit' || !won) && (
             <span className="hud-chip">
               {simState.distanceId === 'mass_start' || simState.distanceId === 'team_pursuit'
                 ? t(lang, 'results.place', { place })
-                : t(lang, won ? 'race.winMatchup' : 'race.lossMatchup')}
+                : t(lang, 'race.lossMatchup')}
+            </span>
+          )}
+          {isLiveOnlineRace && (
+            <span className="chip chip--green" data-testid="results-online-badge">
+              {t(lang, 'online.raceResultLive')}
             </span>
           )}
           {simState.lastReactionSec !== null && (
             <span className="hud-chip tabular-nums">
               {t(lang, 'race.reaction', { sec: simState.lastReactionSec.toFixed(2) })}
+            </span>
+          )}
+          {!isDq && (
+            <span className="hud-chip" data-testid="results-evsk-class">
+              {t(lang, venueClassMeta.shortKey)}
             </span>
           )}
           {isOfficialEvent && (
@@ -362,8 +380,8 @@ export function ResultsScreen({
         )}
 
         <div className="results__actions">
-          {isDq ? (
-            !isOfficialEvent && (
+          <div className="results__actions-primary">
+            {isDq && !isOfficialEvent ? (
               <button
                 type="button"
                 data-testid="btn-retry-rewarded"
@@ -375,14 +393,46 @@ export function ResultsScreen({
                 <RotateCcw size={18} />
                 {t(lang, 'results.retryShort')}
               </button>
-            )
-          ) : (
-            <>
-              {summary && !summary.doubleCoinsClaimed && summary.coinsEarned > 0 && (
+            ) : isOfficialEvent ? (
+              <button
+                type="button"
+                data-testid="btn-open-events"
+                className="gbtn gbtn--gold gbtn--lg"
+                onClick={() => handleContinueWithInterstitial(onOpenEvents ?? onBackToHub)}
+              >
+                {t(lang, 'events.tournamentTableBtn')}
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="btn-race-again"
+                className="gbtn gbtn--green gbtn--lg"
+                onClick={() => handleContinueWithInterstitial(onRaceAgain)}
+              >
+                {isWarmupEvent ? t(lang, 'events.warmupAgain') : t(lang, 'race.raceAgain')}
+              </button>
+            )}
+
+            <button
+              type="button"
+              data-testid="btn-back-to-hub"
+              className="gbtn gbtn--glass gbtn--lg results__base"
+              aria-label={t(lang, 'race.backToHub')}
+              title={t(lang, 'race.backToHub')}
+              onClick={() => handleContinueWithInterstitial(onBackToHub)}
+            >
+              <Home size={18} />
+              {t(lang, 'results.baseShort')}
+            </button>
+          </div>
+
+          {!isDq && (
+            <div className="results__actions-secondary">
+              {!INFINITE_COINS && summary && !summary.doubleCoinsClaimed && summary.coinsEarned > 0 && (
                 <button
                   type="button"
                   data-testid="btn-double-coins"
-                  className="gbtn gbtn--gold gbtn--lg"
+                  className="gbtn gbtn--gold gbtn--sm"
                   aria-label={t(lang, 'race.rewardedDouble')}
                   title={t(lang, 'race.rewardedDouble')}
                   onClick={handleDoubleCoins}
@@ -395,12 +445,12 @@ export function ResultsScreen({
               <button
                 type="button"
                 data-testid="btn-share-rank-card"
-                className="gbtn gbtn--teal gbtn--lg"
+                className="gbtn gbtn--glass gbtn--sm"
                 aria-label={t(lang, 'race.shareVk')}
                 title={t(lang, 'race.shareVk')}
                 onClick={handleShareRankCard}
               >
-                <Share2 size={18} />
+                <Share2 size={15} />
                 {t(lang, 'results.shareVkShort')}
               </button>
 
@@ -408,12 +458,12 @@ export function ResultsScreen({
                 <button
                   type="button"
                   data-testid="btn-share-ghost"
-                  className="gbtn gbtn--violet gbtn--lg"
+                  className="gbtn gbtn--glass gbtn--sm"
                   aria-label={t(lang, 'race.inviteGhost')}
                   title={t(lang, 'race.inviteGhost')}
                   onClick={handleShareGhost}
                 >
-                  <Send size={18} />
+                  <Send size={15} />
                   {t(lang, 'results.inviteGhostShort')}
                 </button>
               )}
@@ -422,46 +472,14 @@ export function ResultsScreen({
                 <button
                   type="button"
                   data-testid="nav-workshop"
-                  className="gbtn gbtn--orange gbtn--lg"
+                  className="gbtn gbtn--orange gbtn--sm"
                   onClick={onOpenWorkshop}
                 >
                   {t(lang, 'results.workshopHint')}
                 </button>
               )}
-            </>
+            </div>
           )}
-
-          {isOfficialEvent ? (
-            <button
-              type="button"
-              data-testid="btn-open-events"
-              className="gbtn gbtn--gold gbtn--xl"
-              onClick={() => handleContinueWithInterstitial(onOpenEvents ?? onBackToHub)}
-            >
-              {t(lang, 'events.leaderboardBtn')}
-            </button>
-          ) : (
-            <button
-              type="button"
-              data-testid="btn-race-again"
-              className="gbtn gbtn--green gbtn--xl"
-              onClick={() => handleContinueWithInterstitial(onRaceAgain)}
-            >
-              {isWarmupEvent ? t(lang, 'events.warmupAgain') : t(lang, 'race.raceAgain')}
-            </button>
-          )}
-
-          <button
-            type="button"
-            data-testid="btn-back-to-hub"
-            className="gbtn gbtn--glass gbtn--lg results__base"
-            aria-label={t(lang, 'race.backToHub')}
-            title={t(lang, 'race.backToHub')}
-            onClick={() => handleContinueWithInterstitial(onBackToHub)}
-          >
-            <Home size={18} />
-            {t(lang, 'results.baseShort')}
-          </button>
         </div>
       </section>
     </div>

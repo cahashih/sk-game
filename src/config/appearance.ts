@@ -16,21 +16,12 @@ export function faceIndex(value = 0) {
 export function portraitPath(
   category: 'men' | 'women',
   id = 0,
-  pose: '' | 'win' | 'rest' | 'race' = ''
+  _pose: '' | 'win' | 'rest' | 'race' = ''
 ) {
-  if (pose === 'race' && !faceIndex(id)) return './ui/skater_' + category + '.webp';
-  return './ui/faces/' + category + '_' + faceIndex(id) + (pose ? '_' + pose : '') + '.webp';
+  return './ui/faces/' + category + '_' + faceIndex(id) + '.webp';
 }
-
-/** Temporary closest-match mapping for face IDs pending image-generator capacity recovery. */
-const HERO_FACE_FALLBACK: Readonly<Record<'men' | 'women', Readonly<Record<number, number>>>> = {
-  men: { 3: 5, 4: 2, 7: 5 },
-  women: { 4: 2, 7: 5 },
-};
 
 /** Full-body illustrated Style C hero portrait for the main hub (desktop & mobile). */
 export function heroPath(category: 'men' | 'women', id = 0): string {
-  const idx = faceIndex(id);
-  const resolved = HERO_FACE_FALLBACK[category][idx] ?? idx;
-  return `./ui/hero/${category}_${resolved}.webp`;
+  return `./ui/hero/${category}_${faceIndex(id)}.webp`;
 }

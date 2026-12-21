@@ -43,22 +43,26 @@ export function useRaceLoop() {
   const activeRaceSession = useGameStore((s) => s.activeRaceSession);
   const cloudSyncStatus = useGameStore((s) => s.cloudSyncStatus);
   const cloudUserId = useGameStore((s) => s.cloudUserId);
+  const onlineMatchmakingEnabled = useGameStore((s) => s.onlineMatchmakingEnabled);
   const toggleMute = useGameStore((s) => s.toggleMute);
   const setCameraPref = useGameStore((s) => s.setCameraPref);
 
   const [initialRace] = useState(createInitialSimFromStore);
   const shouldMatchmake =
+    onlineMatchmakingEnabled &&
     activeRaceSession?.kind !== 'event_official' &&
     activeRaceSession?.kind !== 'event_warmup' &&
     !activeGhost &&
     cloudSyncStatus !== 'offline' &&
     typeof window !== 'undefined' &&
-    typeof WebSocket !== 'undefined' &&
+    (typeof WebSocket !== 'undefined' || typeof EventSource !== 'undefined') &&
     import.meta.env.MODE !== 'test';
 
   const [matchmakingState, setMatchmakingState] = useState<'searching' | 'ready'>(() =>
     shouldMatchmake ? 'searching' : 'ready'
   );
+  const [matchmakingCountdownSec, setMatchmakingCountdownSec] = useState<number>(3.5);
+  const [onlineTransport, setOnlineTransport] = useState<'ws' | 'sse' | null>(null);
   const onlineClientRef = useRef<OnlineRaceClient | null>(null);
   const remoteStatesRef = useRef<Map<string, RemoteRaceStateMessage>>(new Map());
   const pendingKnockdownRef = useRef<RemoteKnockdownMessage | null>(null);
@@ -124,11 +128,27 @@ export function useRaceLoop() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // Countdown timer while searching for a live opponent (3.5s -> 0s)
+  useEffect(() => {
+    if (matchmakingState !== 'searching') return;
+    const startedMs = performance.now();
+    setMatchmakingCountdownSec(3.5);
+    const id = window.setInterval(() => {
+      const remaining = Math.max(0, 3.5 - (performance.now() - startedMs) / 1000);
+      setMatchmakingCountdownSec(remaining);
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [matchmakingState]);
+
   // Optional live online matchmaking for regular races (3.5s server fallback to bots)
   useEffect(() => {
     if (!shouldMatchmake) return;
     let disposed = false;
     const client = new OnlineRaceClient({
+      onTransportReady: (mode) => {
+        if (disposed) return;
+        setOnlineTransport(mode);
+      },
       onRoomStart: (msg: RoomStartMessage) => {
         if (disposed) return;
         const remoteSlots: Record<string, RemoteHumanSlotConfig> = {};
@@ -682,6 +702,8 @@ export function useRaceLoop() {
     resultsReady,
     recordedGhost,
     matchmakingState,
+    matchmakingCountdownSec,
+    onlineTransport,
     skipMatchmaking,
     activeRaceSession,
   };

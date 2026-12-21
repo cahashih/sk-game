@@ -209,22 +209,38 @@
 
 .results__actions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
   gap: calc(8 * var(--u));
   width: 100%;
   margin-top: auto;
   padding-top: calc(8 * var(--u));
 }
 
-.results__actions .gbtn {
-  min-height: calc(60 * var(--u));
-  padding: 0.3em 0.75em;
-  font-size: calc(19 * var(--u));
+.results__actions-primary {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: calc(8 * var(--u));
+  width: 100%;
 }
 
-.results__actions [data-testid='btn-race-again'] {
-  flex: 1 1 auto;
+.results__actions-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(6 * var(--u));
+  width: 100%;
+}
+
+.results__actions .gbtn {
+  min-height: calc(52 * var(--u));
+  padding: 0.3em 0.75em;
+  font-size: calc(17 * var(--u));
+}
+
+.results__actions-secondary .gbtn {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 0.25em 0.8em;
 }
 
 @keyframes results-in {

@@ -138,10 +138,24 @@
 .event-lb-modal {
   position: relative;
   width: min(92vw, 420px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: auto;
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.event-modal .modal__close,
+.event-lb-modal .modal__close {
+  top: 10px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
 }
 
 .event-modal__warn {

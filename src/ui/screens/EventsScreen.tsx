@@ -13,6 +13,7 @@ import {
 import { useGameStore } from '../../store/gameStore';
 import { ART } from '../art';
 import { EventConfirmModal } from '../components/EventConfirmModal';
+import { ModalPortal } from '../components/ModalPortal';
 import { ScreenFrame } from '../components/ScreenFrame';
 import { formatRaceTime } from '../format';
 
@@ -317,46 +318,56 @@ export function EventsScreen({ onStartRace, onBack, onOpenCareer, onOpenEvsk }: 
       />
 
       {leaderboardData && (
-        <div className="modal-layer" data-testid="event-leaderboard-modal" role="dialog" aria-modal="true">
-          <div className="panel event-lb-modal">
-            <button
-              type="button"
-              className="round-btn round-btn--sm modal__close"
-              aria-label={t(lang, 'common.close')}
-              onClick={() => setLeaderboardData(null)}
-            >
-              <X strokeWidth={3} />
-            </button>
-            <h2 className="panel__title">{t(lang, leaderboardData.event.nameKey)}</h2>
-            {leaderboardData.entries.length === 0 ? (
-              <p className="events-empty__hint">{t(lang, 'events.noEntriesYet')}</p>
-            ) : (
-              <div className="event-lb-list">
-                {leaderboardData.entries.map((entry) => (
-                  <div
-                    key={entry.userId}
-                    className={`event-lb-row${entry.isMe ? ' is-me' : ''}`}
-                  >
-                    <b className="tabular-nums">#{entry.rank}</b>
-                    <span>{entry.playerName}</span>
-                    <span className="tabular-nums">{formatRaceTime(entry.finishTimeSec)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-            {leaderboardData.leaderGhost && (
+        <ModalPortal open onClose={() => setLeaderboardData(null)}>
+          <div
+            className="modal-layer"
+            data-testid="event-leaderboard-modal"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setLeaderboardData(null);
+            }}
+          >
+            <div className="panel event-lb-modal">
               <button
                 type="button"
-                className="gbtn gbtn--cyan"
-                data-testid="btn-race-leader-ghost"
-                onClick={() => void handleRaceLeaderGhost()}
+                className="round-btn round-btn--sm modal__close"
+                aria-label={t(lang, 'common.close')}
+                onClick={() => setLeaderboardData(null)}
               >
-                <Flame size={16} />
-                {t(lang, 'events.raceLeaderGhost')}
+                <X strokeWidth={3} />
               </button>
-            )}
+              <h2 className="panel__title">{t(lang, leaderboardData.event.nameKey)}</h2>
+              {leaderboardData.entries.length === 0 ? (
+                <p className="events-empty__hint">{t(lang, 'events.noEntriesYet')}</p>
+              ) : (
+                <div className="event-lb-list">
+                  {leaderboardData.entries.map((entry) => (
+                    <div
+                      key={entry.userId}
+                      className={`event-lb-row${entry.isMe ? ' is-me' : ''}`}
+                    >
+                      <b className="tabular-nums">#{entry.rank}</b>
+                      <span>{entry.playerName}</span>
+                      <span className="tabular-nums">{formatRaceTime(entry.finishTimeSec)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {leaderboardData.leaderGhost && (
+                <button
+                  type="button"
+                  className="gbtn gbtn--cyan"
+                  data-testid="btn-race-leader-ghost"
+                  onClick={() => void handleRaceLeaderGhost()}
+                >
+                  <Flame size={16} />
+                  {t(lang, 'events.raceLeaderGhost')}
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        </ModalPortal>
       )}
     </ScreenFrame>
   );

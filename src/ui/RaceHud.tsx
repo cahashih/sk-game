@@ -305,7 +305,8 @@ export function RaceHud({
             {t(lang, 'race.lapShort')} <b>{lapText}</b>
           </span>
           {simState.hasLiveHumanPeer && (
-            <span className="chip chip--red" data-testid="hud-live-badge" style={{ marginLeft: 6, fontSize: 10 }}>
+            <span className="hud-live-pill" data-testid="hud-live-badge">
+              <i className="hud-live-pill__dot" aria-hidden="true" />
               {t(lang, 'online.liveBadge')}
             </span>
           )}
@@ -362,6 +363,11 @@ export function RaceHud({
             </span>
             <FlagChip code={FLAG_BY_SKIN[opponentSkin]} />
             <ArtIcon src={portraitPath(simState.category, duelRival?.faceId ?? 1)} className="duel__avatar" />
+            {duelRival?.isRemoteHuman && (
+              <span className="duel__live-tag" data-testid="hud-rival-live-tag">
+                {t(lang, 'online.liveBadge')}
+              </span>
+            )}
           </span>
           <span
             className={`duel__energy sr-only${

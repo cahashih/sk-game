@@ -8,6 +8,7 @@ import type { PendingAwardDto } from '../../sdk/backendClient';
 import { useGameStore } from '../../store/gameStore';
 import { ART } from '../art';
 import { ArtIcon } from './ArtIcon';
+import { ModalPortal } from './ModalPortal';
 
 export interface AwardCeremonyModalProps {
   award: PendingAwardDto | null;
@@ -37,14 +38,15 @@ export function AwardCeremonyModal({ award }: AwardCeremonyModalProps) {
   };
 
   return (
-    <div
-      className="modal-layer"
-      data-testid="award-ceremony-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="award-ceremony-title"
-    >
-      <div className="panel award-modal">
+    <ModalPortal open={Boolean(award)}>
+      <div
+        className="modal-layer"
+        data-testid="award-ceremony-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="award-ceremony-title"
+      >
+        <div className="panel award-modal">
         <div className="award-modal__crown">
           <Trophy size={40} color="#fde047" />
         </div>
@@ -90,6 +92,7 @@ export function AwardCeremonyModal({ award }: AwardCeremonyModalProps) {
           {t(lang, 'awards.claimBtn')}
         </button>
       </div>
-    </div>
+      </div>
+    </ModalPortal>
   );
 }

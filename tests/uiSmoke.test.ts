@@ -21,7 +21,7 @@ vi.mock('zustand', async () => {
   };
 });
 
-import { ATHLETE_STATS_CONFIG, createInitialCareerState } from '../src/config/athlete';
+import { ATHLETE_STATS_CONFIG, INFINITE_COINS, createInitialCareerState } from '../src/config/athlete';
 import { COACH_LIST } from '../src/config/coaches';
 import { EVSK_ORDER } from '../src/config/evsk';
 import { getStadiumById, STADIUMS_CONFIG } from '../src/config/stadiums';
@@ -508,12 +508,17 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
       'finish-time-value',
       'splits-table',
       'evsk-result-badge',
+      'results-evsk-class',
       'evsk-timing-notice',
       'btn-share-rank-card',
       'btn-share-ghost',
-      'btn-double-coins',
     ]) {
       expect(resultsHtml).toContain(`data-testid="${id}"`);
+    }
+    if (INFINITE_COINS) {
+      expect(resultsHtml).not.toContain('data-testid="btn-double-coins"');
+    } else {
+      expect(resultsHtml).toContain('data-testid="btn-double-coins"');
     }
     expect(resultsHtml).toContain('01:18.42');
     expect(RAW_KEY_RE.test(resultsHtml)).toBe(false);
@@ -940,10 +945,25 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
     );
     expect(RAW_KEY_RE.test(careerHtml)).toBe(false);
 
+    const quickHubHtml = renderToStaticMarkup(
+      React.createElement(QuickStartHub, {
+        onStartRace: () => {},
+        onOpenStadiums: () => {},
+        onOpenWorkshop: () => {},
+      })
+    );
+    expect(quickHubHtml).toContain('data-testid="hub-online-toggle"');
+    expect(RAW_KEY_RE.test(quickHubHtml)).toBe(false);
+
+    const evskHtml = renderToStaticMarkup(React.createElement(EvskBook));
+    expect(evskHtml).toContain('data-testid="evsk-class-outdoor_lowland"');
+    expect(RAW_KEY_RE.test(evskHtml)).toBe(false);
+
     const stadiumsHtml = renderToStaticMarkup(
       React.createElement(StadiumsMap, { onSelectForRace: () => {} })
     );
     expect(stadiumsHtml).toContain('data-testid="stadium-card-yard_sshor"');
+    expect(stadiumsHtml).toContain('data-testid="arena-evsk-class"');
     expect(RAW_KEY_RE.test(stadiumsHtml)).toBe(false);
 
     const lbHtml = renderToStaticMarkup(

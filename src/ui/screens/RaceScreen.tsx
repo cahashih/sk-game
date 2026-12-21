@@ -49,6 +49,8 @@ function RaceAttempt({
     resultsReady,
     recordedGhost,
     matchmakingState,
+    matchmakingCountdownSec,
+    onlineTransport,
     skipMatchmaking,
     activeRaceSession,
   } = useRaceLoop();
@@ -100,9 +102,20 @@ function RaceAttempt({
             <h2 className="panel__title" style={{ marginBottom: 8 }}>
               {t(career.lang, 'online.searchingTitle')}
             </h2>
-            <p style={{ margin: '0 0 14px', fontSize: 13, opacity: 0.85 }}>
-              {t(career.lang, 'online.searchingHint')}
+            <p style={{ margin: '0 0 10px', fontSize: 13, opacity: 0.85 }}>
+              {t(career.lang, 'online.searchingHint', { sec: matchmakingCountdownSec.toFixed(1) })}
             </p>
+            {onlineTransport && (
+              <div style={{ margin: '0 0 14px' }}>
+                <span
+                  className="chip chip--cyan"
+                  data-testid="online-transport-badge"
+                  style={{ fontSize: 11 }}
+                >
+                  {t(career.lang, onlineTransport === 'ws' ? 'online.transportWs' : 'online.transportSse')}
+                </span>
+              </div>
+            )}
             <button
               type="button"
               className="gbtn gbtn--green"
@@ -132,6 +145,7 @@ function RaceAttempt({
           summary={lastRaceSummary}
           recordedGhost={recordedGhost}
           sessionKind={activeRaceSession?.kind}
+          isLiveOnlineRace={Boolean(simState.hasLiveHumanPeer)}
           eventRank={activeRaceSession?.lastEventRank ?? null}
           eventTotal={activeRaceSession?.lastEventTotal ?? null}
           onRetryRewarded={onRestart}

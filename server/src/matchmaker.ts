@@ -1,8 +1,12 @@
 import crypto from 'node:crypto';
-import type { WebSocket } from 'ws';
-import { compareEvskRanks } from '../../src/config/evsk';
-import { EVSK_RANKS } from '../../src/config/evsk';
+import { compareEvskRanks, EVSK_RANKS } from '../../src/config/evsk';
 import type { DistanceId, EvskRankId, LaneId, SkaterCategory } from '../../src/types/domain';
+
+export interface MatchTransport {
+  readonly readyState: number;
+  send(data: string): void;
+  id?: string;
+}
 
 export interface MatchmakerOptions {
   rankExpandMs?: number;
@@ -14,7 +18,7 @@ export interface MatchmakerOptions {
 }
 
 interface QueueEntry {
-  socket: WebSocket;
+  socket: MatchTransport;
   playerId: string;
   name: string;
   faceId?: number;
@@ -31,7 +35,7 @@ interface QueueEntry {
 }
 
 interface RoomPeer {
-  socket: WebSocket;
+  socket: MatchTransport;
   playerId: string;
   name: string;
   faceId?: number;
@@ -57,7 +61,7 @@ interface ActiveRoom {
   cleanupTimer: ReturnType<typeof setTimeout> | null;
 }
 
-function safeSend(socket: WebSocket, payload: Record<string, unknown>): void {
+function safeSend(socket: MatchTransport, payload: Record<string, unknown>): void {
   if (socket.readyState === 1) {
     try {
       socket.send(JSON.stringify(payload));
@@ -91,8 +95,8 @@ export class Matchmaker {
   private readonly startLeadMs: number;
   private readonly maxStateRatePerSec: number;
   private readonly queues = new Map<string, QueueEntry[]>();
-  private readonly socketToQueueKey = new Map<WebSocket, string>();
-  private readonly socketToRoom = new Map<WebSocket, { roomId: string; playerId: string }>();
+  private readonly socketToQueueKey = new Map<MatchTransport, string>();
+  private readonly socketToRoom = new Map<MatchTransport, { roomId: string; playerId: string }>();
   private readonly rooms = new Map<string, ActiveRoom>();
   private readonly tickTimer: ReturnType<typeof setInterval>;
 
@@ -107,13 +111,19 @@ export class Matchmaker {
     this.tickTimer.unref?.();
   }
 
-  public getStats(): { queued: number; rooms: number } {
+  public getStats(): { queued: number; rooms: number; activeRoomPeers: number } {
     let queued = 0;
     for (const q of this.queues.values()) queued += q.length;
-    return { queued, rooms: this.rooms.size };
+    let activeRoomPeers = 0;
+    for (const r of this.rooms.values()) {
+      for (const p of r.peers.values()) {
+        if (p.connected) activeRoomPeers += 1;
+      }
+    }
+    return { queued, rooms: this.rooms.size, activeRoomPeers };
   }
 
-  public handleMessage(socket: WebSocket, raw: string, resolvedUserId?: string): void {
+  public handleMessage(socket: MatchTransport, raw: string, resolvedUserId?: string): void {
     let msg: Record<string, unknown>;
     try {
       const parsed = JSON.parse(raw);
@@ -151,7 +161,7 @@ export class Matchmaker {
     }
   }
 
-  public handleDisconnect(socket: WebSocket): void {
+  public handleDisconnect(socket: MatchTransport): void {
     this.removeFromQueue(socket);
     const membership = this.socketToRoom.get(socket);
     if (!membership) return;
@@ -188,7 +198,7 @@ export class Matchmaker {
     this.socketToRoom.clear();
   }
 
-  private handleJoin(socket: WebSocket, msg: Record<string, unknown>, resolvedUserId?: string): void {
+  private handleJoin(socket: MatchTransport, msg: Record<string, unknown>, resolvedUserId?: string): void {
     this.removeFromQueue(socket);
     const stadiumId = String(msg.stadiumId ?? 'yard_sshor').slice(0, 64);
     const distanceId = String(msg.distanceId ?? '500m') as DistanceId;
@@ -233,7 +243,7 @@ export class Matchmaker {
     this.tryMatchQueue(queueKey, Date.now());
   }
 
-  private removeFromQueue(socket: WebSocket): void {
+  private removeFromQueue(socket: MatchTransport): void {
     const key = this.socketToQueueKey.get(socket);
     if (!key) return;
     this.socketToQueueKey.delete(socket);
@@ -412,7 +422,7 @@ export class Matchmaker {
     }
   }
 
-  private handleRaceState(socket: WebSocket, msg: Record<string, unknown>): void {
+  private handleRaceState(socket: MatchTransport, msg: Record<string, unknown>): void {
     const membership = this.socketToRoom.get(socket);
     if (!membership) return;
     const room = this.rooms.get(membership.roomId);
@@ -445,7 +455,7 @@ export class Matchmaker {
     }
   }
 
-  private handleKnockdown(socket: WebSocket, msg: Record<string, unknown>): void {
+  private handleKnockdown(socket: MatchTransport, msg: Record<string, unknown>): void {
     const membership = this.socketToRoom.get(socket);
     if (!membership) return;
     const room = this.rooms.get(membership.roomId);
@@ -469,7 +479,7 @@ export class Matchmaker {
     }
   }
 
-  private handleFinish(socket: WebSocket, msg: Record<string, unknown>): void {
+  private handleFinish(socket: MatchTransport, msg: Record<string, unknown>): void {
     const membership = this.socketToRoom.get(socket);
     if (!membership) return;
     const room = this.rooms.get(membership.roomId);

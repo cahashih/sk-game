@@ -1,5 +1,5 @@
 import type { DistanceId, EvskRankId, LaneId, SkaterCategory } from '../types/domain';
-import { backendClient, resolveWsUrl } from './backendClient';
+import { backendClient, resolveApiBaseUrl, resolveWsUrl } from './backendClient';
 
 export interface OnlinePeerInfo {
   playerId: string;
@@ -48,6 +48,7 @@ export interface RemoteKnockdownMessage {
 
 export interface OnlineRaceCallbacks {
   onSearching?: () => void;
+  onTransportReady?: (mode: 'ws' | 'sse') => void;
   onRoomStart: (msg: RoomStartMessage) => void;
   onFallbackBots: () => void;
   onRaceState?: (msg: RemoteRaceStateMessage) => void;
@@ -56,115 +57,255 @@ export interface OnlineRaceCallbacks {
   onPeerDisconnected?: (playerId: string) => void;
 }
 
+interface JoinParams {
+  playerId?: string | null;
+  name: string;
+  faceId?: number;
+  suitColorHex?: string;
+  rank: EvskRankId;
+  stadiumId: string;
+  distanceId: DistanceId;
+  lapLengthM: number;
+  category: SkaterCategory;
+}
+
+function makeClientId(): string {
+  const bytes = new Uint8Array(8);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return `sse_${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
 export class OnlineRaceClient {
   private ws: WebSocket | null = null;
+  private sse: EventSource | null = null;
+  private sseClientId: string | null = null;
+  private transportMode: 'ws' | 'sse' | null = null;
   private roomId: string | null = null;
   private closed = false;
+  private fellBackToSse = false;
   private lastStateSentMs = 0;
+  private joinPayload: Record<string, unknown> | null = null;
+  private openTimer: number | null = null;
 
   constructor(private readonly callbacks: OnlineRaceCallbacks) {}
 
-  public connectAndJoin(params: {
-    playerId?: string | null;
-    name: string;
-    faceId?: number;
-    suitColorHex?: string;
-    rank: EvskRankId;
-    stadiumId: string;
-    distanceId: DistanceId;
-    lapLengthM: number;
-    category: SkaterCategory;
-  }): boolean {
+  public getTransportMode(): 'ws' | 'sse' | null {
+    return this.transportMode;
+  }
+
+  public connectAndJoin(params: JoinParams): boolean {
+    this.joinPayload = {
+      type: 'mm_join',
+      playerId: params.playerId || undefined,
+      name: params.name,
+      faceId: params.faceId,
+      suitColorHex: params.suitColorHex,
+      rank: params.rank,
+      stadiumId: params.stadiumId,
+      distanceId: params.distanceId,
+      lapLengthM: params.lapLengthM,
+      category: params.category,
+    };
+
     const url = resolveWsUrl(backendClient.getToken());
     if (!url || typeof WebSocket === 'undefined') {
-      this.callbacks.onFallbackBots();
-      return false;
+      return this.connectViaSse();
     }
 
+    let wsOpened = false;
     try {
       const ws = new WebSocket(url);
       this.ws = ws;
-      const openTimeout = window.setTimeout(() => {
-        if (ws.readyState !== WebSocket.OPEN && !this.closed) {
-          this.close();
-          this.callbacks.onFallbackBots();
+      this.openTimer = window.setTimeout(() => {
+        if (!wsOpened && !this.closed) {
+          this.teardownWs();
+          this.fallbackToSseOrBots();
         }
-      }, 2200);
+      }, 1500);
 
       ws.onopen = () => {
-        window.clearTimeout(openTimeout);
+        wsOpened = true;
+        this.clearOpenTimer();
         if (this.closed) {
           ws.close();
           return;
         }
-        ws.send(
-          JSON.stringify({
-            type: 'mm_join',
-            playerId: params.playerId || undefined,
-            name: params.name,
-            faceId: params.faceId,
-            suitColorHex: params.suitColorHex,
-            rank: params.rank,
-            stadiumId: params.stadiumId,
-            distanceId: params.distanceId,
-            lapLengthM: params.lapLengthM,
-            category: params.category,
-          })
-        );
+        this.transportMode = 'ws';
+        this.callbacks.onTransportReady?.('ws');
+        if (this.joinPayload) {
+          ws.send(JSON.stringify(this.joinPayload));
+        }
       };
 
       ws.onmessage = (event) => {
         if (this.closed) return;
-        let msg: Record<string, unknown>;
-        try {
-          msg = JSON.parse(String(event.data)) as Record<string, unknown>;
-        } catch {
-          return;
-        }
-        const type = String(msg.type ?? '');
-        if (type === 'mm_searching') {
-          this.callbacks.onSearching?.();
-        } else if (type === 'room_start') {
-          this.roomId = String(msg.roomId ?? '');
-          this.callbacks.onRoomStart(msg as unknown as RoomStartMessage);
-        } else if (type === 'mm_fallback_bots') {
-          this.close();
-          this.callbacks.onFallbackBots();
-        } else if (type === 'race_state') {
-          this.callbacks.onRaceState?.(msg as unknown as RemoteRaceStateMessage);
-        } else if (type === 'race_knockdown') {
-          this.callbacks.onKnockdown?.(msg as unknown as RemoteKnockdownMessage);
-        } else if (type === 'race_finish') {
-          this.callbacks.onPeerFinish?.({
-            fromPlayerId: String(msg.fromPlayerId ?? ''),
-            finishTimeSec: typeof msg.finishTimeSec === 'number' ? msg.finishTimeSec : null,
-            disqualified: Boolean(msg.disqualified),
-            sprintPoints: Number(msg.sprintPoints) || 0,
-          });
-        } else if (type === 'peer_disconnected') {
-          this.callbacks.onPeerDisconnected?.(String(msg.playerId ?? ''));
-        }
+        this.handleIncomingRaw(String(event.data));
       };
 
       ws.onerror = () => {
-        window.clearTimeout(openTimeout);
-        if (!this.roomId && !this.closed) {
+        this.clearOpenTimer();
+        if (!wsOpened && !this.closed) {
+          this.teardownWs();
+          this.fallbackToSseOrBots();
+        } else if (!this.roomId && !this.closed) {
           this.close();
           this.callbacks.onFallbackBots();
         }
       };
 
       ws.onclose = () => {
-        window.clearTimeout(openTimeout);
-        if (!this.roomId && !this.closed) {
+        this.clearOpenTimer();
+        if (!wsOpened && !this.closed) {
+          this.teardownWs();
+          this.fallbackToSseOrBots();
+        } else if (!this.roomId && !this.closed) {
           this.closed = true;
           this.callbacks.onFallbackBots();
         }
       };
       return true;
     } catch {
+      this.clearOpenTimer();
+      return this.fallbackToSseOrBots();
+    }
+  }
+
+  private fallbackToSseOrBots(): boolean {
+    if (this.closed) return false;
+    if (this.fellBackToSse) {
+      this.close();
       this.callbacks.onFallbackBots();
       return false;
+    }
+    this.fellBackToSse = true;
+    return this.connectViaSse();
+  }
+
+  private connectViaSse(): boolean {
+    if (typeof EventSource === 'undefined' || typeof fetch === 'undefined') {
+      this.close();
+      this.callbacks.onFallbackBots();
+      return false;
+    }
+
+    const clientId = makeClientId();
+    this.sseClientId = clientId;
+    const token = backendClient.getToken();
+    const apiBase = resolveApiBaseUrl();
+    const qs = new URLSearchParams({ clientId });
+    if (token) qs.set('token', token);
+    const streamUrl = `${apiBase}/api/online/stream?${qs.toString()}`;
+
+    let opened = false;
+    try {
+      const es = new EventSource(streamUrl);
+      this.sse = es;
+      this.openTimer = window.setTimeout(() => {
+        if (!opened && !this.closed) {
+          this.close();
+          this.callbacks.onFallbackBots();
+        }
+      }, 2500);
+
+      es.onopen = () => {
+        if (opened || this.closed) return;
+        opened = true;
+        this.clearOpenTimer();
+        this.transportMode = 'sse';
+        this.callbacks.onTransportReady?.('sse');
+        if (this.joinPayload) {
+          void this.postSseMessage(this.joinPayload).then((ok) => {
+            if (!ok && !this.roomId && !this.closed) {
+              this.close();
+              this.callbacks.onFallbackBots();
+            }
+          });
+        }
+      };
+
+      es.onmessage = (event) => {
+        if (this.closed) return;
+        this.handleIncomingRaw(String(event.data));
+      };
+
+      es.onerror = () => {
+        this.clearOpenTimer();
+        if (!opened && !this.closed) {
+          this.close();
+          this.callbacks.onFallbackBots();
+        } else if (!this.roomId && !this.closed) {
+          this.close();
+          this.callbacks.onFallbackBots();
+        }
+      };
+      return true;
+    } catch {
+      this.clearOpenTimer();
+      this.close();
+      this.callbacks.onFallbackBots();
+      return false;
+    }
+  }
+
+  private async postSseMessage(message: Record<string, unknown>): Promise<boolean> {
+    if (!this.sseClientId || this.closed) return false;
+    const token = backendClient.getToken();
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (token) headers['X-SK-Token'] = token;
+    try {
+      const res = await fetch(`${resolveApiBaseUrl()}/api/online/send`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ clientId: this.sseClientId, message }),
+        keepalive: true,
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  private sendPayload(message: Record<string, unknown>): void {
+    if (this.transportMode === 'ws' && this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(message));
+    } else if (this.transportMode === 'sse' && this.sseClientId && !this.closed) {
+      void this.postSseMessage(message);
+    }
+  }
+
+  private handleIncomingRaw(raw: string): void {
+    let msg: Record<string, unknown>;
+    try {
+      msg = JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+    const type = String(msg.type ?? '');
+    if (type === 'mm_searching') {
+      this.callbacks.onSearching?.();
+    } else if (type === 'room_start') {
+      this.roomId = String(msg.roomId ?? '');
+      this.callbacks.onRoomStart(msg as unknown as RoomStartMessage);
+    } else if (type === 'mm_fallback_bots') {
+      this.close();
+      this.callbacks.onFallbackBots();
+    } else if (type === 'race_state') {
+      this.callbacks.onRaceState?.(msg as unknown as RemoteRaceStateMessage);
+    } else if (type === 'race_knockdown') {
+      this.callbacks.onKnockdown?.(msg as unknown as RemoteKnockdownMessage);
+    } else if (type === 'race_finish') {
+      this.callbacks.onPeerFinish?.({
+        fromPlayerId: String(msg.fromPlayerId ?? ''),
+        finishTimeSec: typeof msg.finishTimeSec === 'number' ? msg.finishTimeSec : null,
+        disqualified: Boolean(msg.disqualified),
+        sprintPoints: Number(msg.sprintPoints) || 0,
+      });
+    } else if (type === 'peer_disconnected') {
+      this.callbacks.onPeerDisconnected?.(String(msg.playerId ?? ''));
     }
   }
 
@@ -178,17 +319,16 @@ export class OnlineRaceClient {
     fallRemaining?: number;
     finished?: boolean;
   }): void {
-    if (!this.roomId || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    if (!this.roomId || !this.transportMode) return;
     const now = performance.now();
-    if (now - this.lastStateSentMs < 66 && !state.finished) return;
+    const minIntervalMs = this.transportMode === 'sse' ? 150 : 66;
+    if (now - this.lastStateSentMs < minIntervalMs && !state.finished) return;
     this.lastStateSentMs = now;
-    this.ws.send(
-      JSON.stringify({
-        type: 'race_state',
-        roomId: this.roomId,
-        ...state,
-      })
-    );
+    this.sendPayload({
+      type: 'race_state',
+      roomId: this.roomId,
+      ...state,
+    });
   }
 
   public sendKnockdown(payload: {
@@ -197,14 +337,12 @@ export class OnlineRaceClient {
     cause?: string;
     atSec: number;
   }): void {
-    if (!this.roomId || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-    this.ws.send(
-      JSON.stringify({
-        type: 'race_knockdown',
-        roomId: this.roomId,
-        ...payload,
-      })
-    );
+    if (!this.roomId || !this.transportMode) return;
+    this.sendPayload({
+      type: 'race_knockdown',
+      roomId: this.roomId,
+      ...payload,
+    });
   }
 
   public sendFinish(payload: {
@@ -212,20 +350,18 @@ export class OnlineRaceClient {
     disqualified: boolean;
     sprintPoints?: number;
   }): void {
-    if (!this.roomId || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
-    this.ws.send(
-      JSON.stringify({
-        type: 'race_finish',
-        roomId: this.roomId,
-        ...payload,
-      })
-    );
+    if (!this.roomId || !this.transportMode) return;
+    this.sendPayload({
+      type: 'race_finish',
+      roomId: this.roomId,
+      ...payload,
+    });
   }
 
   public cancel(): void {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN && !this.roomId) {
+    if (!this.roomId && this.transportMode) {
       try {
-        this.ws.send(JSON.stringify({ type: 'mm_cancel' }));
+        this.sendPayload({ type: 'mm_cancel' });
       } catch {
         // Ignore
       }
@@ -233,9 +369,14 @@ export class OnlineRaceClient {
     this.close();
   }
 
-  public close(): void {
-    if (this.closed) return;
-    this.closed = true;
+  private clearOpenTimer(): void {
+    if (this.openTimer !== null) {
+      window.clearTimeout(this.openTimer);
+      this.openTimer = null;
+    }
+  }
+
+  private teardownWs(): void {
     const ws = this.ws;
     this.ws = null;
     if (ws) {
@@ -247,6 +388,27 @@ export class OnlineRaceClient {
         ws.close();
       } catch {
         // Ignore close errors
+      }
+    }
+  }
+
+  public close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.clearOpenTimer();
+    this.teardownWs();
+    const es = this.sse;
+    this.sse = null;
+    this.sseClientId = null;
+    this.transportMode = null;
+    if (es) {
+      try {
+        es.onopen = null;
+        es.onmessage = null;
+        es.onerror = null;
+        es.close();
+      } catch {
+        // Ignore
       }
     }
   }

@@ -236,6 +236,14 @@ async function requestJson<T>(
   }
 }
 
+export interface OnlineStatusResponse {
+  ok: true;
+  onlinePlayers: number;
+  queued: number;
+  activeRooms: number;
+  serverTimeMs: number;
+}
+
 export class BackendClient {
   private token: string | null = readStoredToken();
   private userId: string | null = null;
@@ -335,6 +343,15 @@ export class BackendClient {
     if (res.offline || !res.data || !res.data.ok) {
       return { ok: false, rev: 0, updatedAt: 0, merged: false, state: null, offline: true };
     }
+    return res.data;
+  }
+
+  public async fetchOnlineStatus(): Promise<OnlineStatusResponse | null> {
+    const res = await requestJson<OnlineStatusResponse>('/api/online/status', {
+      method: 'GET',
+      token: this.getToken(),
+    });
+    if (res.offline || !res.data || !res.data.ok) return null;
     return res.data;
   }
 

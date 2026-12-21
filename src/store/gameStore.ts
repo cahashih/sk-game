@@ -129,11 +129,15 @@ export interface GameStoreState {
   cloudUserId: string | null;
   eventsCatalog: EventsCatalogPayload | null;
   activeRaceSession: ActiveRaceSession | null;
+  onlineMatchmakingEnabled: boolean;
+  onlinePlayersCount: number;
 
   hydrate: (platform?: PlatformServiceLike) => Promise<void>;
   persist: (flush?: boolean) => Promise<boolean>;
   syncCloudNow: () => Promise<boolean>;
   refreshEvents: () => Promise<EventsCatalogPayload | null>;
+  refreshOnlineStatus: () => Promise<number>;
+  setOnlineMatchmakingEnabled: (enabled: boolean) => void;
   startRegularRace: () => void;
   launchEventWarmup: (event: EventDto) => Promise<boolean>;
   launchEventOfficial: (event: EventDto) => Promise<{ ok: boolean; error?: string }>;
@@ -249,6 +253,8 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
       cloudUserId: null,
       eventsCatalog: null,
       activeRaceSession: null,
+      onlineMatchmakingEnabled: true,
+      onlinePlayersCount: 0,
 
       hydrate: async (customPlatform?: PlatformServiceLike) => {
         if (customPlatform) {
@@ -739,6 +745,18 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
 
       clearError: () => {
         set({ lastErrorKey: null });
+      },
+
+      setOnlineMatchmakingEnabled: (enabled: boolean) => {
+        set({ onlineMatchmakingEnabled: enabled });
+      },
+
+      refreshOnlineStatus: async () => {
+        const status = await backendClient.fetchOnlineStatus();
+        if (!status) return get().onlinePlayersCount;
+        const count = Math.max(0, status.onlinePlayers);
+        set({ onlinePlayersCount: count });
+        return count;
       },
     };
   });

@@ -1,7 +1,14 @@
 import { Lock, Trophy } from 'lucide-react';
 import { soundEngine } from '../../audio/SoundEngine';
 import { EVENTS_CATALOG } from '../../config/eventsCatalog';
-import { EVSK_RANKS, getStadiumEffectiveMaxRank } from '../../config/evsk';
+import {
+  EVSK_RANKS,
+  EVSK_VENUE_CLASS_META,
+  getEvskNormsForStadium,
+  getStadiumEffectiveMaxRank,
+  getStadiumEvskClass,
+} from '../../config/evsk';
+import { formatRaceTime } from '../format';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import type { StadiumConfig } from '../../types/domain';
@@ -29,6 +36,11 @@ export function ArenaCard({ stadium, src, onFailed, onSelectForRace, onOpenEvent
   const unlocked = career.unlockedStadiumIds.includes(stadium.id);
   const selected = career.selectedStadiumId === stadium.id;
   const maxRank = getStadiumEffectiveMaxRank(stadium);
+  const venueClass = getStadiumEvskClass(stadium);
+  const venueClassMeta = EVSK_VENUE_CLASS_META[venueClass];
+  const norms500 = getEvskNormsForStadium(stadium, '500m', career.category);
+  const kms500 = norms500 ? formatRaceTime(norms500[6]) : '—';
+  const ms500 = norms500 ? formatRaceTime(norms500[7]) : '—';
   const liveEvent = eventsCatalog?.active.find((e) => e.stadiumId === stadium.id);
   const upcomingEvent = eventsCatalog?.upcoming.find((e) => e.stadiumId === stadium.id);
   const homeTemplate = EVENTS_CATALOG.find((e) => e.stadiumId === stadium.id);
@@ -107,6 +119,15 @@ export function ArenaCard({ stadium, src, onFailed, onSelectForRace, onOpenEvent
           </dd>
         </div>
       </dl>
+
+      <div className="arena-card__license" data-testid="arena-evsk-class">
+        <b>{t(lang, venueClassMeta.labelKey)}</b> ·{' '}
+        {t(lang, 'evsk.normPreview500', {
+          cat: t(lang, career.category === 'men' ? 'common.men' : 'common.women'),
+          kms: kms500,
+          ms: ms500,
+        })}
+      </div>
 
       <div className="arena-card__license">
         {t(lang, 'stadiums.licenseCredit', {

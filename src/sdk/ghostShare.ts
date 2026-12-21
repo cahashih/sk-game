@@ -1,5 +1,5 @@
 import { DISTANCES_CONFIG } from '../config/distances';
-import { EVSK_NORMS_SEC, type EvskNormDistance } from '../config/evsk';
+import { getEvskNormsForStadium } from '../config/evsk';
 import { getStadiumById } from '../config/stadiums';
 import { TRACK_MAX_LENGTH_M, TRACK_MIN_LENGTH_M, clampTrackLength } from '../config/tracks';
 import type { DistanceId, GhostRun, SkaterCategory } from '../types/domain';
@@ -249,8 +249,8 @@ export function createSeededRivalGhost(
   const nominalM = category === 'men' ? distCfg.nominalMetersMen : distCfg.nominalMetersWomen;
 
   const norms =
-    EVSK_NORMS_SEC[distanceId as EvskNormDistance]?.[category] ??
-    EVSK_NORMS_SEC[distanceId as EvskNormDistance]?.men;
+    getEvskNormsForStadium(stadium, distanceId, category) ??
+    getEvskNormsForStadium(stadium, distanceId, 'men');
 
   let targetSec: number;
   if (norms && norms.length >= 6) {

@@ -27,10 +27,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
       localPath: './arenas/yard_sshor.webp',
       fallbackSvgPath: './arenas/yard_sshor.svg',
       sourceUrl:
-        'https://commons.wikimedia.org/wiki/File:Ice_rink_in_Gorky_Park_December_2011.jpg',
-      author: credits.yard_sshor.author,
-      license: 'CC BY 4.0',
-      title: 'File:Ice rink in Gorky Park December 2011.jpg',
+        'https://parkgorkogo.ru/galleries/katok-kultury-i-otdyha-2023-2024/',
+      author: 'parkgorkogo.ru (Official Gorky Park Gallery)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Gorky Park Ice Rink Aerial, Moscow (parkgorkogo.ru)',
     },
   },
   {
@@ -57,10 +57,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/petrovka_dinamo.webp',
       fallbackSvgPath: './arenas/petrovka_dinamo.svg',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Dinamo_ice_rink_in_Moscow.jpg',
-      author: credits.petrovka_dinamo.author,
-      license: 'CC BY 4.0',
-      title: 'File:Dinamo ice rink in Moscow.jpg',
+      sourceUrl: 'https://moda.ru/',
+      author: 'moda.ru (Petrovka Rink Archive, 2012)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Petrovka 26 Dinamo Ice Rink, Moscow (moda.ru)',
     },
   },
   {
@@ -87,10 +87,11 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/chistye_prudy_500.webp',
       fallbackSvgPath: './arenas/chistye_prudy_500.svg',
-      sourceUrl: 'https://2gis.ru/moscow/gallery/geo/70030076996543132',
-      author: '2GIS Gallery (Chistye Prudy Rink, Moscow)',
+      sourceUrl:
+        'https://www.timeout.ru/msk/feature/gulyaem-po-moskve-chistoprudnyj-bulvar',
+      author: 'timeout.ru (Chistye Prudy Rink, Moscow)',
       license: 'Editorial Reference (Retouched)',
-      title: 'Chistye Prudy Ice Rink, Moscow (2GIS Gallery)',
+      title: 'Chistye Prudy Winter Rink, Moscow (timeout.ru)',
     },
   },
   {
@@ -177,11 +178,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/ivanovo_tekstilshchik.webp',
       fallbackSvgPath: './arenas/ivanovo_tekstilshchik.svg',
-      sourceUrl:
-        'https://commons.wikimedia.org/wiki/File:%D0%A1%D1%82%D0%B0%D0%B4%D0%B8%D0%BE%D0%BD_%D0%A2%D0%B5%D0%BA%D1%81%D1%82%D0%B8%D0%BB%D1%8C%D1%89%D0%B8%D0%BA_%D0%B2_%D0%98%D0%B2%D0%B0%D0%BD%D0%BE%D0%B2%D0%B5.jpg',
-      author: credits.ivanovo_tekstilshchik.author,
-      license: 'CC BY 3.0',
-      title: credits.ivanovo_tekstilshchik.title,
+      sourceUrl: 'https://visitivanovo.ru/interesting/tekstilshchik-stadium',
+      author: 'visitivanovo.ru (DJI_0080)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Tekstilshchik Stadium Winter Aerial, Ivanovo (visitivanovo.ru)',
     },
   },
   {
@@ -268,10 +268,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/kirov_dinamo.webp',
       fallbackSvgPath: './arenas/kirov_dinamo.svg',
-      sourceUrl: 'https://2gis.ru/kirov/gallery/firm/70000001017327784',
-      author: '2GIS Gallery (Dinamo Stadium, Kirov)',
+      sourceUrl: 'https://zdorovs.livejournal.com/48563.html',
+      author: 'zdorovs (LiveJournal Aerial)',
       license: 'Editorial Reference (Retouched)',
-      title: 'Dinamo Stadium, Kirov (2GIS Gallery)',
+      title: 'Dinamo Stadium Winter Aerial, Kirov (zdorovs.livejournal.com)',
     },
   },
   {
@@ -359,10 +359,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/arkhangelsk_trud.webp',
       fallbackSvgPath: './arenas/arkhangelsk_trud.svg',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Stadium_Trud_Arkhangelsk.jpg',
-      author: 'Sasha Krotov',
-      license: 'Public domain',
-      title: 'File:Stadium Trud Arkhangelsk.jpg',
+      sourceUrl: 'https://region29.ru/2022/02/19/6210ec40b8a2b9c8ff3fd042.html',
+      author: 'region29.ru (Trud Stadium, Arkhangelsk)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Trud Stadium Winter Overview, Arkhangelsk (region29.ru)',
     },
   },
   {
@@ -510,11 +510,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/murmansk_stroitel.webp',
       fallbackSvgPath: './arenas/murmansk_stroitel.svg',
-      sourceUrl:
-        'https://commons.wikimedia.org/wiki/File:%D0%A6%D0%B5%D0%BD%D1%82%D1%80%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B9_%D1%81%D1%82%D0%B0%D0%B4%D0%B8%D0%BE%D0%BD_%D0%BF%D1%80%D0%BE%D1%84%D1%81%D0%BE%D1%8E%D0%B7%D0%BE%D0%B2_%D0%B7%D0%B8%D0%BC%D0%BE%D0%B9.jpg',
-      author: 'Insider',
-      license: 'CC BY-SA 3.0',
-      title: credits.murmansk_stroitel.title,
+      sourceUrl: 'https://www.mvestnik.ru/our-home/sportivnoe-serdce-murmanska/',
+      author: 'TASS / mvestnik.ru (Murmansk Central Stadium Aerial)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Central Stadium Winter Aerial, Murmansk (TASS)',
     },
   },
   {
@@ -541,10 +540,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/spb_ingria.webp',
       fallbackSvgPath: './arenas/spb_ingria.svg',
-      sourceUrl: 'https://2gis.ru/spb/gallery/firm/70000001021566715',
-      author: '2GIS Gallery (Shilkov Speed Skating Stadium, Saint Petersburg)',
+      sourceUrl: 'https://sport-line.ru/objects/ledovye-areny/n13/',
+      author: 'sport-line.ru (B. A. Shilkov Stadium, Saint Petersburg)',
       license: 'Editorial Reference (Retouched)',
-      title: 'Shilkov Stadium, Saint Petersburg (2GIS Gallery)',
+      title: 'Shilkov Stadium 400m Track, Saint Petersburg (sport-line.ru)',
     },
   },
   {
@@ -571,10 +570,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/perm_yunost.webp',
       fallbackSvgPath: './arenas/perm_yunost.svg',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Yunost_Perm_1.jpg',
-      author: 'Infovishera',
-      license: 'CC0',
-      title: 'File:Yunost Perm 1.jpg',
+      sourceUrl: 'https://myseldon.com/ru/news/index/275721791',
+      author: 'myseldon.com (Yunost Stadium Winter Aerial, Perm)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Yunost Stadium Winter Aerial, Perm (myseldon.com)',
     },
   },
   {
@@ -631,10 +630,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/tomsk_trud.webp',
       fallbackSvgPath: './arenas/tomsk_trud.svg',
-      sourceUrl: 'https://2gis.ru/tomsk/gallery/geo/70030076126861948',
-      author: '2GIS Gallery (Trud Stadium, Tomsk)',
+      sourceUrl: 'https://www.sports.ru/football/blogs/1332953.html',
+      author: 'sports.ru (Trud Stadium Aerial, Tomsk)',
       license: 'Editorial Reference (Retouched)',
-      title: 'Trud Stadium, Tomsk (2GIS Gallery)',
+      title: 'Trud Stadium Winter Aerial, Tomsk (sports.ru)',
     },
   },
   {
@@ -751,10 +750,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/chita_vysokogorye.webp',
       fallbackSvgPath: './arenas/chita_vysokogorye.svg',
-      sourceUrl: 'https://2gis.ru/chita/gallery/firm/9007727535758911',
-      author: '2GIS Gallery (Vysokogorye Rink, Chita)',
+      sourceUrl: 'https://traveleru.com/blog/vysokogore-chita',
+      author: 'zab.ru / traveleru.com (Vysokogorye, Chita)',
       license: 'Editorial Reference (Retouched)',
-      title: 'Vysokogorye High Oval, Chita (2GIS Gallery)',
+      title: 'Vysokogorye High Oval, Chita (zab.ru)',
     },
   },
   {
@@ -781,10 +780,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/khabarovsk_yunost.webp',
       fallbackSvgPath: './arenas/khabarovsk_yunost.svg',
-      sourceUrl: 'https://ru.wikipedia.org/wiki/%D0%AE%D0%BD%D0%BE%D1%81%D1%82%D1%8C_(%D1%81%D1%82%D0%B0%D0%B4%D0%B8%D0%BE%D0%BD,_%D0%A5%D0%B0%D0%B1%D0%B0%D1%80%D0%BE%D0%B2%D1%81%D0%BA)',
-      author: 'Wikipedia (Yunost Stadium, Khabarovsk)',
-      license: 'CC BY-SA 4.0',
-      title: 'Yunost Stadium, Khabarovsk (Wikipedia)',
+      sourceUrl: 'https://www.dvnovosti.ru/khab/2024/01/06/164076/',
+      author: 'dvnovosti.ru (Yunost Stadium, Khabarovsk)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Yunost Stadium Winter Oval, Khabarovsk (dvnovosti.ru)',
     },
   },
   {
@@ -902,11 +901,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/irkutsk_baikal.webp',
       fallbackSvgPath: './arenas/irkutsk_baikal.svg',
-      sourceUrl:
-        'https://commons.wikimedia.org/wiki/File:%D0%9B%D0%B5%D0%B4%D0%BE%D0%B2%D1%8B%D0%B9_%D0%B4%D0%B2%D0%BE%D1%80%D0%B5%D1%86_%22%D0%91%D0%B0%D0%B9%D0%BA%D0%B0%D0%BB%22_%D0%B7%D0%B8%D0%BC%D0%BE%D0%B9.jpg',
-      author: 'Bobby irk',
-      license: 'CC BY-SA 4.0',
-      title: credits.irkutsk_baikal.title,
+      sourceUrl: 'https://ldbaikal.ru/',
+      author: 'ldbaikal.ru (Baikal Ice Palace Aerial, Irkutsk)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Baikal Ice Palace Winter Aerial, Irkutsk',
     },
   },
   {
@@ -964,11 +962,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/heerenveen_thialf.webp',
       fallbackSvgPath: './arenas/heerenveen_thialf.svg',
-      sourceUrl:
-        'https://commons.wikimedia.org/wiki/File:Thialf_ice_stadium,_Heerenveen,_June_2019_01.jpg',
-      author: 'OlafJanssen',
-      license: 'CC BY-SA 4.0',
-      title: 'File:Thialf ice stadium, Heerenveen, June 2019 01.jpg',
+      sourceUrl: 'https://www.flickr.com/photos/camera_alex/24245416499',
+      author: 'camera_alex (Flickr Aerial, Thialf)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Thialf Ice Arena Winter Aerial, Heerenveen',
     },
   },
   {
@@ -996,10 +993,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
       localPath: './arenas/calgary_oval.webp',
       fallbackSvgPath: './arenas/calgary_oval.svg',
       sourceUrl:
-        'https://commons.wikimedia.org/wiki/File:Alberta_IMG_5145_(17140237540).jpg',
-      author: 'Willem van Valkenburg',
-      license: 'CC BY 2.0',
-      title: 'File:Alberta IMG 5145 (17140237540).jpg',
+        'https://commons.wikimedia.org/wiki/File:Olympic_Oval_Long_Track_%E2%80%93_Calgary_(CAN).jpg',
+      author: 'Ucalgaryoval',
+      license: 'CC BY-SA 4.0',
+      title: 'File:Olympic Oval Long Track – Calgary (CAN).jpg',
     },
   },
   {
@@ -1026,10 +1023,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/salt_lake_utah.webp',
       fallbackSvgPath: './arenas/salt_lake_utah.svg',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Utah_Olympic_Oval_(USA).jpg',
-      author: 'Ken Lund',
-      license: 'CC BY-SA 2.0',
-      title: 'File:Utah Olympic Oval (USA).jpg',
+      sourceUrl: 'http://www.gsbsarchitects.com/recuvustudent/',
+      author: 'GSBS Architects (Utah Olympic Oval Aerial)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Utah Olympic Oval Winter Aerial, Salt Lake City',
     },
   },
 ];

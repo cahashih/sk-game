@@ -5,6 +5,7 @@ import { getStadiumById } from '../../config/stadiums';
 import { t } from '../../i18n';
 import type { EventDto } from '../../sdk/backendClient';
 import { useGameStore } from '../../store/gameStore';
+import { ModalPortal } from './ModalPortal';
 
 export interface EventConfirmModalProps {
   event: EventDto | null;
@@ -28,14 +29,18 @@ export function EventConfirmModal({
   const distCfg = DISTANCES_CONFIG[event.distanceId];
 
   return (
-    <div
-      className="modal-layer"
-      data-testid="event-confirm-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="event-confirm-title"
-    >
-      <div className="panel event-modal">
+    <ModalPortal open={Boolean(event)} onClose={busy ? undefined : onClose}>
+      <div
+        className="modal-layer"
+        data-testid="event-confirm-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="event-confirm-title"
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !busy) onClose();
+        }}
+      >
+        <div className="panel event-modal">
         <button
           type="button"
           className="round-btn round-btn--sm modal__close"
@@ -113,6 +118,7 @@ export function EventConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </ModalPortal>
   );
 }

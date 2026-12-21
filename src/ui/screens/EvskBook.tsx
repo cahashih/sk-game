@@ -1,16 +1,19 @@
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import {
-  EVSK_NORMS_SEC,
   EVSK_NORMS_TIERS,
   EVSK_ORDER,
   EVSK_RANKS,
+  EVSK_VENUE_CLASS_META,
+  EVSK_VENUE_CLASSES,
+  getEvskNormsForClass,
+  getStadiumEvskClass,
   type EvskNormDistance,
 } from '../../config/evsk';
-import { getStadiumById } from '../../config/stadiums';
+import { getStadiumById, STADIUMS_CONFIG } from '../../config/stadiums';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
-import type { SkaterCategory } from '../../types/domain';
+import type { EvskVenueClass, SkaterCategory } from '../../types/domain';
 import { ART } from '../art';
 import { click } from '../click';
 import { ArtIcon } from '../components/ArtIcon';
@@ -34,16 +37,20 @@ const NORM_DISTANCES: readonly EvskNormDistance[] = [
   '10000m',
 ];
 
-/** EVSK rank ladder in the hall of fame: glossy 3D shields + the norm table. */
+/** EVSK rank ladder in the hall of fame: glossy 3D shields + 4-class norm tables. */
 export function EvskBook({ onBack, onOpenCareer, onOpenEvsk }: EvskBookProps) {
   const career = useGameStore((s) => s.career);
+  const stadium = getStadiumById(career.selectedStadiumId);
+  const activeStadiumClass = getStadiumEvskClass(stadium);
   const [selectedDist, setSelectedDist] = useState<EvskNormDistance>('500m');
   const [selectedCat, setSelectedCat] = useState<SkaterCategory>(career.category);
+  const [selectedClass, setSelectedClass] = useState<EvskVenueClass>(activeStadiumClass);
 
   const lang = career.lang;
-  const stadium = getStadiumById(career.selectedStadiumId);
-  const norms = EVSK_NORMS_SEC[selectedDist]?.[selectedCat];
+  const norms = getEvskNormsForClass(selectedClass, selectedDist, selectedCat);
   const pb = career.personalBests[selectedDist];
+  const classMeta = EVSK_VENUE_CLASS_META[selectedClass];
+  const classStadiums = STADIUMS_CONFIG.filter((s) => getStadiumEvskClass(s) === selectedClass);
 
   return (
     <ScreenFrame
@@ -106,6 +113,38 @@ export function EvskBook({ onBack, onOpenCareer, onOpenEvsk }: EvskBookProps) {
 
       <section className="panel evsk-norms">
         <div className="evsk-norms__filters">
+          <div className="evsk-class-tabs" role="tablist" aria-label={t(lang, 'evsk.venueClassLabel')}>
+            {EVSK_VENUE_CLASSES.map((cls) => {
+              const meta = EVSK_VENUE_CLASS_META[cls];
+              const isCurrent = cls === activeStadiumClass;
+              return (
+                <button
+                  key={cls}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedClass === cls}
+                  className={`filter-pill evsk-class-pill${selectedClass === cls ? ' is-active' : ''}${isCurrent ? ' is-home' : ''}`}
+                  data-testid={`evsk-class-${cls}`}
+                  onClick={click(() => setSelectedClass(cls))}
+                >
+                  {t(lang, meta.shortKey)}
+                  {isCurrent && <span className="evsk-class-dot" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+          <div className="evsk-class-summary" data-testid="evsk-class-summary">
+            <b>{t(lang, classMeta.labelKey)}</b>
+            <span>{t(lang, classMeta.descKey)}</span>
+            <small>
+              {t(lang, 'evsk.arenasInClass', { count: classStadiums.length })}:{' '}
+              {classStadiums
+                .slice(0, 4)
+                .map((s) => t(lang, s.cityKey))
+                .join(', ')}
+              {classStadiums.length > 4 ? '…' : ''}
+            </small>
+          </div>
           <div className="tile-row" role="group" aria-label={t(lang, 'evsk.distanceLabel')}>
             {NORM_DISTANCES.map((dist) => (
               <button

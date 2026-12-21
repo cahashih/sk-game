@@ -58,6 +58,10 @@ export function QuickStartHub({
   const career = useGameStore((s) => s.career);
   const activeGhost = useGameStore((s) => s.activeGhost);
   const eventsCatalog = useGameStore((s) => s.eventsCatalog);
+  const onlineMatchmakingEnabled = useGameStore((s) => s.onlineMatchmakingEnabled);
+  const onlinePlayersCount = useGameStore((s) => s.onlinePlayersCount);
+  const setOnlineMatchmakingEnabled = useGameStore((s) => s.setOnlineMatchmakingEnabled);
+  const refreshOnlineStatus = useGameStore((s) => s.refreshOnlineStatus);
   const selectTrackLength = useGameStore((s) => s.selectTrackLength);
   const setActiveGhost = useGameStore((s) => s.setActiveGhost);
   const startRegularRace = useGameStore((s) => s.startRegularRace);
@@ -81,8 +85,13 @@ export function QuickStartHub({
 
   useEffect(() => {
     const tick = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(tick);
-  }, []);
+    void refreshOnlineStatus();
+    const poll = window.setInterval(() => void refreshOnlineStatus(), 25_000);
+    return () => {
+      window.clearInterval(tick);
+      window.clearInterval(poll);
+    };
+  }, [refreshOnlineStatus]);
 
   const lang = career.lang;
   const stadium = getStadiumById(career.selectedStadiumId);
@@ -426,6 +435,25 @@ export function QuickStartHub({
                 {t(lang, 'hub.lapLength', { length: formatMetres(trackLengthM, lang) })}
               </span>
               <SlidersHorizontal aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={`hub-online-pill${onlineMatchmakingEnabled ? ' is-on' : ''}`}
+              data-testid="hub-online-toggle"
+              aria-pressed={onlineMatchmakingEnabled}
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playUiClick();
+                setOnlineMatchmakingEnabled(!onlineMatchmakingEnabled);
+              }}
+            >
+              <i className="hub-online-pill__dot" aria-hidden="true" />
+              <span>
+                {t(lang, onlineMatchmakingEnabled ? 'online.modeOn' : 'online.modeOff')}
+                {onlineMatchmakingEnabled && onlinePlayersCount > 0
+                  ? ` · ${t(lang, 'online.playersOnline', { n: onlinePlayersCount })}`
+                  : ''}
+              </span>
             </button>
             <button
               type="button"

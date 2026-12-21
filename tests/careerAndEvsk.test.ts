@@ -9,10 +9,15 @@ import {
 } from '../src/config/athlete';
 import { COACHES_CONFIG } from '../src/config/coaches';
 import {
+  EVSK_NORMS_BY_CLASS,
   EVSK_NORMS_SEC,
   EVSK_NORMS_TIERS,
   EVSK_RANKS,
+  EVSK_VENUE_CLASSES,
   compareEvskRanks,
+  getEvskNormsForClass,
+  getEvskNormsForStadium,
+  getStadiumEvskClass,
 } from '../src/config/evsk';
 import { STADIUMS_CONFIG, getStadiumById } from '../src/config/stadiums';
 import { computeDistanceRaceLayout, computeTrackGeometry } from '../src/engine/trackGeometry';
@@ -478,19 +483,20 @@ describe('Coaches & Dual Assistant Slot', () => {
 describe('EVSK Evaluator & Timing / Exhibition Gates', () => {
   it('evaluates full EVSK ladder on certified electronic-timing arena', () => {
     const calgary = getStadiumById('calgary_oval');
-    const norms = EVSK_NORMS_SEC['500m'].men!;
+    const norms = getEvskNormsForStadium(calgary, '500m', 'men')!;
 
     expect(
       evaluateEvskRank({
         distanceId: '500m',
         category: 'men',
-        finishTimeSec: 56.5,
+        finishTimeSec: norms[0] + 0.5,
         stadium: calgary,
       })
     ).toMatchObject({
       achievedRank: 'none',
       uncappedRank: 'none',
       wasCappedByArena: false,
+      venueClass: 'indoor_highland',
       nextRank: '3_jun',
       deltaToNextSec: 0.5,
     });
@@ -505,6 +511,71 @@ describe('EVSK Evaluator & Timing / Exhibition Gates', () => {
       expect(res.achievedRank).toBe(EVSK_NORMS_TIERS[i]);
       expect(res.wasCappedByArena).toBe(false);
     }
+  });
+
+  it('maintains strictly monotonic and properly ordered 4-class EVSK normative tables', () => {
+    const distances = ['500m', '1000m', '1500m', '3000m', '5000m', '10000m'] as const;
+    const genders = ['men', 'women'] as const;
+
+    for (const cls of EVSK_VENUE_CLASSES) {
+      for (const dist of distances) {
+        for (const cat of genders) {
+          const table = getEvskNormsForClass(cls, dist, cat);
+          if (dist === '10000m' && cat === 'women') {
+            expect(table).toBeUndefined();
+            continue;
+          }
+          expect(table).toBeDefined();
+          expect(table!.length).toBe(EVSK_NORMS_TIERS.length);
+          for (let i = 1; i < table!.length; i += 1) {
+            expect(table![i]).toBeLessThan(table![i - 1]);
+          }
+        }
+      }
+    }
+
+    // Ordering for tiers 0..8 (3_jun .. msmk): indoor_highland < indoor_lowland < outdoor_highland < outdoor_lowland
+    for (const dist of distances) {
+      for (const cat of genders) {
+        if (dist === '10000m' && cat === 'women') continue;
+        const ih = EVSK_NORMS_BY_CLASS.indoor_highland[dist][cat]!;
+        const il = EVSK_NORMS_BY_CLASS.indoor_lowland[dist][cat]!;
+        const oh = EVSK_NORMS_BY_CLASS.outdoor_highland[dist][cat]!;
+        const ol = EVSK_NORMS_BY_CLASS.outdoor_lowland[dist][cat]!;
+        for (let i = 0; i <= 8; i += 1) {
+          expect(ih[i]).toBeLessThan(il[i]);
+          expect(il[i]).toBeLessThan(oh[i]);
+          expect(oh[i]).toBeLessThan(ol[i]);
+        }
+        // World record tier (index 9) is identical across all venue classes
+        expect(ih[9]).toBe(ol[9]);
+      }
+    }
+
+    // Same 38.9s men 500m awards different EVSK ranks depending on stadium class
+    const vologda = getStadiumById('vologda_lokomotiv');
+    const kolomna = getStadiumById('kolomna_center');
+    const calgary = getStadiumById('calgary_oval');
+    expect(getStadiumEvskClass(vologda)).toBe('outdoor_lowland');
+    expect(getStadiumEvskClass(kolomna)).toBe('indoor_lowland');
+    expect(getStadiumEvskClass(calgary)).toBe('indoor_highland');
+    expect(getStadiumEvskClass(getStadiumById('almaty_medeo'))).toBe('outdoor_highland');
+
+    // Note: vologda_lokomotiv has maxEvskRank: '1_adult', so check uncappedRank for venue table differentiation
+    expect(
+      evaluateEvskRank({ distanceId: '500m', category: 'men', finishTimeSec: 38.9, stadium: vologda })
+        .uncappedRank
+    ).toBe('ms');
+    expect(
+      evaluateEvskRank({ distanceId: '500m', category: 'men', finishTimeSec: 38.9, stadium: kolomna })
+        .achievedRank
+    ).toBe('kms');
+    expect(
+      evaluateEvskRank({ distanceId: '500m', category: 'men', finishTimeSec: 38.9, stadium: calgary })
+        .achievedRank
+    ).toBe('1_adult');
+    // Keep EVSK_NORMS_SEC backward-compatible reference pinned to indoor_lowland
+    expect(EVSK_NORMS_SEC).toBe(EVSK_NORMS_BY_CLASS.indoor_lowland);
   });
 
   it('caps manual-timing arenas at 3_adult (yard_sshor) and 2_adult (petrovka_dinamo)', () => {

@@ -401,6 +401,12 @@ export interface EvskRankMeta {
   requiresElectronicTiming: boolean;
 }
 
+export type EvskVenueClass =
+  | 'outdoor_lowland'
+  | 'outdoor_highland'
+  | 'indoor_lowland'
+  | 'indoor_highland';
+
 export interface EvskEvaluationResult {
   achievedRank: EvskRankId;
   uncappedRank: EvskRankId;
@@ -408,6 +414,7 @@ export interface EvskEvaluationResult {
   isPersonalBest: boolean;
   nextRank: EvskRankId | null;
   deltaToNextSec: number | null;
+  venueClass?: EvskVenueClass;
 }
 
 export type RewardedPlacementId =

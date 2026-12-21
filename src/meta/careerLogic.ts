@@ -20,12 +20,12 @@ import {
   getEquipmentById,
 } from '../config/equipment';
 import {
-  EVSK_NORMS_SEC,
   EVSK_NORMS_TIERS,
   EVSK_RANKS,
-  type EvskNormDistance,
   compareEvskRanks,
+  getEvskNormsForStadium,
   getStadiumEffectiveMaxRank,
+  getStadiumEvskClass,
   minEvskRank,
 } from '../config/evsk';
 import { IAP_PRODUCTS } from '../config/shop';
@@ -595,7 +595,8 @@ export function evaluateEvskRank(params: {
     validTime && (previousPersonalBestSec == null || finishTimeSec < previousPersonalBestSec);
 
   const distCfg = DISTANCES_CONFIG[distanceId];
-  const norms = EVSK_NORMS_SEC[distanceId as EvskNormDistance]?.[category];
+  const venueClass = getStadiumEvskClass(stadium);
+  const norms = getEvskNormsForStadium(stadium, distanceId, category);
 
   if (!validTime || !distCfg || !distCfg.officialEvskCategories.includes(category) || !norms) {
     return {
@@ -605,6 +606,7 @@ export function evaluateEvskRank(params: {
       isPersonalBest,
       nextRank: null,
       deltaToNextSec: null,
+      venueClass,
     };
   }
 
@@ -632,6 +634,7 @@ export function evaluateEvskRank(params: {
       isPersonalBest,
       nextRank,
       deltaToNextSec,
+      venueClass,
     };
   }
 
@@ -642,6 +645,7 @@ export function evaluateEvskRank(params: {
     isPersonalBest,
     nextRank: null,
     deltaToNextSec: null,
+    venueClass,
   };
 }
 

@@ -16,7 +16,7 @@ import {
 } from './auth';
 import { openDatabase, type DbContext } from './db';
 import { ensureScheduledEvents, finalizeEvent, type EventInstanceRow } from './eventScheduler';
-import { Matchmaker, type MatchmakerOptions } from './matchmaker';
+import { Matchmaker, type MatchmakerOptions, type MatchTransport } from './matchmaker';
 
 const MAX_BODY_BYTES = 512 * 1024;
 const ALLOWED_ORIGIN_RE =
@@ -266,6 +266,19 @@ export async function createSkatingServer(opts: ServerOptions = {}) {
   const matchmaker = new Matchmaker(opts.matchmaker);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
 
+  interface SseClientRecord {
+    adapter: MatchTransport;
+    res: http.ServerResponse;
+    userId?: string;
+    keepAliveTimer: ReturnType<typeof setInterval>;
+    closed: boolean;
+  }
+  const sseClients = new Map<string, SseClientRecord>();
+  const getOnlineCount = (): number => {
+    const stats = matchmaker.getStats();
+    return Math.max(wss.clients.size + sseClients.size, stats.queued + stats.activeRoomPeers);
+  };
+
   wss.on('connection', (socket, req) => {
     const reqUrl = new URL(req.url ?? '/ws', 'http://localhost');
     const qToken = reqUrl.searchParams.get('token');
@@ -323,9 +336,123 @@ export async function createSkatingServer(opts: ServerOptions = {}) {
           serverTimeMs: now,
           activeEvents: activeRow?.cnt ?? 0,
           wsClients: wss.clients.size,
+          sseClients: sseClients.size,
+          onlinePlayers: getOnlineCount(),
           matchmaker: matchmaker.getStats(),
           uptimeSec: Math.floor((now - startedAtMs) / 1000),
         });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/online/status') {
+        const stats = matchmaker.getStats();
+        sendJson(req, res, 200, {
+          ok: true,
+          onlinePlayers: getOnlineCount(),
+          queued: stats.queued,
+          activeRooms: stats.rooms,
+          serverTimeMs: Date.now(),
+        });
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/api/online/stream') {
+        const rawClientId = parsedUrl.searchParams.get('clientId') ?? '';
+        const clientId = rawClientId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+        if (!clientId) {
+          sendJson(req, res, 400, { ok: false, error: 'missing_client_id' });
+          return;
+        }
+        const qToken = parsedUrl.searchParams.get('token') ?? extractToken(req);
+        const session = verifySessionToken(qToken, sessionSecret);
+
+        const prev = sseClients.get(clientId);
+        if (prev) {
+          prev.closed = true;
+          clearInterval(prev.keepAliveTimer);
+          matchmaker.handleDisconnect(prev.adapter);
+          try {
+            prev.res.end();
+          } catch {
+            // Ignore
+          }
+          sseClients.delete(clientId);
+        }
+
+        applyCors(req, res);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.setHeader('Connection', 'keep-alive');
+        res.setHeader('X-Accel-Buffering', 'no');
+        res.flushHeaders?.();
+        res.write(': connected\n\n');
+
+        const record: SseClientRecord = {
+          res,
+          userId: session?.userId,
+          closed: false,
+          adapter: {
+            id: clientId,
+            get readyState() {
+              return record.closed || res.writableEnded || res.destroyed ? 3 : 1;
+            },
+            send(data: string) {
+              if (record.closed || res.writableEnded || res.destroyed) return;
+              try {
+                res.write(`data: ${data}\n\n`);
+              } catch {
+                record.closed = true;
+              }
+            },
+          },
+          keepAliveTimer: setInterval(() => {
+            if (record.closed || res.writableEnded || res.destroyed) {
+              clearInterval(record.keepAliveTimer);
+              return;
+            }
+            try {
+              res.write(': ping\n\n');
+            } catch {
+              record.closed = true;
+            }
+          }, 15_000),
+        };
+        record.keepAliveTimer.unref?.();
+        sseClients.set(clientId, record);
+
+        const cleanup = () => {
+          if (record.closed) return;
+          record.closed = true;
+          clearInterval(record.keepAliveTimer);
+          if (sseClients.get(clientId) === record) {
+            sseClients.delete(clientId);
+          }
+          matchmaker.handleDisconnect(record.adapter);
+        };
+        req.on('close', cleanup);
+        res.on('close', cleanup);
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/api/online/send') {
+        const body = await readJsonBody(req);
+        const rawClientId = typeof body.clientId === 'string' ? body.clientId : '';
+        const clientId = rawClientId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+        const message = body.message;
+        if (!clientId || !message || typeof message !== 'object') {
+          sendJson(req, res, 400, { ok: false, error: 'invalid_payload' });
+          return;
+        }
+        const record = sseClients.get(clientId);
+        if (!record || record.closed) {
+          sendJson(req, res, 404, { ok: false, error: 'stream_not_found' });
+          return;
+        }
+        const session = getAuth(req);
+        const resolvedUserId = session?.userId ?? record.userId;
+        matchmaker.handleMessage(record.adapter, JSON.stringify(message), resolvedUserId);
+        sendJson(req, res, 200, { ok: true });
         return;
       }
 
@@ -943,6 +1070,16 @@ export async function createSkatingServer(opts: ServerOptions = {}) {
 
   const close = async (): Promise<void> => {
     clearInterval(schedulerInterval);
+    for (const rec of sseClients.values()) {
+      rec.closed = true;
+      clearInterval(rec.keepAliveTimer);
+      try {
+        rec.res.end();
+      } catch {
+        // Ignore
+      }
+    }
+    sseClients.clear();
     matchmaker.destroy();
     for (const client of wss.clients) {
       try {
