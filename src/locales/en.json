@@ -881,7 +881,10 @@
     "playersOnline": "{n} online",
     "raceResultLive": "Online race",
     "transportWs": "Direct WS",
-    "transportSse": "HTTP stream"
+    "transportSse": "HTTP stream",
+    "matchedTitle": "Rival found!",
+    "matchedVs": "vs {name} · {lane}",
+    "searchingMeta": "{distance} · {lap}m oval · queued: {count}"
   },
   "cloud": {
     "saved": "Cloud saved",

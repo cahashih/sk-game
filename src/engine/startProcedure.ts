@@ -357,7 +357,7 @@ export function launchSkaters(
   // AI immediate reaction at 0.14s..0.22s post-gun
   for (let i = 0; i < skaters.length; i += 1) {
     const sk = skaters[i];
-    if (sk.isPlayer || sk.isGhost) continue;
+    if (sk.isPlayer || sk.isGhost || sk.isRemoteHuman) continue;
     const rt = runtime[sk.id];
     if (!rt.hasLaunched && exactClockSec >= START.aiDelay + (i % 3) * START.aiStep) {
       rt.hasLaunched = true;

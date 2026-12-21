@@ -881,7 +881,10 @@
     "playersOnline": "{n} çevrimiçi",
     "raceResultLive": "Çevrimiçi yarış",
     "transportWs": "Doğrudan WS",
-    "transportSse": "HTTP akışı"
+    "transportSse": "HTTP akışı",
+    "matchedTitle": "Rakip bulundu!",
+    "matchedVs": "{name} ile · {lane}",
+    "searchingMeta": "{distance} · {lap}m pist · sıra: {count}"
   },
   "cloud": {
     "saved": "Buluta kaydedildi",

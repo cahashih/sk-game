@@ -20,6 +20,7 @@ export interface RoomStartMessage {
   category: SkaterCategory;
   seed: number;
   startAtServerMs: number;
+  startInMs?: number;
   you: OnlinePeerInfo;
   peers: OnlinePeerInfo[];
 }
@@ -47,7 +48,7 @@ export interface RemoteKnockdownMessage {
 }
 
 export interface OnlineRaceCallbacks {
-  onSearching?: () => void;
+  onSearching?: (queuedCount?: number) => void;
   onTransportReady?: (mode: 'ws' | 'sse') => void;
   onRoomStart: (msg: RoomStartMessage) => void;
   onFallbackBots: () => void;
@@ -88,6 +89,7 @@ export class OnlineRaceClient {
   private closed = false;
   private fellBackToSse = false;
   private lastStateSentMs = 0;
+  private statePostInFlight = false;
   private joinPayload: Record<string, unknown> | null = null;
   private openTimer: number | null = null;
 
@@ -234,11 +236,11 @@ export class OnlineRaceClient {
 
       es.onerror = () => {
         this.clearOpenTimer();
-        if (!opened && !this.closed) {
-          this.close();
-          this.callbacks.onFallbackBots();
-        } else if (!this.roomId && !this.closed) {
-          this.close();
+        if (this.closed) return;
+        // Close immediately on any SSE error so EventSource never spins in a 302 reconnect loop.
+        const hadRoom = Boolean(this.roomId);
+        this.close();
+        if (!hadRoom) {
           this.callbacks.onFallbackBots();
         }
       };
@@ -251,8 +253,14 @@ export class OnlineRaceClient {
     }
   }
 
-  private async postSseMessage(message: Record<string, unknown>): Promise<boolean> {
+  private async postSseMessage(
+    message: Record<string, unknown>,
+    keepalive = false
+  ): Promise<boolean> {
     if (!this.sseClientId || this.closed) return false;
+    const isState = message.type === 'race_state';
+    if (isState && this.statePostInFlight) return true;
+    if (isState) this.statePostInFlight = true;
     const token = backendClient.getToken();
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (token) headers['X-SK-Token'] = token;
@@ -261,19 +269,21 @@ export class OnlineRaceClient {
         method: 'POST',
         headers,
         body: JSON.stringify({ clientId: this.sseClientId, message }),
-        keepalive: true,
+        ...(keepalive ? { keepalive: true } : {}),
       });
       return res.ok;
     } catch {
       return false;
+    } finally {
+      if (isState) this.statePostInFlight = false;
     }
   }
 
-  private sendPayload(message: Record<string, unknown>): void {
+  private sendPayload(message: Record<string, unknown>, keepalive = false): void {
     if (this.transportMode === 'ws' && this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(message));
     } else if (this.transportMode === 'sse' && this.sseClientId && !this.closed) {
-      void this.postSseMessage(message);
+      void this.postSseMessage(message, keepalive);
     }
   }
 
@@ -286,7 +296,7 @@ export class OnlineRaceClient {
     }
     const type = String(msg.type ?? '');
     if (type === 'mm_searching') {
-      this.callbacks.onSearching?.();
+      this.callbacks.onSearching?.(typeof msg.queuedCount === 'number' ? msg.queuedCount : undefined);
     } else if (type === 'room_start') {
       this.roomId = String(msg.roomId ?? '');
       this.callbacks.onRoomStart(msg as unknown as RoomStartMessage);
@@ -321,7 +331,7 @@ export class OnlineRaceClient {
   }): void {
     if (!this.roomId || !this.transportMode) return;
     const now = performance.now();
-    const minIntervalMs = this.transportMode === 'sse' ? 150 : 66;
+    const minIntervalMs = this.transportMode === 'sse' ? 120 : 66;
     if (now - this.lastStateSentMs < minIntervalMs && !state.finished) return;
     this.lastStateSentMs = now;
     this.sendPayload({
@@ -351,17 +361,20 @@ export class OnlineRaceClient {
     sprintPoints?: number;
   }): void {
     if (!this.roomId || !this.transportMode) return;
-    this.sendPayload({
-      type: 'race_finish',
-      roomId: this.roomId,
-      ...payload,
-    });
+    this.sendPayload(
+      {
+        type: 'race_finish',
+        roomId: this.roomId,
+        ...payload,
+      },
+      true
+    );
   }
 
   public cancel(): void {
     if (!this.roomId && this.transportMode) {
       try {
-        this.sendPayload({ type: 'mm_cancel' });
+        this.sendPayload({ type: 'mm_cancel' }, true);
       } catch {
         // Ignore
       }

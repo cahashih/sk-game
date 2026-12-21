@@ -22,11 +22,16 @@ import { platformService } from '../../sdk/platform';
 import {
   OnlineRaceClient,
   type RemoteKnockdownMessage,
-  type RemoteRaceStateMessage,
   type RoomStartMessage,
 } from '../../sdk/onlineRaceClient';
+import {
+  applyRemotePeerUpdates,
+  buildRemoteHumanSlots,
+  type RemotePeerFinish,
+  type RemotePeerSnapshot,
+} from '../../engine/remoteSync';
 import { useGameStore } from '../../store/gameStore';
-import type { FootSide, GhostRun, PaceMode, RaceSimulationState, RemoteHumanSlotConfig } from '../../types/domain';
+import type { FootSide, GhostRun, LaneId, PaceMode, RaceSimulationState } from '../../types/domain';
 import { nextCamera } from './cameraOptions';
 import { commitFinish } from './commitFinish';
 import { createInitialSimFromStore, preloadRaceArtPlan } from './prepareRace';
@@ -58,16 +63,29 @@ export function useRaceLoop() {
     (typeof WebSocket !== 'undefined' || typeof EventSource !== 'undefined') &&
     import.meta.env.MODE !== 'test';
 
-  const [matchmakingState, setMatchmakingState] = useState<'searching' | 'ready'>(() =>
+  const [matchmakingState, setMatchmakingState] = useState<'searching' | 'matched' | 'ready'>(() =>
     shouldMatchmake ? 'searching' : 'ready'
   );
-  const [matchmakingCountdownSec, setMatchmakingCountdownSec] = useState<number>(3.5);
+  const [matchmakingCountdownSec, setMatchmakingCountdownSec] = useState<number>(12.0);
   const [onlineTransport, setOnlineTransport] = useState<'ws' | 'sse' | null>(null);
+  const [matchedPeerName, setMatchedPeerName] = useState<string | null>(null);
+  const [matchedLane, setMatchedLane] = useState<LaneId | null>(null);
+  const [searchingCount, setSearchingCount] = useState<number>(1);
+  const [wasLiveOnlineRace, setWasLiveOnlineRace] = useState<boolean>(false);
+  const wasLiveOnlineRaceRef = useRef<boolean>(false);
+  const myRoomPlayerIdRef = useRef<string | null>(null);
   const onlineClientRef = useRef<OnlineRaceClient | null>(null);
-  const remoteStatesRef = useRef<Map<string, RemoteRaceStateMessage>>(new Map());
+  const remoteStatesRef = useRef<Map<string, RemotePeerSnapshot>>(new Map());
+  const remoteFinishesRef = useRef<Map<string, RemotePeerFinish>>(new Map());
   const pendingKnockdownRef = useRef<RemoteKnockdownMessage | null>(null);
   const disconnectedPeersRef = useRef<Set<string>>(new Set());
-  const matchmakingRef = useRef<'searching' | 'ready'>(shouldMatchmake ? 'searching' : 'ready');
+  const matchedTimerRef = useRef<number | null>(null);
+  const closeOnlineTimerRef = useRef<number | null>(null);
+  const modelsReadyRef = useRef<Promise<void> | null>(null);
+  const preparedWorldKeyRef = useRef<string | null>(null);
+  const matchmakingRef = useRef<'searching' | 'matched' | 'ready'>(
+    shouldMatchmake ? 'searching' : 'ready'
+  );
   matchmakingRef.current = matchmakingState;
 
   const [simState, setSimState] = useState<RaceSimulationState>(initialRace.sim);
@@ -91,7 +109,7 @@ export function useRaceLoop() {
   const renderer = useState(() => new OvalRenderer(models, world))[0];
   const simRef = useRef<RaceSimulationState>(initialRace.sim);
   const ghostBufferRef = useRef<GhostBuffer>(initialRace.ghostBuffer);
-  const art = initialRace.art;
+  const [art, setArt] = useState(initialRace.art);
   const processedEventsRef = useRef<number>(0);
   const powerRef = useRef<number>(powerPct);
   const steerRef = useRef<number>(0);
@@ -128,42 +146,49 @@ export function useRaceLoop() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Countdown timer while searching for a live opponent (3.5s -> 0s)
+  // Countdown timer while searching for a live opponent (12.0s -> 0s)
   useEffect(() => {
     if (matchmakingState !== 'searching') return;
     const startedMs = performance.now();
-    setMatchmakingCountdownSec(3.5);
+    setMatchmakingCountdownSec(12.0);
     const id = window.setInterval(() => {
-      const remaining = Math.max(0, 3.5 - (performance.now() - startedMs) / 1000);
+      const remaining = Math.max(0, 12.0 - (performance.now() - startedMs) / 1000);
       setMatchmakingCountdownSec(remaining);
     }, 100);
     return () => window.clearInterval(id);
   }, [matchmakingState]);
 
-  // Optional live online matchmaking for regular races (3.5s server fallback to bots)
+  // Optional live online matchmaking for regular races (12s server fallback to bots)
   useEffect(() => {
     if (!shouldMatchmake) return;
     let disposed = false;
     const client = new OnlineRaceClient({
+      onSearching: (queuedCount) => {
+        if (disposed) return;
+        if (typeof queuedCount === 'number' && queuedCount > 0) {
+          setSearchingCount(queuedCount);
+        }
+      },
       onTransportReady: (mode) => {
         if (disposed) return;
         setOnlineTransport(mode);
       },
       onRoomStart: (msg: RoomStartMessage) => {
         if (disposed) return;
-        const remoteSlots: Record<string, RemoteHumanSlotConfig> = {};
-        msg.peers.forEach((peer) => {
-          remoteSlots[peer.playerId] = {
-            playerId: peer.playerId,
-            name: peer.name,
-            faceId: peer.faceId,
-            suitColorHex: peer.suitColorHex,
-            lane: peer.lane,
-            packSlot: peer.packSlot,
-            teamId: peer.teamId,
-          };
-        });
+        myRoomPlayerIdRef.current = msg.you.playerId;
+        setMatchedPeerName(msg.peers[0]?.name ?? null);
+        setMatchedLane(msg.you.lane);
+        setWasLiveOnlineRace(true);
+        wasLiveOnlineRaceRef.current = true;
+        remoteStatesRef.current.clear();
+        remoteFinishesRef.current.clear();
+        disconnectedPeersRef.current.clear();
+        pendingKnockdownRef.current = null;
+        const remoteSlots = buildRemoteHumanSlots(msg, msg.you.packSlot);
         const rebuilt = createInitialSimFromStore(0, {
+          stadium: getStadiumById(msg.stadiumId),
+          distanceId: msg.distanceId,
+          trackLengthOverrideM: msg.lapLengthM,
           seed: msg.seed,
           playerStartLane: msg.you.lane,
           playerPackSlot: msg.you.packSlot,
@@ -173,18 +198,42 @@ export function useRaceLoop() {
         });
         simRef.current = rebuilt.sim;
         ghostBufferRef.current = rebuilt.ghostBuffer;
+        setArt(rebuilt.art);
         setSimState(rebuilt.sim);
-        setMatchmakingState('ready');
+        setMatchmakingState('matched');
+        if (matchedTimerRef.current !== null) {
+          window.clearTimeout(matchedTimerRef.current);
+        }
+        const leadMs = Math.max(300, Math.min(2000, msg.startInMs ?? 1000));
+        matchedTimerRef.current = window.setTimeout(() => {
+          matchedTimerRef.current = null;
+          if (!disposed) {
+            setMatchmakingState('ready');
+            if (ready.current && !pausedRef.current && !raceEndedRef.current) {
+              platformService.gameplayStart();
+            }
+          }
+        }, leadMs);
       },
       onFallbackBots: () => {
         if (disposed) return;
         setMatchmakingState('ready');
       },
       onRaceState: (msg) => {
-        remoteStatesRef.current.set(msg.fromPlayerId, msg);
+        remoteStatesRef.current.set(msg.fromPlayerId, {
+          state: msg,
+          receivedAtMs: performance.now(),
+        });
       },
       onKnockdown: (msg) => {
         pendingKnockdownRef.current = msg;
+      },
+      onPeerFinish: (msg) => {
+        remoteFinishesRef.current.set(msg.fromPlayerId, {
+          finishTimeSec: msg.finishTimeSec,
+          disqualified: msg.disqualified,
+          sprintPoints: msg.sprintPoints,
+        });
       },
       onPeerDisconnected: (playerId) => {
         disconnectedPeersRef.current.add(playerId);
@@ -204,12 +253,24 @@ export function useRaceLoop() {
     });
     return () => {
       disposed = true;
+      if (matchedTimerRef.current !== null) {
+        window.clearTimeout(matchedTimerRef.current);
+        matchedTimerRef.current = null;
+      }
+      if (closeOnlineTimerRef.current !== null) {
+        window.clearTimeout(closeOnlineTimerRef.current);
+        closeOnlineTimerRef.current = null;
+      }
       client.cancel();
       onlineClientRef.current = null;
     };
   }, [shouldMatchmake]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const skipMatchmaking = useCallback(() => {
+    if (matchedTimerRef.current !== null) {
+      window.clearTimeout(matchedTimerRef.current);
+      matchedTimerRef.current = null;
+    }
     onlineClientRef.current?.cancel();
     onlineClientRef.current = null;
     setMatchmakingState('ready');
@@ -217,7 +278,6 @@ export function useRaceLoop() {
 
   // The SDK already owns visibility, blur and ad subscriptions. Observe its combined pause state.
   useEffect(() => {
-    let disposed = false;
     const unsubPause = platformService.subscribePause((paused) => {
       pausedRef.current = paused;
       setIsPaused(paused);
@@ -228,34 +288,66 @@ export function useRaceLoop() {
         boostHeldRef.current = false;
         steerRef.current = 0;
         platformService.gameplayStop();
-      } else if (ready.current && !raceEndedRef.current) platformService.gameplayStart();
+      } else if (ready.current && !raceEndedRef.current && matchmakingRef.current === 'ready') {
+        platformService.gameplayStart();
+      }
     });
-    void Promise.all([
-      preloadRaceArtPlan(art),
-      models.prepare(true),
-      world.prepare(
-        simRef.current,
-        getStadiumById(art.stadiumId),
-        art.panorama,
-        worldCanvasRef.current
-      ),
-    ]).then(() => {
-      if (disposed) return;
-      world.setSkaterMesh(models.getMeshData());
-      ready.current = true;
-      if (!pausedRef.current) platformService.gameplayStart();
-    });
+    modelsReadyRef.current = models.prepare(true);
+    void preloadRaceArtPlan(initialRace.art);
     return () => {
-      disposed = true;
+      if (closeOnlineTimerRef.current !== null) {
+        window.clearTimeout(closeOnlineTimerRef.current);
+        closeOnlineTimerRef.current = null;
+      }
       models.dispose();
       world.dispose();
+      preparedWorldKeyRef.current = null;
       soundEngine.stopSkating();
       ready.current = false;
       unsubPause();
       platformService.gameplayStop();
       platformService.removePauseReason('menu');
     };
-  }, [art, models, world]);
+  }, [initialRace.art, models, world]);
+
+  // Build WebGL world once matchmaking settles so matched cross-stadium rooms load the exact venue.
+  useEffect(() => {
+    if (matchmakingState === 'searching') return;
+    const key = `${art.stadiumId}|${Math.round(simRef.current.geometry.lapLengthM)}`;
+    if (preparedWorldKeyRef.current === key && ready.current) {
+      if (!pausedRef.current && !raceEndedRef.current && matchmakingState === 'ready') {
+        platformService.gameplayStart();
+      }
+      return;
+    }
+    let disposed = false;
+    ready.current = false;
+    if (preparedWorldKeyRef.current !== null) {
+      world.dispose();
+    }
+    void Promise.all([
+      preloadRaceArtPlan(art),
+      modelsReadyRef.current ?? Promise.resolve(),
+    ]).then(async () => {
+      if (disposed) return;
+      await world.prepare(
+        simRef.current,
+        getStadiumById(art.stadiumId),
+        art.panorama,
+        worldCanvasRef.current
+      );
+      if (disposed) return;
+      world.setSkaterMesh(models.getMeshData());
+      preparedWorldKeyRef.current = key;
+      ready.current = true;
+      if (!pausedRef.current && !raceEndedRef.current && matchmakingRef.current === 'ready') {
+        platformService.gameplayStart();
+      }
+    });
+    return () => {
+      disposed = true;
+    };
+  }, [art, matchmakingState, models, world]);
   const togglePause = useCallback(() => {
     if (platformService.isPaused()) platformService.removePauseReason('menu');
     else platformService.addPauseReason('menu');
@@ -411,7 +503,7 @@ export function useRaceLoop() {
       const dtSec = Math.min(MAX_RACE_FRAME_SEC, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
 
-      if (!ready.current || pausedRef.current || matchmakingRef.current === 'searching') {
+      if (!ready.current || pausedRef.current || matchmakingRef.current !== 'ready') {
         rafId = window.requestAnimationFrame(frame);
         return;
       }
@@ -433,52 +525,36 @@ export function useRaceLoop() {
         swapPendingRef.current = false;
 
         curr = stepRaceSimulation(curr, dtSec, input);
-        // Apply live online peer state updates, incoming knockdowns, and seamless bot takeover on disconnect
-        if (curr.hasLiveHumanPeer) {
-          const disc = disconnectedPeersRef.current;
-          const remotes = remoteStatesRef.current;
+        // Apply live online peer state updates, finishes, knockdowns, and seamless bot takeover on disconnect
+        if (curr.hasLiveHumanPeer || wasLiveOnlineRaceRef.current) {
           const incKd = pendingKnockdownRef.current;
           pendingKnockdownRef.current = null;
-          let changed = false;
-          const updatedSkaters = curr.skaters.map((sk) => {
-            if (sk.isPlayer && incKd && (!incKd.victimPlayerId || incKd.victimPlayerId === cloudUserId || incKd.victimSkaterId === 'player')) {
-              changed = true;
-              return { ...sk, fallRemaining: Math.max(sk.fallRemaining ?? 0, 1.3), fallCause: 'knockdown' as const };
-            }
-            if (!sk.isRemoteHuman || !sk.remotePlayerId) return sk;
-            if (disc.has(sk.remotePlayerId)) {
-              changed = true;
-              return { ...sk, isRemoteHuman: false };
-            }
-            const st = remotes.get(sk.remotePlayerId);
-            if (!st) return sk;
-            changed = true;
-            return {
-              ...sk,
-              distanceM: sk.distanceM + (st.distanceM - sk.distanceM) * 0.45,
-              sAlongOval: st.sAlongOval,
-              lateralOffsetM: sk.lateralOffsetM + (st.lateralOffsetM - sk.lateralOffsetM) * 0.45,
-              lane: st.lane,
-              speedMs: st.speedMs,
-              fallRemaining: st.fallRemaining > 0 ? st.fallRemaining : sk.fallRemaining,
-            };
+          curr = applyRemotePeerUpdates(curr, {
+            dtSec,
+            nowMs: now,
+            myRoomPlayerId: myRoomPlayerIdRef.current,
+            remoteStates: remoteStatesRef.current,
+            remoteFinishes: remoteFinishesRef.current,
+            disconnectedPeers: disconnectedPeersRef.current,
+            pendingKnockdown: incKd,
           });
-          if (changed) {
-            const anyRemoteLeft = updatedSkaters.some((s) => s.isRemoteHuman);
-            curr = { ...curr, skaters: updatedSkaters, hasLiveHumanPeer: anyRemoteLeft };
-          }
-          const me = curr.skaters.find((s) => s.isPlayer);
-          if (me) {
-            onlineClientRef.current?.sendRaceState({
-              t: curr.raceClockSec,
-              distanceM: me.distanceM,
-              sAlongOval: me.sAlongOval,
-              lateralOffsetM: me.lateralOffsetM,
-              lane: me.lane,
-              speedMs: me.speedMs,
-              fallRemaining: me.fallRemaining ?? 0,
-              finished: curr.phase === 'finished',
-            });
+          if (
+            curr.hasLiveHumanPeer &&
+            (curr.phase === 'running' || curr.phase === 'photofinish' || curr.phase === 'finished')
+          ) {
+            const me = curr.skaters.find((s) => s.isPlayer);
+            if (me) {
+              onlineClientRef.current?.sendRaceState({
+                t: curr.raceClockSec,
+                distanceM: me.distanceM,
+                sAlongOval: me.sAlongOval,
+                lateralOffsetM: me.lateralOffsetM,
+                lane: me.lane,
+                speedMs: me.speedMs,
+                fallRemaining: me.fallRemaining ?? 0,
+                finished: curr.phase === 'finished',
+              });
+            }
           }
         }
         simRef.current = curr;
@@ -574,13 +650,21 @@ export function useRaceLoop() {
           platformService.gameplayStop();
 
           const result = commitFinish(curr, ghostBufferRef.current);
-          if (curr.hasLiveHumanPeer) {
+          if (curr.hasLiveHumanPeer || wasLiveOnlineRaceRef.current) {
             const me = curr.skaters.find((s) => s.isPlayer);
             onlineClientRef.current?.sendFinish({
               finishTimeSec: me?.finishTimeSec ?? null,
               disqualified: curr.phase === 'dq',
               sprintPoints: me?.sprintPoints ?? 0,
             });
+            if (closeOnlineTimerRef.current !== null) {
+              window.clearTimeout(closeOnlineTimerRef.current);
+            }
+            closeOnlineTimerRef.current = window.setTimeout(() => {
+              closeOnlineTimerRef.current = null;
+              onlineClientRef.current?.close();
+              onlineClientRef.current = null;
+            }, 1500);
           }
           wonRef.current = result.wonMatchup;
           setRecordedGhost(result.recordedGhost);
@@ -704,6 +788,10 @@ export function useRaceLoop() {
     matchmakingState,
     matchmakingCountdownSec,
     onlineTransport,
+    matchedPeerName,
+    matchedLane,
+    searchingCount,
+    wasLiveOnlineRace,
     skipMatchmaking,
     activeRaceSession,
   };

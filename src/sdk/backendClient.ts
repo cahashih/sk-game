@@ -244,9 +244,20 @@ export interface OnlineStatusResponse {
   serverTimeMs: number;
 }
 
+function makePresenceId(): string {
+  const bytes = new Uint8Array(6);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return `tab_${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+}
+
 export class BackendClient {
   private token: string | null = readStoredToken();
   private userId: string | null = null;
+  private readonly presenceId: string = makePresenceId();
 
   public getToken(): string | null {
     return this.token ?? readStoredToken();
@@ -347,10 +358,13 @@ export class BackendClient {
   }
 
   public async fetchOnlineStatus(): Promise<OnlineStatusResponse | null> {
-    const res = await requestJson<OnlineStatusResponse>('/api/online/status', {
-      method: 'GET',
-      token: this.getToken(),
-    });
+    const res = await requestJson<OnlineStatusResponse>(
+      `/api/online/status?presence=1&pid=${encodeURIComponent(this.presenceId)}`,
+      {
+        method: 'GET',
+        token: this.getToken(),
+      }
+    );
     if (res.offline || !res.data || !res.data.ok) return null;
     return res.data;
   }

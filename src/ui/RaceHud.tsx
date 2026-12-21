@@ -307,7 +307,9 @@ export function RaceHud({
           {simState.hasLiveHumanPeer && (
             <span className="hud-live-pill" data-testid="hud-live-badge">
               <i className="hud-live-pill__dot" aria-hidden="true" />
-              {t(lang, 'online.liveBadge')}
+              {duelRival?.isRemoteHuman && duelRival.name
+                ? `${t(lang, 'online.liveBadge')} · ${duelRival.name}`
+                : t(lang, 'online.liveBadge')}
             </span>
           )}
           {sessionKind === 'event_official' && (

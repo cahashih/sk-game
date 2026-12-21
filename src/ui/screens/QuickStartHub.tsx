@@ -86,7 +86,7 @@ export function QuickStartHub({
   useEffect(() => {
     const tick = window.setInterval(() => setNowMs(Date.now()), 1000);
     void refreshOnlineStatus();
-    const poll = window.setInterval(() => void refreshOnlineStatus(), 25_000);
+    const poll = window.setInterval(() => void refreshOnlineStatus(), 10_000);
     return () => {
       window.clearInterval(tick);
       window.clearInterval(poll);

@@ -10,6 +10,7 @@ export interface MatchTransport {
 
 export interface MatchmakerOptions {
   rankExpandMs?: number;
+  exactMatchMs?: number;
   fallbackMs?: number;
   tickMs?: number;
   cleanupDelayMs?: number;
@@ -89,7 +90,7 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 export class Matchmaker {
-  private readonly rankExpandMs: number;
+  private readonly exactMatchMs: number;
   private readonly fallbackMs: number;
   private readonly cleanupDelayMs: number;
   private readonly startLeadMs: number;
@@ -101,10 +102,10 @@ export class Matchmaker {
   private readonly tickTimer: ReturnType<typeof setInterval>;
 
   constructor(opts: MatchmakerOptions = {}) {
-    this.rankExpandMs = opts.rankExpandMs ?? 2000;
-    this.fallbackMs = opts.fallbackMs ?? 3500;
+    this.exactMatchMs = opts.exactMatchMs ?? opts.rankExpandMs ?? 2500;
+    this.fallbackMs = opts.fallbackMs ?? 12_000;
     this.cleanupDelayMs = opts.cleanupDelayMs ?? 30_000;
-    this.startLeadMs = opts.startLeadMs ?? 1200;
+    this.startLeadMs = opts.startLeadMs ?? 1000;
     this.maxStateRatePerSec = opts.maxStateRatePerSec ?? 25;
     const tickMs = opts.tickMs ?? 200;
     this.tickTimer = setInterval(() => this.tick(), tickMs);
@@ -214,7 +215,7 @@ export class Matchmaker {
         : undefined;
     const { rank, order } = parseRankOrder(typeof msg.rank === 'string' ? msg.rank : undefined);
 
-    const queueKey = `${stadiumId}|${distanceId}|${lapLengthM}|${category}`;
+    const queueKey = distanceId;
     const entry: QueueEntry = {
       socket,
       playerId,
@@ -233,13 +234,18 @@ export class Matchmaker {
     };
 
     const existing = this.queues.get(queueKey) ?? [];
-    // Deduplicate same playerId
-    const filtered = existing.filter((e) => e.playerId !== playerId && e.socket !== socket);
+    // Deduplicate only by socket so two browser tabs / devices on the same account can match
+    const filtered = existing.filter((e) => e.socket !== socket);
     filtered.push(entry);
     this.queues.set(queueKey, filtered);
     this.socketToQueueKey.set(socket, queueKey);
 
-    safeSend(socket, { type: 'mm_searching', queueKey, position: filtered.length });
+    safeSend(socket, {
+      type: 'mm_searching',
+      queueKey,
+      position: filtered.length,
+      queuedCount: filtered.length,
+    });
     this.tryMatchQueue(queueKey, Date.now());
   }
 
@@ -266,8 +272,13 @@ export class Matchmaker {
 
   private isCompatible(a: QueueEntry, b: QueueEntry, nowMs: number): boolean {
     const waited = Math.max(nowMs - a.joinedAtMs, nowMs - b.joinedAtMs);
-    if (waited >= this.rankExpandMs) return true;
-    return Math.abs(a.rankOrder - b.rankOrder) <= 2;
+    if (waited >= this.exactMatchMs) return true;
+    return (
+      a.stadiumId === b.stadiumId &&
+      a.lapLengthM === b.lapLengthM &&
+      a.category === b.category &&
+      Math.abs(a.rankOrder - b.rankOrder) <= 2
+    );
   }
 
   private tryMatchQueue(queueKey: string, nowMs: number): void {
@@ -355,9 +366,10 @@ export class Matchmaker {
 
     const peersMap = new Map<string, RoomPeer>();
     entries.forEach((e, idx) => {
+      const peerId = peersMap.has(e.playerId) ? `${e.playerId}#${idx + 1}` : e.playerId;
       const peer: RoomPeer = {
         socket: e.socket,
-        playerId: e.playerId,
+        playerId: peerId,
         name: e.name,
         faceId: e.faceId,
         suitColorHex: e.suitColorHex,
@@ -409,6 +421,7 @@ export class Matchmaker {
         category: room.category,
         seed,
         startAtServerMs,
+        startInMs: this.startLeadMs,
         you: {
           playerId: selfPeer.playerId,
           name: selfPeer.name,

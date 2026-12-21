@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { DISTANCES_CONFIG } from '../../config/distances';
 import { t } from '../../i18n';
 import { FinishViewer } from '../race/FinishViewer';
 import { useRaceLoop } from '../race/useRaceLoop';
@@ -51,6 +52,10 @@ function RaceAttempt({
     matchmakingState,
     matchmakingCountdownSec,
     onlineTransport,
+    matchedPeerName,
+    matchedLane,
+    searchingCount,
+    wasLiveOnlineRace,
     skipMatchmaking,
     activeRaceSession,
   } = useRaceLoop();
@@ -98,10 +103,17 @@ function RaceAttempt({
 
       {matchmakingState === 'searching' && (
         <div className="modal-layer" data-testid="online-matchmaking-overlay">
-          <div className="panel" style={{ padding: '20px 24px', textAlign: 'center', maxWidth: 320 }}>
+          <div className="panel" style={{ padding: '20px 24px', textAlign: 'center', maxWidth: 340 }}>
             <h2 className="panel__title" style={{ marginBottom: 8 }}>
               {t(career.lang, 'online.searchingTitle')}
             </h2>
+            <p style={{ margin: '0 0 6px', fontSize: 12, opacity: 0.9 }}>
+              {t(career.lang, 'online.searchingMeta', {
+                distance: t(career.lang, DISTANCES_CONFIG[simState.distanceId].nameKey),
+                lap: Math.round(simState.geometry.lapLengthM),
+                count: searchingCount,
+              })}
+            </p>
             <p style={{ margin: '0 0 10px', fontSize: 13, opacity: 0.85 }}>
               {t(career.lang, 'online.searchingHint', { sec: matchmakingCountdownSec.toFixed(1) })}
             </p>
@@ -128,6 +140,30 @@ function RaceAttempt({
         </div>
       )}
 
+      {matchmakingState === 'matched' && (
+        <div className="modal-layer" data-testid="online-matched-overlay">
+          <div className="panel" style={{ padding: '20px 24px', textAlign: 'center', maxWidth: 340 }}>
+            <h2 className="panel__title" style={{ marginBottom: 8 }}>
+              {t(career.lang, 'online.matchedTitle')}
+            </h2>
+            <p style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 700 }}>
+              {t(career.lang, 'online.matchedVs', {
+                name: matchedPeerName ?? 'Skater',
+                lane: t(
+                  career.lang,
+                  matchedLane === 'outer' ? 'race.laneOuterShort' : 'race.laneInnerShort'
+                ),
+              })}
+            </p>
+            {onlineTransport && (
+              <span className="chip chip--green" data-testid="online-matched-transport">
+                {t(career.lang, onlineTransport === 'ws' ? 'online.transportWs' : 'online.transportSse')}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {resultsReady && simState.phase === 'finished' && (
         <FinishViewer
           officialTime={officialTime}
@@ -145,7 +181,7 @@ function RaceAttempt({
           summary={lastRaceSummary}
           recordedGhost={recordedGhost}
           sessionKind={activeRaceSession?.kind}
-          isLiveOnlineRace={Boolean(simState.hasLiveHumanPeer)}
+          isLiveOnlineRace={Boolean(simState.hasLiveHumanPeer || wasLiveOnlineRace)}
           eventRank={activeRaceSession?.lastEventRank ?? null}
           eventTotal={activeRaceSession?.lastEventTotal ?? null}
           onRetryRewarded={onRestart}

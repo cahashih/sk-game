@@ -274,9 +274,24 @@ export async function createSkatingServer(opts: ServerOptions = {}) {
     closed: boolean;
   }
   const sseClients = new Map<string, SseClientRecord>();
+  const recentLobbyClients = new Map<string, number>();
+  const LOBBY_PRESENCE_TTL_MS = 45_000;
+  const pruneLobbyClients = (nowMs: number): number => {
+    for (const [key, lastSeen] of recentLobbyClients.entries()) {
+      if (nowMs - lastSeen > LOBBY_PRESENCE_TTL_MS) {
+        recentLobbyClients.delete(key);
+      }
+    }
+    return recentLobbyClients.size;
+  };
   const getOnlineCount = (): number => {
+    const activeLobbyCount = pruneLobbyClients(Date.now());
     const stats = matchmaker.getStats();
-    return Math.max(wss.clients.size + sseClients.size, stats.queued + stats.activeRoomPeers);
+    return Math.max(
+      wss.clients.size + sseClients.size,
+      stats.queued + stats.activeRoomPeers,
+      activeLobbyCount
+    );
   };
 
   wss.on('connection', (socket, req) => {
@@ -345,13 +360,25 @@ export async function createSkatingServer(opts: ServerOptions = {}) {
       }
 
       if (method === 'GET' && pathname === '/api/online/status') {
+        const now = Date.now();
+        const presence = parsedUrl.searchParams.get('presence');
+        const session = getAuth(req);
+        if (presence === '1' || session) {
+          const rawPid = parsedUrl.searchParams.get('pid') ?? '';
+          const cleanPid = /^[a-zA-Z0-9_-]{1,64}$/.test(rawPid) ? rawPid : '';
+          const presenceKey =
+            cleanPid ||
+            session?.userId ||
+            `${req.socket.remoteAddress ?? 'anon'}|${String(req.headers['user-agent'] ?? '').slice(0, 40)}`;
+          recentLobbyClients.set(presenceKey, now);
+        }
         const stats = matchmaker.getStats();
         sendJson(req, res, 200, {
           ok: true,
           onlinePlayers: getOnlineCount(),
           queued: stats.queued,
           activeRooms: stats.rooms,
-          serverTimeMs: Date.now(),
+          serverTimeMs: now,
         });
         return;
       }

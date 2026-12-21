@@ -881,7 +881,10 @@
     "playersOnline": "{n} в сети",
     "raceResultLive": "Онлайн-забег",
     "transportWs": "Прямой канал",
-    "transportSse": "HTTP-канал"
+    "transportSse": "HTTP-канал",
+    "matchedTitle": "Соперник найден!",
+    "matchedVs": "Против {name} · {lane}",
+    "searchingMeta": "{distance} · овал {lap} м · в очереди: {count}"
   },
   "cloud": {
     "saved": "Сохранено в облаке",
