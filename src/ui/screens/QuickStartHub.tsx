@@ -12,7 +12,7 @@ import { t } from '../../i18n';
 import { isHighFatigue } from '../../meta/careerLogic';
 import type { EventDto } from '../../sdk/backendClient';
 import { useGameStore } from '../../store/gameStore';
-import { ART } from '../art';
+import { applyArenaFallback, ART, arenaMediaUrl } from '../art';
 import { click } from '../click';
 import { ArtIcon } from '../components/ArtIcon';
 import { AthleteRatings, CampusHeader } from '../components/CampusHeader';
@@ -422,10 +422,15 @@ export function QuickStartHub({
               onClick={openSetup}
             >
               <img
-                src={stadium.media.localPath}
+                key={stadium.id}
+                src={arenaMediaUrl(stadium.media.localPath)}
                 alt=""
                 className="plaque__thumb"
+                width={640}
+                height={360}
+                decoding="async"
                 draggable={false}
+                onError={(e) => applyArenaFallback(e.currentTarget, stadium.media.fallbackSvgPath)}
               />
               <span className="plaque__course">
                 <span>{t(lang, stadium.cityKey)}</span>
@@ -471,10 +476,17 @@ export function QuickStartHub({
               <>
                 <div className="plaque hub-event-preview">
                   <img
-                    src={featuredStadium.media.localPath}
+                    key={featuredStadium.id}
+                    src={arenaMediaUrl(featuredStadium.media.localPath)}
                     alt=""
                     className="plaque__thumb"
+                    width={640}
+                    height={360}
+                    decoding="async"
                     draggable={false}
+                    onError={(e) =>
+                      applyArenaFallback(e.currentTarget, featuredStadium.media.fallbackSvgPath)
+                    }
                   />
                   <span className="plaque__course">
                     <span>{t(lang, featuredEvent.nameKey)}</span>

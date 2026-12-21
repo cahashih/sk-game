@@ -4,7 +4,7 @@ import { MAP_STADIUMS } from '../../config/stadiums';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
 import type { StadiumConfig, StadiumRegionId } from '../../types/domain';
-import { ART } from '../art';
+import { ART, arenaMediaUrl } from '../art';
 import { click } from '../click';
 import { ArenaCard } from '../components/ArenaCard';
 import { ArenaRibbon } from '../components/ArenaRibbon';
@@ -104,7 +104,7 @@ export function StadiumsMap({ onSelectForRace, onOpenEvents, onBack, onOpenCaree
     MAP_STADIUMS[0];
 
   const mediaSrc = (stadium: StadiumConfig): string =>
-    failedMedia[stadium.id] ? stadium.media.fallbackSvgPath : stadium.media.localPath;
+    arenaMediaUrl(failedMedia[stadium.id] ? stadium.media.fallbackSvgPath : stadium.media.localPath);
 
   const onFailed = (id: string) =>
     setFailedMedia((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
@@ -208,7 +208,15 @@ export function StadiumsMap({ onSelectForRace, onOpenEvents, onBack, onOpenCaree
                   data-testid={`map-pin-${stadium.id}`}
                   onClick={click(() => focusArena(stadium))}
                 >
-                  <img src={mediaSrc(stadium)} alt="" draggable={false} />
+                  <img
+                    src={mediaSrc(stadium)}
+                    alt=""
+                    width={640}
+                    height={360}
+                    decoding="async"
+                    draggable={false}
+                    onError={() => onFailed(stadium.id)}
+                  />
                   <span>
                     <b>{t(lang, stadium.cityKey)}</b>
                     <small className="tabular-nums">
@@ -232,7 +240,15 @@ export function StadiumsMap({ onSelectForRace, onOpenEvents, onBack, onOpenCaree
               className={`chip world-chip--mini${previewStadium.id === stadium.id ? ' is-focused' : ''}`}
               onClick={click(() => focusArena(stadium))}
             >
-              <img src={mediaSrc(stadium)} alt="" draggable={false} />
+              <img
+                src={mediaSrc(stadium)}
+                alt=""
+                width={640}
+                height={360}
+                decoding="async"
+                draggable={false}
+                onError={() => onFailed(stadium.id)}
+              />
               {t(lang, stadium.cityKey)}
             </button>
           ))}

@@ -21,7 +21,7 @@ import { t } from '../../i18n';
 import { isBladeBendMatched, isHighFatigue } from '../../meta/careerLogic';
 import { useGameStore } from '../../store/gameStore';
 import type { CameraPreference, DistanceId, SkaterCategory } from '../../types/domain';
-import { ART, GEAR_SLOT_ICON_PATH } from '../art';
+import { ART, arenaMediaUrl, GEAR_SLOT_ICON_PATH } from '../art';
 import { click } from '../click';
 import { ArtIcon } from '../components/ArtIcon';
 import { distanceTileLabel } from '../labels';
@@ -98,7 +98,9 @@ export function RaceSetupModal({
   const isCustomLength = !TRACK_PRESETS.some((preset) => preset.lengthM === trackLengthM);
   const showCustomField = isCustomLength || isCustomInputInvalid;
   const stadiumUnlocked = career.unlockedStadiumIds.includes(stadium.id);
-  const photoSrc = photoFailed ? stadium.media.fallbackSvgPath : stadium.media.localPath;
+  const photoSrc = arenaMediaUrl(
+    photoFailed ? stadium.media.fallbackSvgPath : stadium.media.localPath
+  );
 
   // Focus the dialog on open, hand focus back on close, close on Escape / backdrop click.
   useEffect(() => {
@@ -173,6 +175,9 @@ export function RaceSetupModal({
               <img
                 src={photoSrc}
                 alt={t(lang, stadium.nameKey)}
+                width={640}
+                height={360}
+                decoding="async"
                 draggable={false}
                 onError={() => setPhotoFailed(true)}
               />

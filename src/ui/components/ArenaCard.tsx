@@ -49,8 +49,12 @@ export function ArenaCard({ stadium, src, onFailed, onSelectForRace, onOpenEvent
     <aside className="panel arena-card" data-testid="arena-preview-card">
       <div className="arena-card__photo">
         <img
+          key={stadium.id}
           src={src}
           alt={t(lang, stadium.nameKey)}
+          width={640}
+          height={360}
+          decoding="async"
           draggable={false}
           onError={() => onFailed(stadium.id)}
         />

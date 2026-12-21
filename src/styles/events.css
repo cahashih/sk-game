@@ -37,13 +37,17 @@
 
 .event-card__media {
   position: relative;
+  flex: 0 0 auto;
   aspect-ratio: 16 / 9;
   width: 100%;
+  min-height: 140px;
   overflow: hidden;
   background: #071934;
 }
 
 .event-card__media img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -295,8 +299,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 10px;
-  margin-bottom: 8px;
+  padding: 5px 8px;
+  margin-bottom: 0;
   border-radius: 12px;
   background: linear-gradient(120deg, rgba(180, 83, 9, 0.35), rgba(15, 23, 42, 0.72));
   border: 1px solid rgba(250, 204, 21, 0.45);

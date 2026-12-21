@@ -11,7 +11,7 @@ import {
   type EventLeaderboardResponse,
 } from '../../sdk/backendClient';
 import { useGameStore } from '../../store/gameStore';
-import { ART } from '../art';
+import { applyArenaFallback, ART, arenaMediaUrl } from '../art';
 import { EventConfirmModal } from '../components/EventConfirmModal';
 import { ModalPortal } from '../components/ModalPortal';
 import { ScreenFrame } from '../components/ScreenFrame';
@@ -207,9 +207,13 @@ export function EventsScreen({ onStartRace, onBack, onOpenCareer, onOpenEvsk }: 
               >
                 <div className="event-card__media">
                   <img
-                    src={stadium.media.localPath}
+                    src={arenaMediaUrl(stadium.media.localPath)}
                     alt={t(lang, stadium.nameKey)}
+                    width={640}
+                    height={360}
+                    decoding="async"
                     draggable={false}
+                    onError={(e) => applyArenaFallback(e.currentTarget, stadium.media.fallbackSvgPath)}
                   />
                   <span className={`chip event-card__rhythm event-card__rhythm--${ev.rhythm}`}>
                     {t(lang, rhythmLabelKey(ev.rhythm))}

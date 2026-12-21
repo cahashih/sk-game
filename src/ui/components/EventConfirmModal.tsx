@@ -5,6 +5,7 @@ import { getStadiumById } from '../../config/stadiums';
 import { t } from '../../i18n';
 import type { EventDto } from '../../sdk/backendClient';
 import { useGameStore } from '../../store/gameStore';
+import { applyArenaFallback, arenaMediaUrl } from '../art';
 import { ModalPortal } from './ModalPortal';
 
 export interface EventConfirmModalProps {
@@ -61,10 +62,14 @@ export function EventConfirmModal({
 
         <div className="event-modal__info">
           <img
-            src={stadium.media.localPath}
+            src={arenaMediaUrl(stadium.media.localPath)}
             alt={t(lang, stadium.nameKey)}
             className="event-modal__thumb"
+            width={640}
+            height={360}
+            decoding="async"
             draggable={false}
+            onError={(e) => applyArenaFallback(e.currentTarget, stadium.media.fallbackSvgPath)}
           />
           <div>
             <div className="event-modal__name">{t(lang, event.nameKey)}</div>

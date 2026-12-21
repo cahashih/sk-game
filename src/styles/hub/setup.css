@@ -19,16 +19,21 @@
 }
 
 .setup-banner__photo {
+  position: relative;
+  flex: 0 0 auto;
   width: calc(226 * var(--u));
   min-width: 110px;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 3px solid rgba(190, 235, 255, 0.88);
   border-radius: calc(14 * var(--u));
+  background: #071934;
   box-shadow: 0 6px 14px rgba(2, 6, 23, 0.5);
 }
 
 .setup-banner__photo img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;

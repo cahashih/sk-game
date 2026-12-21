@@ -69,6 +69,9 @@ export function ArenaRibbon({ focusedId, focusArena, mediaSrc, onFailed }: Props
                   <img
                     src={mediaSrc(stadium)}
                     alt={t(lang, stadium.nameKey)}
+                    width={640}
+                    height={360}
+                    decoding="async"
                     draggable={false}
                     onError={() => onFailed(stadium.id)}
                   />

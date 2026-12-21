@@ -964,6 +964,8 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
     );
     expect(stadiumsHtml).toContain('data-testid="stadium-card-yard_sshor"');
     expect(stadiumsHtml).toContain('data-testid="arena-evsk-class"');
+    expect(stadiumsHtml).toContain('?v=');
+    expect(stadiumsHtml).toContain('width="640"');
     expect(RAW_KEY_RE.test(stadiumsHtml)).toBe(false);
 
     const lbHtml = renderToStaticMarkup(

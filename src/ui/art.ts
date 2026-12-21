@@ -79,6 +79,20 @@ export function playerAvatarPath(category: 'men' | 'women', equippedSuitId: stri
   return category === 'women' ? ART.avatar('female') : ART.avatar('player');
 }
 
+export const ARENA_MEDIA_VERSION = '20261221b';
+
+/** Appends a cache-busting query string so browsers revalidate updated arena WebPs. */
+export function arenaMediaUrl(path: string): string {
+  return path.includes('?') ? path : `${path}?v=${ARENA_MEDIA_VERSION}`;
+}
+
+/** One-shot DOM fallback to the bundled SVG card when a WebP fails to decode/load. */
+export function applyArenaFallback(img: HTMLImageElement, fallbackSvgPath: string): void {
+  if (img.dataset.fallbackApplied === '1') return;
+  img.dataset.fallbackApplied = '1';
+  img.src = arenaMediaUrl(fallbackSvgPath);
+}
+
 /** Portrait for any sprite skin: the national kits map onto their own portraits. */
 export function avatarForSkin(skin: SkaterSkinId): string {
   if (skin === 'rival' || skin === 'rival_female') return ART.avatar('rival_navy');
