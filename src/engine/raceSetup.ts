@@ -59,7 +59,8 @@ export function createInitialSkaterRuntime(
   startS: number,
   canonicalTotalS: number,
   startLane: LaneId,
-  initialZoneOverride?: InitialZoneCrossoverOverride
+  initialZoneOverride?: InitialZoneCrossoverOverride,
+  finishLineS = 0
 ): SkaterRuntimeMeta {
   const inZone = isInCrossoverZone(geometry, startS);
   const computedPass1Ratio = inZone
@@ -73,6 +74,7 @@ export function createInitialSkaterRuntime(
 
   return {
     startS,
+    finishLineS,
     canonicalTotalS,
     coveredCanonicalS: 0,
     crossoverPasses,
@@ -172,19 +174,27 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
   const skaterProfiles: Record<string, SkaterProfile> = {};
   const skaterRuntime: Record<string, SkaterRuntimeMeta> = {};
 
+  let startDraw: RaceSimulationState['startDraw'];
+  let hasLiveHumanPeer = false;
+
   if (params.distanceId === 'mass_start') {
     const packSize = distCfg.packSize;
+    const playerPackSlot = clamp(Math.floor(params.playerPackSlot ?? 0), 0, packSize - 1);
+    startDraw = { kind: 'mass_start', packSlot: playerPackSlot, packSize };
     for (let i = 0; i < packSize; i += 1) {
-      const isPlayer = i === 0;
-      const id = isPlayer ? 'player' : `rival_${i}`;
+      const isPlayer = i === playerPackSlot;
+      const id = isPlayer ? 'player' : `rival_${i === 0 ? playerPackSlot : i}`;
+      const remoteSlot = !isPlayer ? params.remoteHumanSlots?.[id] : undefined;
+      if (remoteSlot) hasLiveHumanPeer = true;
       const profile = isPlayer
         ? params.playerProfile
         : makeVariantProfile(
             params.opponentProfile,
             id,
-            `${params.opponentProfile.name} #${i}`,
+            remoteSlot?.name ?? `${params.opponentProfile.name} #${i + 1}`,
             FIELD.packStrength + (i % 4) * FIELD.packSpread
           );
+      if (remoteSlot?.suitColorHex) profile.suitColorHex = remoteSlot.suitColorHex;
       const lat = Math.min(geometry.laneWidthM - FIELD.edge, i * FIELD.packSpacing);
       skaterProfiles[id] = profile;
       skaterRuntime[id] = createInitialSkaterRuntime(
@@ -192,27 +202,67 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
         params.distanceId,
         0,
         layout.targetDistanceM,
-        'inner'
+        'inner',
+        undefined,
+        0
       );
       skaterRuntime[id].targetLaneBaseM = lat;
+      const skState = createSkaterState(
+        id,
+        profile.name,
+        isPlayer,
+        false,
+        undefined,
+        'inner',
+        0,
+        layout.targetDistanceM,
+        layout.totalLaps,
+        lat,
+        geometry.lapLengthM
+      );
+      skState.packSlot = i;
+      if (isPlayer) {
+        skState.isHuman = true;
+      } else if (remoteSlot) {
+        skState.isHuman = true;
+        skState.isRemoteHuman = true;
+        skState.remotePlayerId = remoteSlot.playerId;
+      }
+      skaters.push(skState);
+    }
+    if (params.ghostRun) {
+      skaterRuntime.ghost = createInitialSkaterRuntime(
+        geometry,
+        params.distanceId,
+        0,
+        layout.targetDistanceM,
+        'outer',
+        undefined,
+        0
+      );
       skaters.push(
         createSkaterState(
-          id,
-          profile.name,
-          isPlayer,
+          'ghost',
+          params.ghostRun.playerName,
           false,
+          true,
           undefined,
-          'inner',
+          'outer',
           0,
           layout.targetDistanceM,
           layout.totalLaps,
-          lat,
+          getLaneLateralOffsetM(geometry, 'outer'),
           geometry.lapLengthM
         )
       );
     }
   } else if (params.distanceId === 'team_pursuit') {
     const perTeam = distCfg.skatersPerTeam;
+    const playerStraight = params.playerStartStraight ?? 'finish';
+    const playerBaseS = playerStraight === 'finish' ? 0 : geometry.lapLengthM / 2;
+    const oppBaseS = playerStraight === 'finish' ? geometry.lapLengthM / 2 : 0;
+    startDraw = { kind: 'team_pursuit', straight: playerStraight };
+
     for (let i = 0; i < perTeam; i += 1) {
       const isPlayer = i === 0;
       const id = isPlayer ? 'player' : `player_${i + 1}`;
@@ -225,7 +275,7 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
             FIELD.teamStrength - i * FIELD.teamSpread
           );
       const startOffsetM = i * FIELD.teamSpacing;
-      const startS = normalizeS(-startOffsetM, geometry.lapLengthM);
+      const startS = normalizeS(playerBaseS - startOffsetM, geometry.lapLengthM);
       const totalCanS = layout.targetDistanceM + startOffsetM;
       skaterProfiles[id] = profile;
       skaterRuntime[id] = createInitialSkaterRuntime(
@@ -233,34 +283,39 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
         params.distanceId,
         startS,
         totalCanS,
-        'inner'
+        'inner',
+        undefined,
+        playerBaseS
       );
-      skaters.push(
-        createSkaterState(
-          id,
-          profile.name,
-          isPlayer,
-          false,
-          'player',
-          'inner',
-          startS,
-          totalCanS,
-          layout.totalLaps,
-          0,
-          geometry.lapLengthM
-        )
+      const skState = createSkaterState(
+        id,
+        profile.name,
+        isPlayer,
+        false,
+        'player',
+        'inner',
+        startS,
+        totalCanS,
+        layout.totalLaps,
+        0,
+        geometry.lapLengthM
       );
+      if (isPlayer) skState.isHuman = true;
+      skaters.push(skState);
     }
     for (let i = 0; i < perTeam; i += 1) {
       const id = `opponent_${i + 1}`;
+      const remoteSlot = i === 0 ? params.remoteHumanSlots?.opponent_1 : undefined;
+      if (remoteSlot) hasLiveHumanPeer = true;
       const profile = makeVariantProfile(
         params.opponentProfile,
         id,
-        `${params.opponentProfile.name} #${i + 1}`,
+        remoteSlot?.name ?? `${params.opponentProfile.name} #${i + 1}`,
         FIELD.teamStrength - i * FIELD.teamSpread
       );
+      if (remoteSlot?.suitColorHex) profile.suitColorHex = remoteSlot.suitColorHex;
       const startOffsetM = i * FIELD.teamSpacing;
-      const startS = normalizeS(geometry.lapLengthM / 2 - startOffsetM, geometry.lapLengthM);
+      const startS = normalizeS(oppBaseS - startOffsetM, geometry.lapLengthM);
       const totalCanS = layout.targetDistanceM + startOffsetM;
       skaterProfiles[id] = profile;
       skaterRuntime[id] = createInitialSkaterRuntime(
@@ -268,18 +323,50 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
         params.distanceId,
         startS,
         totalCanS,
-        'inner'
+        'inner',
+        undefined,
+        oppBaseS
+      );
+      const skState = createSkaterState(
+        id,
+        profile.name,
+        false,
+        false,
+        'opponent',
+        'inner',
+        startS,
+        totalCanS,
+        layout.totalLaps,
+        0,
+        geometry.lapLengthM
+      );
+      if (remoteSlot) {
+        skState.isHuman = true;
+        skState.isRemoteHuman = true;
+        skState.remotePlayerId = remoteSlot.playerId;
+      }
+      skaters.push(skState);
+    }
+    if (params.ghostRun) {
+      skaterRuntime.ghost = createInitialSkaterRuntime(
+        geometry,
+        params.distanceId,
+        oppBaseS,
+        layout.targetDistanceM,
+        'inner',
+        undefined,
+        oppBaseS
       );
       skaters.push(
         createSkaterState(
-          id,
-          profile.name,
+          'ghost',
+          params.ghostRun.playerName,
           false,
-          false,
+          true,
           'opponent',
           'inner',
-          startS,
-          totalCanS,
+          oppBaseS,
+          layout.targetDistanceM,
           layout.totalLaps,
           0,
           geometry.lapLengthM
@@ -289,6 +376,11 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
   } else {
     const playerLane: LaneId = params.playerStartLane ?? 'inner';
     const oppLane: LaneId = oppositeLane(playerLane);
+    startDraw = {
+      kind: 'paired',
+      lane: playerLane,
+      armband: getArmbandForStartLane(playerLane),
+    };
 
     const playerStartS = playerLane === 'inner' ? layout.innerStartS : layout.outerStartS;
     const playerCanonS =
@@ -310,37 +402,50 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
       playerStartS,
       playerCanonS,
       playerLane,
-      playerInitialOverride
+      playerInitialOverride,
+      0
     );
-    skaters.push(
-      createSkaterState(
-        'player',
-        params.playerProfile.name,
-        true,
-        false,
-        undefined,
-        playerLane,
-        playerStartS,
-        layout.targetDistanceM,
-        playerTotalLaps,
-        getLaneLateralOffsetM(geometry, playerLane),
-        geometry.lapLengthM
-      )
+    const playerState = createSkaterState(
+      'player',
+      params.playerProfile.name,
+      true,
+      false,
+      undefined,
+      playerLane,
+      playerStartS,
+      layout.targetDistanceM,
+      playerTotalLaps,
+      getLaneLateralOffsetM(geometry, playerLane),
+      geometry.lapLengthM
     );
+    playerState.isHuman = true;
+    skaters.push(playerState);
 
-    skaterProfiles.opponent = params.opponentProfile;
-    skaterRuntime.opponent = createInitialSkaterRuntime(
-      geometry,
-      params.distanceId,
-      oppStartS,
-      oppCanonS,
-      oppLane,
-      oppInitialOverride
-    );
-    skaters.push(
-      createSkaterState(
+    const omitBot = Boolean(params.omitBotOpponent && params.ghostRun && !params.remoteHumanSlots?.opponent);
+    if (!omitBot) {
+      const remoteOpp = params.remoteHumanSlots?.opponent;
+      if (remoteOpp) hasLiveHumanPeer = true;
+      const oppProfile = remoteOpp
+        ? {
+            ...params.opponentProfile,
+            name: remoteOpp.name,
+            faceId: remoteOpp.faceId,
+            suitColorHex: remoteOpp.suitColorHex ?? params.opponentProfile.suitColorHex,
+          }
+        : params.opponentProfile;
+      skaterProfiles.opponent = oppProfile;
+      skaterRuntime.opponent = createInitialSkaterRuntime(
+        geometry,
+        params.distanceId,
+        oppStartS,
+        oppCanonS,
+        oppLane,
+        oppInitialOverride,
+        0
+      );
+      const oppState = createSkaterState(
         'opponent',
-        params.opponentProfile.name,
+        oppProfile.name,
         false,
         false,
         undefined,
@@ -350,8 +455,14 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
         oppTotalLaps,
         getLaneLateralOffsetM(geometry, oppLane),
         geometry.lapLengthM
-      )
-    );
+      );
+      if (remoteOpp) {
+        oppState.isHuman = true;
+        oppState.isRemoteHuman = true;
+        oppState.remotePlayerId = remoteOpp.playerId;
+      }
+      skaters.push(oppState);
+    }
 
     if (params.ghostRun) {
       const ghostStartS = oppLane === 'inner' ? layout.innerStartS : layout.outerStartS;
@@ -364,7 +475,8 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
         ghostStartS,
         ghostCanonS,
         oppLane,
-        oppInitialOverride
+        oppInitialOverride,
+        0
       );
       skaters.push(
         createSkaterState(
@@ -409,6 +521,8 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
     skaters,
     events: [],
     lastReactionSec: null,
+    startDraw,
+    hasLiveHumanPeer,
     _internal: {
       seed,
       rngState: rngAfterHold,
@@ -430,6 +544,10 @@ export function createRaceSimulation(params: RaceInitParams): RaceSimulationStat
   // Stable identities are independent of race order and visible atlas slots.
   const selected = faceIndex(params.playerProfile.faceId);
   skaters.forEach((sk, index) => {
+    if (sk.isRemoteHuman && params.remoteHumanSlots?.[sk.id]?.faceId !== undefined) {
+      sk.faceId = faceIndex(params.remoteHumanSlots[sk.id].faceId);
+      return;
+    }
     const offset = 1 + ((seed + index - 1) % (FACES.length - 1));
     sk.faceId = sk.isGhost || sk.isPlayer ? selected : (selected + offset) % FACES.length;
   });

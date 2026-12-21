@@ -69,6 +69,9 @@ jobs:
       - name: Run unit & compliance tests
         run: npm test
 
+      - name: Build backend & multiplayer server
+        run: npm run build:server
+
       - name: Build VK Games bundle & ZIP
         run: npm run build:vk
 
@@ -131,6 +134,10 @@ jobs:
             -e "ssh $SSH_OPTS" \
             infra/ "$VPS_USER@$VPS_HOST:${APP_DIR}infra/"
 
+          rsync -avz \
+            -e "ssh $SSH_OPTS" \
+            dist-server/server.mjs "$VPS_USER@$VPS_HOST:${APP_DIR}server.mjs"
+
           ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" "sudo bash ${APP_DIR}infra/deploy-vps.sh ${TARGET_ENV} && grep -q '<div id=\"root\">' ${WEB_DIR}index.html && ! grep -q '/sdk.js' ${WEB_DIR}index.html"
 
       - name: Post-deploy HTTPS Smoke Check (Prod)
@@ -156,6 +163,9 @@ jobs:
           fi
           curl -fsS https://sk-game.pblaze.ru/vk-icon-256.png > /dev/null
           curl -fsS https://sk-game.pblaze.ru/arenas/manifest.json > /dev/null
+          HEALTH=$(curl -fsS https://sk-game.pblaze.ru/api/health)
+          echo "Backend health: $HEALTH"
+          python3 -c "import sys,json; d=json.loads(sys.argv[1]); assert d.get('ok') is True, d" "$HEALTH"
           RUNTIME=$(curl -fsS https://sk-game.pblaze.ru/sk-runtime.json)
           echo "Runtime config: $RUNTIME"
           python3 -c "import sys,json; d=json.loads(sys.argv[1]); assert d.get('env') == 'prod' and d.get('allowDirectAccess') is False, d" "$RUNTIME"

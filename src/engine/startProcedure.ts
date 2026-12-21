@@ -42,14 +42,20 @@ function resetSkatersForFalseStart(
   const nextRuntime: Record<string, SkaterRuntimeMeta> = {};
   const nextSkaters = skaters.map((s) => {
     const rt = runtime[s.id];
-    const startLane = s.armband === 'white' ? 'inner' : 'outer';
+    const startLane =
+      distanceId === 'mass_start' || distanceId === 'team_pursuit'
+        ? 'inner'
+        : s.armband === 'white'
+          ? 'inner'
+          : 'outer';
     const freshRt = createInitialSkaterRuntime(
       geometry,
       distanceId,
       rt.startS,
       rt.canonicalTotalS,
       startLane,
-      rt.initialZoneOverride
+      rt.initialZoneOverride,
+      rt.finishLineS
     );
     freshRt.targetLaneBaseM = rt.targetLaneBaseM;
     freshRt.obstructionWarnings = rt.obstructionWarnings;

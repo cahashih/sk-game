@@ -45,6 +45,8 @@ export interface PlatformInitInfo {
   isMock: boolean;
   isMobile: boolean;
   playerName: string | null;
+  playerUniqueId?: string | null;
+  playerAvatar?: string | null;
 }
 
 export interface ExtendedMockOverlay extends MockOverlayState {
@@ -326,6 +328,32 @@ export function sanitizeCareerState(raw: unknown, fallback: CareerState): Career
     }
   }
 
+  const eventTrophies = Array.isArray(candidate.eventTrophies)
+    ? candidate.eventTrophies
+        .filter((t): t is NonNullable<CareerState['eventTrophies']>[number] => {
+          return (
+            isPlainObject(t) &&
+            typeof t.eventId === 'string' &&
+            t.eventId.length > 0 &&
+            typeof t.templateId === 'string' &&
+            typeof t.stadiumId === 'string' &&
+            typeof t.trophyId === 'string' &&
+            typeof t.rank === 'number' &&
+            Number.isFinite(t.rank) &&
+            t.rank >= 1
+          );
+        })
+        .slice(0, 100)
+    : [...(fallback.eventTrophies ?? [])];
+
+  const claimedEventRewardIds = Array.isArray(candidate.claimedEventRewardIds)
+    ? Array.from(
+        new Set(
+          candidate.claimedEventRewardIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+        )
+      ).slice(0, 500)
+    : [...(fallback.claimedEventRewardIds ?? [])];
+
   return {
     ...fallback,
     version: 1,
@@ -381,6 +409,8 @@ export function sanitizeCareerState(raw: unknown, fallback: CareerState): Career
     stadiumRecords,
     savedGhosts,
     earnedEvskBadges,
+    eventTrophies,
+    claimedEventRewardIds,
   };
 }
 
@@ -417,6 +447,8 @@ export class PlatformService {
     isMock: true,
     isMobile: false,
     playerName: null,
+    playerUniqueId: null,
+    playerAvatar: null,
   };
 
   private pauseReasons = new Set<PauseReason>();
@@ -501,6 +533,8 @@ export class PlatformService {
       isMock: this.bridge.isMock(),
       isMobile: this.bridge.isMobileOrTablet(),
       playerName: this.bridge.getPlayerName(),
+      playerUniqueId: this.bridge.getPlayerUniqueId?.() ?? null,
+      playerAvatar: this.bridge.getPlayerAvatar?.() ?? null,
     };
     this.initialized = true;
     return this.initInfo;

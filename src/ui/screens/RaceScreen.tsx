@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { t } from '../../i18n';
 import { FinishViewer } from '../race/FinishViewer';
 import { useRaceLoop } from '../race/useRaceLoop';
 import { RaceHud } from '../RaceHud';
@@ -6,6 +7,7 @@ import { ResultsScreen } from './ResultsScreen';
 
 export interface RaceScreenProps {
   onExitToHub: () => void;
+  onExitToEvents?: () => void;
   onRaceEndedChange?: (ended: boolean) => void;
   /** Leaves the race for the workshop (offered on the results when the blades are worn). */
   onExitToWorkshop?: () => void;
@@ -18,6 +20,7 @@ export function RaceScreen(props: RaceScreenProps) {
 
 function RaceAttempt({
   onExitToHub,
+  onExitToEvents,
   onExitToWorkshop,
   onRaceEndedChange,
   onRestart,
@@ -45,6 +48,9 @@ function RaceAttempt({
     world,
     resultsReady,
     recordedGhost,
+    matchmakingState,
+    skipMatchmaking,
+    activeRaceSession,
   } = useRaceLoop();
   const officialTime =
     simState.phase === 'finished' ? (lastRaceSummary?.finishTimeSec ?? undefined) : undefined;
@@ -83,9 +89,31 @@ function RaceAttempt({
         effectiveMuted={effectiveMuted}
         cameraPref={simState.cameraPref}
         isMobileViewport={isMobileViewport}
+        sessionKind={activeRaceSession?.kind}
         {...controls}
         onExitRace={onExitToHub}
       />
+
+      {matchmakingState === 'searching' && (
+        <div className="modal-layer" data-testid="online-matchmaking-overlay">
+          <div className="panel" style={{ padding: '20px 24px', textAlign: 'center', maxWidth: 320 }}>
+            <h2 className="panel__title" style={{ marginBottom: 8 }}>
+              {t(career.lang, 'online.searchingTitle')}
+            </h2>
+            <p style={{ margin: '0 0 14px', fontSize: 13, opacity: 0.85 }}>
+              {t(career.lang, 'online.searchingHint')}
+            </p>
+            <button
+              type="button"
+              className="gbtn gbtn--green"
+              data-testid="btn-skip-matchmaking"
+              onClick={skipMatchmaking}
+            >
+              {t(career.lang, 'online.startWithBots')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {resultsReady && simState.phase === 'finished' && (
         <FinishViewer
@@ -103,8 +131,12 @@ function RaceAttempt({
           simState={simState}
           summary={lastRaceSummary}
           recordedGhost={recordedGhost}
+          sessionKind={activeRaceSession?.kind}
+          eventRank={activeRaceSession?.lastEventRank ?? null}
+          eventTotal={activeRaceSession?.lastEventTotal ?? null}
           onRetryRewarded={onRestart}
           onRaceAgain={onRestart}
+          onOpenEvents={onExitToEvents ?? onExitToHub}
           onBackToHub={onExitToHub}
           onOpenWorkshop={onExitToWorkshop}
         />

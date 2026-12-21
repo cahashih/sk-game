@@ -1,5 +1,6 @@
-import { Lock } from 'lucide-react';
+import { Lock, Trophy } from 'lucide-react';
 import { soundEngine } from '../../audio/SoundEngine';
+import { EVENTS_CATALOG } from '../../config/eventsCatalog';
 import { EVSK_RANKS, getStadiumEffectiveMaxRank } from '../../config/evsk';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
@@ -13,19 +14,25 @@ interface Props {
   src: string;
   onFailed: (id: string) => void;
   onSelectForRace: () => void;
+  onOpenEvents?: () => void;
 }
 function iceLabelKey(stadium: StadiumConfig): string {
   return `workshop.bend${stadium.iceHardness[0].toUpperCase()}${stadium.iceHardness.slice(1)}`;
 }
 
-export function ArenaCard({ stadium, src, onFailed, onSelectForRace }: Props) {
+export function ArenaCard({ stadium, src, onFailed, onSelectForRace, onOpenEvents }: Props) {
   const career = useGameStore((s) => s.career);
   const selectStadium = useGameStore((s) => s.selectStadium);
   const unlockStadium = useGameStore((s) => s.unlockStadium);
+  const eventsCatalog = useGameStore((s) => s.eventsCatalog);
   const lang = career.lang;
   const unlocked = career.unlockedStadiumIds.includes(stadium.id);
   const selected = career.selectedStadiumId === stadium.id;
   const maxRank = getStadiumEffectiveMaxRank(stadium);
+  const liveEvent = eventsCatalog?.active.find((e) => e.stadiumId === stadium.id);
+  const upcomingEvent = eventsCatalog?.upcoming.find((e) => e.stadiumId === stadium.id);
+  const homeTemplate = EVENTS_CATALOG.find((e) => e.stadiumId === stadium.id);
+  const eventLabelKey = liveEvent?.nameKey ?? upcomingEvent?.nameKey ?? homeTemplate?.nameKey;
   return (
     <aside className="panel arena-card" data-testid="arena-preview-card">
       <div className="arena-card__photo">
@@ -107,6 +114,27 @@ export function ArenaCard({ stadium, src, onFailed, onSelectForRace }: Props) {
           license: stadium.media.license,
         })}
       </div>
+
+      {eventLabelKey && (
+        <div className="arena-event-strip" data-testid="arena-event-strip">
+          <div className="arena-event-strip__info">
+            <small>
+              {t(lang, liveEvent ? 'events.badgeLiveHere' : upcomingEvent ? 'events.badgeSoonHere' : 'events.homeCup')}
+            </small>
+            <b>{t(lang, eventLabelKey)}</b>
+          </div>
+          {onOpenEvents && (
+            <button
+              type="button"
+              className="gbtn gbtn--gold gbtn--sm"
+              onClick={click(onOpenEvents)}
+            >
+              <Trophy size={13} />
+              {t(lang, 'nav.events')}
+            </button>
+          )}
+        </div>
+      )}
 
       {unlocked ? (
         <button

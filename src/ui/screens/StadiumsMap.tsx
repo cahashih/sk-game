@@ -12,6 +12,7 @@ import { ScreenFrame } from '../components/ScreenFrame';
 
 export interface StadiumsMapProps {
   onSelectForRace: () => void;
+  onOpenEvents?: () => void;
   onBack?: () => void;
   onOpenCareer?: () => void;
   onOpenEvsk?: () => void;
@@ -71,9 +72,10 @@ export function declutterPinPositions(
 }
 
 /** Screen 5 — interactive map of all 34 rinks with the glossy arena card (VISUAL_SPEC §4). */
-export function StadiumsMap({ onSelectForRace, onBack, onOpenCareer, onOpenEvsk }: StadiumsMapProps) {
+export function StadiumsMap({ onSelectForRace, onOpenEvents, onBack, onOpenCareer, onOpenEvsk }: StadiumsMapProps) {
   const career = useGameStore((s) => s.career);
   const selectStadium = useGameStore((s) => s.selectStadium);
+  const byStadium = useGameStore((s) => s.eventsCatalog?.byStadium);
 
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('all');
   const [focusedId, setFocusedId] = useState<string>(career.selectedStadiumId);
@@ -157,6 +159,9 @@ export function StadiumsMap({ onSelectForRace, onBack, onOpenCareer, onOpenEvsk 
             const unlocked = career.unlockedStadiumIds.includes(stadium.id);
             const selected = career.selectedStadiumId === stadium.id;
             const focused = previewStadium.id === stadium.id;
+            const evBadge = byStadium?.[stadium.id];
+            const hasActiveEv = Boolean(evBadge && evBadge.activeEventIds.length > 0);
+            const hasUpcomingEv = Boolean(evBadge && evBadge.upcomingEventIds.length > 0);
             return (
               <button
                 key={stadium.id}
@@ -181,6 +186,11 @@ export function StadiumsMap({ onSelectForRace, onBack, onOpenCareer, onOpenEvsk 
                   />
                   <circle cx="12" cy="12" r="4.6" className="pin__dot" />
                 </svg>
+                {hasActiveEv ? (
+                  <span className="pin__event-dot" data-testid={`pin-event-active-${stadium.id}`} aria-hidden="true" />
+                ) : hasUpcomingEv ? (
+                  <span className="pin__event-dot pin__event-dot--upcoming" aria-hidden="true" />
+                ) : null}
                 <span className="pin__label">{t(lang, stadium.cityKey)}</span>
               </button>
             );
@@ -235,6 +245,7 @@ export function StadiumsMap({ onSelectForRace, onBack, onOpenCareer, onOpenEvsk 
         src={mediaSrc(previewStadium)}
         onFailed={onFailed}
         onSelectForRace={onSelectForRace}
+        onOpenEvents={onOpenEvents}
       />
 
       <ArenaRibbon focusedId={previewStadium.id} {...{ focusArena, mediaSrc, onFailed }} />

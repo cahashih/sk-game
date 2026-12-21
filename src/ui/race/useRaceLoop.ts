@@ -19,8 +19,14 @@ import { RaceModels } from '../../render/raceModels';
 import { RaceWorld } from '../../render/raceWorld';
 import { OvalRenderer } from '../../render/OvalRenderer';
 import { platformService } from '../../sdk/platform';
+import {
+  OnlineRaceClient,
+  type RemoteKnockdownMessage,
+  type RemoteRaceStateMessage,
+  type RoomStartMessage,
+} from '../../sdk/onlineRaceClient';
 import { useGameStore } from '../../store/gameStore';
-import type { FootSide, GhostRun, PaceMode, RaceSimulationState } from '../../types/domain';
+import type { FootSide, GhostRun, PaceMode, RaceSimulationState, RemoteHumanSlotConfig } from '../../types/domain';
 import { nextCamera } from './cameraOptions';
 import { commitFinish } from './commitFinish';
 import { createInitialSimFromStore, preloadRaceArtPlan } from './prepareRace';
@@ -34,10 +40,31 @@ export function useRaceLoop() {
   const effectiveMuted = useGameStore((s) => s.effectiveMuted);
   const activeGhost = useGameStore((s) => s.activeGhost);
   const lastRaceSummary = useGameStore((s) => s.lastRaceSummary);
+  const activeRaceSession = useGameStore((s) => s.activeRaceSession);
+  const cloudSyncStatus = useGameStore((s) => s.cloudSyncStatus);
+  const cloudUserId = useGameStore((s) => s.cloudUserId);
   const toggleMute = useGameStore((s) => s.toggleMute);
   const setCameraPref = useGameStore((s) => s.setCameraPref);
 
   const [initialRace] = useState(createInitialSimFromStore);
+  const shouldMatchmake =
+    activeRaceSession?.kind !== 'event_official' &&
+    activeRaceSession?.kind !== 'event_warmup' &&
+    !activeGhost &&
+    cloudSyncStatus !== 'offline' &&
+    typeof window !== 'undefined' &&
+    typeof WebSocket !== 'undefined' &&
+    import.meta.env.MODE !== 'test';
+
+  const [matchmakingState, setMatchmakingState] = useState<'searching' | 'ready'>(() =>
+    shouldMatchmake ? 'searching' : 'ready'
+  );
+  const onlineClientRef = useRef<OnlineRaceClient | null>(null);
+  const remoteStatesRef = useRef<Map<string, RemoteRaceStateMessage>>(new Map());
+  const pendingKnockdownRef = useRef<RemoteKnockdownMessage | null>(null);
+  const disconnectedPeersRef = useRef<Set<string>>(new Set());
+  const matchmakingRef = useRef<'searching' | 'ready'>(shouldMatchmake ? 'searching' : 'ready');
+  matchmakingRef.current = matchmakingState;
 
   const [simState, setSimState] = useState<RaceSimulationState>(initialRace.sim);
   const [powerPct, setPowerPct] = useState<number>(STEADY[initialRace.sim.distanceId] ?? POWER.cruise);
@@ -95,6 +122,77 @@ export function useRaceLoop() {
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Optional live online matchmaking for regular races (3.5s server fallback to bots)
+  useEffect(() => {
+    if (!shouldMatchmake) return;
+    let disposed = false;
+    const client = new OnlineRaceClient({
+      onRoomStart: (msg: RoomStartMessage) => {
+        if (disposed) return;
+        const remoteSlots: Record<string, RemoteHumanSlotConfig> = {};
+        msg.peers.forEach((peer) => {
+          remoteSlots[peer.playerId] = {
+            playerId: peer.playerId,
+            name: peer.name,
+            faceId: peer.faceId,
+            suitColorHex: peer.suitColorHex,
+            lane: peer.lane,
+            packSlot: peer.packSlot,
+            teamId: peer.teamId,
+          };
+        });
+        const rebuilt = createInitialSimFromStore(0, {
+          seed: msg.seed,
+          playerStartLane: msg.you.lane,
+          playerPackSlot: msg.you.packSlot,
+          playerStartStraight: msg.you.startStraight,
+          remoteHumanSlots: remoteSlots,
+          omitBotOpponent: msg.distanceId !== 'mass_start' && msg.distanceId !== 'team_pursuit',
+        });
+        simRef.current = rebuilt.sim;
+        ghostBufferRef.current = rebuilt.ghostBuffer;
+        setSimState(rebuilt.sim);
+        setMatchmakingState('ready');
+      },
+      onFallbackBots: () => {
+        if (disposed) return;
+        setMatchmakingState('ready');
+      },
+      onRaceState: (msg) => {
+        remoteStatesRef.current.set(msg.fromPlayerId, msg);
+      },
+      onKnockdown: (msg) => {
+        pendingKnockdownRef.current = msg;
+      },
+      onPeerDisconnected: (playerId) => {
+        disconnectedPeersRef.current.add(playerId);
+      },
+    });
+    onlineClientRef.current = client;
+    client.connectAndJoin({
+      playerId: cloudUserId,
+      name: career.playerName,
+      faceId: career.faces?.[career.category],
+      suitColorHex: art.suitColorHex,
+      rank: career.currentRank,
+      stadiumId: initialRace.sim.stadiumId,
+      distanceId: initialRace.sim.distanceId,
+      lapLengthM: Math.round(initialRace.sim.geometry.lapLengthM),
+      category: initialRace.sim.category,
+    });
+    return () => {
+      disposed = true;
+      client.cancel();
+      onlineClientRef.current = null;
+    };
+  }, [shouldMatchmake]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const skipMatchmaking = useCallback(() => {
+    onlineClientRef.current?.cancel();
+    onlineClientRef.current = null;
+    setMatchmakingState('ready');
   }, []);
 
   // The SDK already owns visibility, blur and ad subscriptions. Observe its combined pause state.
@@ -293,7 +391,7 @@ export function useRaceLoop() {
       const dtSec = Math.min(MAX_RACE_FRAME_SEC, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
 
-      if (!ready.current || pausedRef.current) {
+      if (!ready.current || pausedRef.current || matchmakingRef.current === 'searching') {
         rafId = window.requestAnimationFrame(frame);
         return;
       }
@@ -315,6 +413,54 @@ export function useRaceLoop() {
         swapPendingRef.current = false;
 
         curr = stepRaceSimulation(curr, dtSec, input);
+        // Apply live online peer state updates, incoming knockdowns, and seamless bot takeover on disconnect
+        if (curr.hasLiveHumanPeer) {
+          const disc = disconnectedPeersRef.current;
+          const remotes = remoteStatesRef.current;
+          const incKd = pendingKnockdownRef.current;
+          pendingKnockdownRef.current = null;
+          let changed = false;
+          const updatedSkaters = curr.skaters.map((sk) => {
+            if (sk.isPlayer && incKd && (!incKd.victimPlayerId || incKd.victimPlayerId === cloudUserId || incKd.victimSkaterId === 'player')) {
+              changed = true;
+              return { ...sk, fallRemaining: Math.max(sk.fallRemaining ?? 0, 1.3), fallCause: 'knockdown' as const };
+            }
+            if (!sk.isRemoteHuman || !sk.remotePlayerId) return sk;
+            if (disc.has(sk.remotePlayerId)) {
+              changed = true;
+              return { ...sk, isRemoteHuman: false };
+            }
+            const st = remotes.get(sk.remotePlayerId);
+            if (!st) return sk;
+            changed = true;
+            return {
+              ...sk,
+              distanceM: sk.distanceM + (st.distanceM - sk.distanceM) * 0.45,
+              sAlongOval: st.sAlongOval,
+              lateralOffsetM: sk.lateralOffsetM + (st.lateralOffsetM - sk.lateralOffsetM) * 0.45,
+              lane: st.lane,
+              speedMs: st.speedMs,
+              fallRemaining: st.fallRemaining > 0 ? st.fallRemaining : sk.fallRemaining,
+            };
+          });
+          if (changed) {
+            const anyRemoteLeft = updatedSkaters.some((s) => s.isRemoteHuman);
+            curr = { ...curr, skaters: updatedSkaters, hasLiveHumanPeer: anyRemoteLeft };
+          }
+          const me = curr.skaters.find((s) => s.isPlayer);
+          if (me) {
+            onlineClientRef.current?.sendRaceState({
+              t: curr.raceClockSec,
+              distanceM: me.distanceM,
+              sAlongOval: me.sAlongOval,
+              lateralOffsetM: me.lateralOffsetM,
+              lane: me.lane,
+              speedMs: me.speedMs,
+              fallRemaining: me.fallRemaining ?? 0,
+              finished: curr.phase === 'finished',
+            });
+          }
+        }
         simRef.current = curr;
         // A repeated thumb tap still works one-handed, but the cue stays on the opposite foot.
         if (side && (curr.phase === 'running' || curr.phase === 'photofinish')) {
@@ -338,6 +484,15 @@ export function useRaceLoop() {
           const curLang = langRef.current;
           for (const evt of newEvents) {
             if (evt.type === 'skater_knockdown') {
+              if (curr.hasLiveHumanPeer && evt.skaterId !== 'player') {
+                const victim = curr.skaters.find((s) => s.id === evt.skaterId);
+                onlineClientRef.current?.sendKnockdown({
+                  victimPlayerId: victim?.remotePlayerId,
+                  victimSkaterId: evt.skaterId,
+                  cause: 'knockdown',
+                  atSec: curr.raceClockSec,
+                });
+              }
               warn(
                 t(
                   curLang,
@@ -399,6 +554,14 @@ export function useRaceLoop() {
           platformService.gameplayStop();
 
           const result = commitFinish(curr, ghostBufferRef.current);
+          if (curr.hasLiveHumanPeer) {
+            const me = curr.skaters.find((s) => s.isPlayer);
+            onlineClientRef.current?.sendFinish({
+              finishTimeSec: me?.finishTimeSec ?? null,
+              disqualified: curr.phase === 'dq',
+              sprintPoints: me?.sprintPoints ?? 0,
+            });
+          }
           wonRef.current = result.wonMatchup;
           setRecordedGhost(result.recordedGhost);
           lastHudSyncMs = now;
@@ -518,5 +681,8 @@ export function useRaceLoop() {
     world,
     resultsReady,
     recordedGhost,
+    matchmakingState,
+    skipMatchmaking,
+    activeRaceSession,
   };
 }

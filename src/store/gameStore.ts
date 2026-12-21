@@ -34,6 +34,14 @@ import {
   upgradeAthleteStat,
 } from '../meta/careerLogic';
 import { extractGhostFromLocation } from '../sdk/ghostShare';
+import {
+  backendClient,
+  type ClaimAwardResponse,
+  type CloudSyncStatus,
+  type EventDto,
+  type EventsCatalogPayload,
+} from '../sdk/backendClient';
+import { mergeCareerStates } from '../meta/careerMerge';
 import { type PlatformInitInfo, type PlatformService, platformService } from '../sdk/platform';
 import type {
   AthleteStatKey,
@@ -42,9 +50,11 @@ import type {
   CareerState,
   CoachArchetypeId,
   DistanceId,
+  EventRhythm,
   EvskEvaluationResult,
   GhostRun,
   IapProductId,
+  LaneId,
   RewardedPlacementId,
   SkaterCategory,
   TrainingCampId,
@@ -85,6 +95,25 @@ export interface LastRaceSummary {
   doubleCoinsClaimed: boolean;
 }
 
+export interface ActiveRaceSession {
+  kind: 'regular' | 'event_warmup' | 'event_official';
+  eventId?: string;
+  templateId?: string;
+  nameKey?: string;
+  stadiumId?: string;
+  distanceId?: DistanceId;
+  lapLengthM?: number;
+  rhythm?: EventRhythm;
+  attemptToken?: string;
+  startLane?: LaneId;
+  packSlot?: number | null;
+  startStraight?: 'finish' | 'back' | null;
+  opponentGhost?: GhostRun | null;
+  opponentName?: string | null;
+  lastEventRank?: number | null;
+  lastEventTotal?: number | null;
+}
+
 export interface GameStoreState {
   career: CareerState;
   hydrated: boolean;
@@ -95,9 +124,22 @@ export interface GameStoreState {
   lastRaceSummary: LastRaceSummary | null;
   highFatigueWarning: boolean;
   lastErrorKey: string | null;
+  cloudSyncStatus: CloudSyncStatus;
+  cloudSaveRev: number;
+  cloudUserId: string | null;
+  eventsCatalog: EventsCatalogPayload | null;
+  activeRaceSession: ActiveRaceSession | null;
 
   hydrate: (platform?: PlatformServiceLike) => Promise<void>;
   persist: (flush?: boolean) => Promise<boolean>;
+  syncCloudNow: () => Promise<boolean>;
+  refreshEvents: () => Promise<EventsCatalogPayload | null>;
+  startRegularRace: () => void;
+  launchEventWarmup: (event: EventDto) => Promise<boolean>;
+  launchEventOfficial: (event: EventDto) => Promise<{ ok: boolean; error?: string }>;
+  claimEventAward: (eventId: string) => Promise<ClaimAwardResponse | null>;
+  setEventFinishInfo: (rank: number | null, total: number | null) => void;
+  clearRaceSession: () => void;
 
   upgradeStat: (stat: AthleteStatKey) => MetaActionResult<{ costCoins: number; newLevel: number }>;
   runTrainingCamp: (
@@ -149,8 +191,28 @@ const SHOP_REWARDED_FALLBACK_COINS = 100;
 export function createGameStore(initialPlatform: PlatformServiceLike = platformService) {
   let activePlatform: PlatformServiceLike = initialPlatform;
   let audioUnsub: (() => void) | null = null;
+  let cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
+  let onlineListenerBound = false;
+  let lastLocalSaveAt = 0;
 
   return create<GameStoreState>((set, get) => {
+    const scheduleCloudSync = (flush = false) => {
+      if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return;
+      if (!get().cloudUserId) return;
+      if (cloudSyncTimer) {
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = null;
+      }
+      if (flush) {
+        void get().syncCloudNow();
+        return;
+      }
+      cloudSyncTimer = setTimeout(() => {
+        cloudSyncTimer = null;
+        void get().syncCloudNow();
+      }, 1500);
+    };
+
     const applyResult = <TExtra>(
       result: MetaActionResult<TExtra>
     ): MetaActionResult<TExtra> => {
@@ -182,6 +244,11 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
       lastRaceSummary: null,
       highFatigueWarning: false,
       lastErrorKey: null,
+      cloudSyncStatus: 'offline',
+      cloudSaveRev: 0,
+      cloudUserId: null,
+      eventsCatalog: null,
+      activeRaceSession: null,
 
       hydrate: async (customPlatform?: PlatformServiceLike) => {
         if (customPlatform) {
@@ -228,10 +295,234 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
           highFatigueWarning: isHighFatigue(finalCareer.fatigue),
           lastErrorKey: null,
         });
+
+        // Non-blocking cloud session hydration & events fetch (never fails offline / in tests)
+        if (typeof window !== 'undefined' && import.meta.env.MODE !== 'test') {
+          if (!onlineListenerBound) {
+            onlineListenerBound = true;
+            window.addEventListener('online', () => {
+              void get().syncCloudNow();
+              void get().refreshEvents();
+            });
+          }
+
+          void (async () => {
+            const sp = new URLSearchParams(window.location.search || '');
+            const vkQuery = info.platform === 'vk' && window.location.search ? window.location.search : undefined;
+            const yandexUniqueId = info.platform === 'yandex' ? info.playerUniqueId : undefined;
+            const devUser = sp.get('devUser');
+            const session = await backendClient.initSession({
+              vkQuery,
+              yandexUniqueId,
+              devUser,
+              displayName: finalCareer.playerName,
+              avatarUrl: info.playerAvatar,
+            });
+            if (!session.ok || !session.userId) {
+              set({ cloudSyncStatus: 'offline' });
+              return;
+            }
+            set({ cloudUserId: session.userId, cloudSyncStatus: 'syncing' });
+
+            const remote = await backendClient.loadCloudSave();
+            if (remote.ok && remote.state) {
+              const merged = mergeCareerStates(
+                remote.state,
+                get().career,
+                remote.updatedAt,
+                lastLocalSaveAt || Date.now()
+              );
+              const nextCareer: CareerState = {
+                ...merged,
+                coins: INFINITE_COINS ? Math.max(merged.coins, INFINITE_COINS_AMOUNT) : merged.coins,
+              };
+              set({
+                career: nextCareer,
+                cloudSaveRev: remote.rev,
+                cloudSyncStatus: 'saved',
+                highFatigueWarning: isHighFatigue(nextCareer.fatigue),
+              });
+              void activePlatform.saveCareer(nextCareer, true);
+              void get().refreshEvents();
+            } else if (remote.ok) {
+              set({ cloudSaveRev: remote.rev });
+              await get().syncCloudNow();
+              void get().refreshEvents();
+            } else {
+              set({ cloudSyncStatus: 'offline' });
+            }
+          })();
+        }
       },
 
       persist: async (flush = false) => {
-        return activePlatform.saveCareer(get().career, flush);
+        lastLocalSaveAt = Date.now();
+        const saved = await activePlatform.saveCareer(get().career, flush);
+        scheduleCloudSync(flush);
+        return saved;
+      },
+
+      syncCloudNow: async () => {
+        if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return false;
+        if (!get().cloudUserId) {
+          const sp = new URLSearchParams(window.location.search || '');
+          const session = await backendClient.initSession({
+            displayName: get().career.playerName,
+            devUser: sp.get('devUser'),
+          });
+          if (!session.ok || !session.userId) {
+            set({ cloudSyncStatus: 'offline' });
+            return false;
+          }
+          set({ cloudUserId: session.userId });
+        }
+        set({ cloudSyncStatus: 'syncing' });
+        const res = await backendClient.putCloudSave(get().career, lastLocalSaveAt || Date.now());
+        if (!res.ok || !res.state) {
+          set({ cloudSyncStatus: 'offline' });
+          return false;
+        }
+        const nextCareer: CareerState = {
+          ...res.state,
+          coins: INFINITE_COINS ? Math.max(res.state.coins, INFINITE_COINS_AMOUNT) : res.state.coins,
+        };
+        set({
+          career: nextCareer,
+          cloudSaveRev: res.rev,
+          cloudSyncStatus: 'saved',
+          highFatigueWarning: isHighFatigue(nextCareer.fatigue),
+        });
+        return true;
+      },
+
+      refreshEvents: async () => {
+        const data = await backendClient.fetchEvents();
+        if (data) {
+          set({ eventsCatalog: data });
+        }
+        return data;
+      },
+
+      startRegularRace: () => {
+        set({ activeRaceSession: { kind: 'regular' }, lastErrorKey: null });
+      },
+
+      launchEventWarmup: async (event) => {
+        const res = await backendClient.startEventWarmup(event.eventId);
+        set({
+          activeRaceSession: {
+            kind: 'event_warmup',
+            eventId: event.eventId,
+            templateId: event.templateId,
+            nameKey: event.nameKey,
+            stadiumId: event.stadiumId,
+            distanceId: event.distanceId,
+            lapLengthM: event.lapLengthM,
+            rhythm: event.rhythm,
+            startLane: res.ok ? res.startLane : undefined,
+            packSlot: res.ok ? res.packSlot : undefined,
+            startStraight: res.ok ? res.startStraight : undefined,
+            opponentGhost: res.ok ? (res.opponentGhost ?? null) : null,
+            opponentName: res.ok ? (res.opponentName ?? null) : null,
+          },
+          lastErrorKey: null,
+        });
+        return true;
+      },
+
+      launchEventOfficial: async (event) => {
+        const career = get().career;
+        const res = await backendClient.startEventAttempt(event.eventId, {
+          playerName: career.playerName,
+          category: career.category,
+          currentRank: career.currentRank,
+        });
+        if (!res.ok || !res.attemptToken) {
+          const errKey =
+            res.error === 'attempt_already_used'
+              ? 'events.attemptUsedError'
+              : res.error === 'rank_too_low'
+                ? 'events.rankTooLow'
+                : res.offline
+                  ? 'events.offlineError'
+                  : 'errors.unknown';
+          set({ lastErrorKey: errKey });
+          void get().refreshEvents();
+          return { ok: false, error: res.error ?? 'failed' };
+        }
+        set({
+          activeRaceSession: {
+            kind: 'event_official',
+            eventId: event.eventId,
+            templateId: event.templateId,
+            nameKey: event.nameKey,
+            stadiumId: event.stadiumId,
+            distanceId: event.distanceId,
+            lapLengthM: event.lapLengthM,
+            rhythm: event.rhythm,
+            attemptToken: res.attemptToken,
+            startLane: res.startLane,
+            packSlot: res.packSlot,
+            startStraight: res.startStraight,
+            opponentGhost: res.opponentGhost ?? null,
+            opponentName: res.opponentName ?? null,
+            lastEventRank: null,
+            lastEventTotal: null,
+          },
+          lastErrorKey: null,
+        });
+        void get().refreshEvents();
+        return { ok: true };
+      },
+
+      claimEventAward: async (eventId) => {
+        const res = await backendClient.claimEventReward(eventId);
+        if (!res.ok) {
+          void get().refreshEvents();
+          return null;
+        }
+        const cur = get().career;
+        const bonusCoins = res.coins ?? 0;
+        const bonusRating = res.rating ?? 0;
+        const nextClaimed = Array.from(new Set([...(cur.claimedEventRewardIds ?? []), eventId]));
+        const nextTrophies = [...(cur.eventTrophies ?? [])];
+        if (res.trophyId && !nextTrophies.some((t) => t.eventId === eventId)) {
+          nextTrophies.unshift({
+            eventId,
+            templateId: res.templateId ?? '',
+            stadiumId: res.stadiumId ?? 'yard_sshor',
+            distanceId: res.distanceId ?? '500m',
+            rank: res.rank ?? 1,
+            totalParticipants: res.totalParticipants ?? 1,
+            tier: res.rewardTier ?? 'participant',
+            trophyId: res.trophyId,
+            awardedAt: res.claimedAt ?? Date.now(),
+          });
+        }
+        const updatedCoins = cur.coins + bonusCoins;
+        const nextCareer: CareerState = {
+          ...cur,
+          coins: INFINITE_COINS ? Math.max(updatedCoins, INFINITE_COINS_AMOUNT) : updatedCoins,
+          ratingPoints: cur.ratingPoints + bonusRating,
+          eventTrophies: nextTrophies,
+          claimedEventRewardIds: nextClaimed,
+        };
+        set({ career: nextCareer });
+        void get().persist(true);
+        void get().refreshEvents();
+        return res;
+      },
+
+      setEventFinishInfo: (rank, total) => {
+        set((state) => ({
+          activeRaceSession: state.activeRaceSession
+            ? { ...state.activeRaceSession, lastEventRank: rank, lastEventTotal: total }
+            : null,
+        }));
+      },
+
+      clearRaceSession: () => {
+        set({ activeRaceSession: null });
       },
 
       upgradeStat: (stat) => applyResult(upgradeAthleteStat(get().career, stat)),

@@ -49,6 +49,7 @@ export interface RaceHudProps {
   effectiveMuted: boolean;
   cameraPref: CameraPreference;
   isMobileViewport: boolean;
+  sessionKind?: 'regular' | 'event_warmup' | 'event_official';
   rivalSkins?: Readonly<Record<string, SkaterSkinId>>;
   nextFootSide?: FootSide;
   onPush: (side?: FootSide) => void;
@@ -129,6 +130,7 @@ export function RaceHud({
   effectiveMuted,
   cameraPref,
   isMobileViewport,
+  sessionKind,
   onPush,
   onSwapLane,
   onPaceChange,
@@ -210,6 +212,8 @@ export function RaceHud({
     simState.phase === 'ready' ||
     simState.phase === 'hold';
   const racing = simState.phase === 'running' || simState.phase === 'photofinish';
+  const showDrawBanner =
+    Boolean(simState.startDraw) && (preStart || (racing && simState.raceClockSec <= 2.5));
   const showPhase = simState.phase !== 'running' || simState.raceClockSec <= HUD_HINT.startSec;
   const control = simState.control;
   const turn = control?.turn ?? 'idle';
@@ -300,6 +304,21 @@ export function RaceHud({
           >
             {t(lang, 'race.lapShort')} <b>{lapText}</b>
           </span>
+          {simState.hasLiveHumanPeer && (
+            <span className="chip chip--red" data-testid="hud-live-badge" style={{ marginLeft: 6, fontSize: 10 }}>
+              {t(lang, 'online.liveBadge')}
+            </span>
+          )}
+          {sessionKind === 'event_official' && (
+            <span className="chip chip--amber" data-testid="hud-event-badge" style={{ marginLeft: 6, fontSize: 10 }}>
+              {t(lang, 'events.badgeOfficial')}
+            </span>
+          )}
+          {sessionKind === 'event_warmup' && (
+            <span className="chip chip--cyan" data-testid="hud-warmup-badge" style={{ marginLeft: 6, fontSize: 10 }}>
+              {t(lang, 'events.badgeWarmup')}
+            </span>
+          )}
         </div>
         <div className="race-progress" aria-hidden="true">
           <i
@@ -473,6 +492,41 @@ export function RaceHud({
             {isMobileViewport
               ? t(lang, 'race.controlsHintTouch', { count: POWER.launchTaps })
               : t(lang, 'race.controlsHintDesktop', { count: POWER.launchTaps })}
+          </span>
+        )}
+        {showDrawBanner && simState.startDraw && (
+          <span
+            className={`hud-chip hud-chip--draw${
+              simState.startDraw.kind === 'paired'
+                ? ` hud-chip--draw-${simState.startDraw.armband}`
+                : ''
+            }`}
+            data-testid="lane-draw-banner"
+          >
+            {simState.startDraw.kind === 'paired' && (
+              <i
+                className={`draw-dot draw-dot--${simState.startDraw.armband}`}
+                aria-hidden="true"
+              />
+            )}
+            {simState.startDraw.kind === 'paired'
+              ? t(
+                  lang,
+                  simState.startDraw.lane === 'inner'
+                    ? 'race.drawInnerWhite'
+                    : 'race.drawOuterRed'
+                )
+              : simState.startDraw.kind === 'mass_start'
+                ? t(lang, 'race.drawPackSlot', {
+                    slot: simState.startDraw.packSlot + 1,
+                    total: simState.startDraw.packSize,
+                  })
+                : t(
+                    lang,
+                    simState.startDraw.straight === 'finish'
+                      ? 'race.drawStraightFinish'
+                      : 'race.drawStraightBack'
+                  )}
           </span>
         )}
         {showFalseStartWarning && (

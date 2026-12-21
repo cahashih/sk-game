@@ -87,10 +87,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/chistye_prudy_500.webp',
       fallbackSvgPath: './arenas/chistye_prudy_500.svg',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:History_of_ice_sports_in_Moscow_07.jpg',
-      author: credits.chistye_prudy_500.author,
-      license: 'CC BY 4.0',
-      title: 'File:History of ice sports in Moscow 07.jpg',
+      sourceUrl: 'https://2gis.ru/moscow/gallery/geo/70030076996543132',
+      author: '2GIS Gallery (Chistye Prudy Rink, Moscow)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Chistye Prudy Ice Rink, Moscow (2GIS Gallery)',
     },
   },
   {
@@ -117,10 +117,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/kostroma_urozhay.webp',
       fallbackSvgPath: './arenas/kostroma_urozhay.svg',
-      sourceUrl: 'local:art-postcard',
-      author: 'Speed Skating Pro (3D Arena Postcard)',
-      license: 'CC0-1.0',
-      title: 'Urozhay Stadium (3D Arena Postcard)',
+      sourceUrl: 'https://2gis.ru/kostroma/gallery/firm/4785602885066116',
+      author: '2GIS Gallery (Urozhay Stadium, Karavaevo)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Urozhay Stadium, Kostroma (2GIS Gallery)',
     },
   },
   {
@@ -147,10 +147,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/yaroslavl_slavneft.webp',
       fallbackSvgPath: './arenas/yaroslavl_slavneft.svg',
-      sourceUrl: "https://commons.wikimedia.org/wiki/File:Shinnik_stadium,_Yaroslavl%27,_Russia.jpg",
-      author: 'Zac Allan.',
-      license: 'Public domain',
-      title: "File:Shinnik stadium, Yaroslavl', Russia.jpg",
+      sourceUrl: 'https://2gis.ru/yaroslavl/gallery/firm/70000001023915344',
+      author: '2GIS Gallery (Slavneft Stadium, Yaroslavl)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Slavneft Stadium, Yaroslavl (2GIS Gallery)',
     },
   },
   {
@@ -238,11 +238,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/cherepovets_stroitel.webp',
       fallbackSvgPath: './arenas/cherepovets_stroitel.svg',
-      sourceUrl:
-        'https://commons.wikimedia.org/wiki/File:137-18_%D0%A7%D0%B5%D1%80%D0%B5%D0%BF%D0%BE%D0%B2%D0%B5%D1%86,_%D1%81%D1%82%D0%B0%D0%B4%D0%B8%D0%BE%D0%BD_%D0%A1%D1%82%D1%80%D0%BE%D0%B8%D1%82%D0%B5%D0%BB%D1%8C.jpg',
-      author: credits.cherepovets_stroitel.author,
-      license: 'CC BY-SA 4.0',
-      title: credits.cherepovets_stroitel.title,
+      sourceUrl: 'https://2gis.ru/cherepovets/gallery/firm/70000001022422263',
+      author: '2GIS Gallery (Ulitsa Truda 3 / Stroitel, Cherepovets)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Stroitel / ChSU Stadium, Cherepovets (2GIS Gallery)',
     },
   },
   {
@@ -269,10 +268,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/kirov_dinamo.webp',
       fallbackSvgPath: './arenas/kirov_dinamo.svg',
-      sourceUrl: 'local:art-postcard',
-      author: 'Speed Skating Pro (3D Arena Postcard)',
-      license: 'CC0-1.0',
-      title: 'Dinamo Stadium (3D Arena Postcard)',
+      sourceUrl: 'https://2gis.ru/kirov/gallery/firm/70000001017327784',
+      author: '2GIS Gallery (Dinamo Stadium, Kirov)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Dinamo Stadium, Kirov (2GIS Gallery)',
     },
   },
   {
@@ -330,10 +329,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/monchegorsk_sever.webp',
       fallbackSvgPath: './arenas/monchegorsk_sever.svg',
-      sourceUrl: 'local:art-postcard',
-      author: 'Speed Skating Pro (3D Arena Postcard)',
-      license: 'CC0-1.0',
-      title: 'Monchegorsk SSHOR (3D Arena Postcard)',
+      sourceUrl: 'https://visit-imandra.ru/what-to-do/activies/posetit-katok-na-gorodskom-stadione.html',
+      author: 'visit-imandra.ru',
+      license: 'Editorial Reference',
+      title: 'Monchegorsk City Stadium Winter Aerial (visit-imandra.ru)',
     },
   },
   {
@@ -481,10 +480,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/nizhny_novgorod_trud.webp',
       fallbackSvgPath: './arenas/nizhny_novgorod_trud.svg',
-      sourceUrl: 'local:art-postcard',
-      author: 'Speed Skating Pro (3D Arena Postcard)',
-      license: 'CC0-1.0',
-      title: 'Trud Arena (3D Arena Postcard)',
+      sourceUrl: 'https://ru.wikipedia.org/wiki/%D0%A2%D1%80%D1%83%D0%B4_(%D1%81%D1%82%D0%B0%D0%B4%D0%B8%D0%BE%D0%BD,_%D0%9D%D0%B8%D0%B6%D0%BD%D0%B8%D0%B9_%D0%9D%D0%BE%D0%B2%D0%B3%D0%BE%D1%80%D0%BE%D0%B4)',
+      author: 'Wikimedia Commons (Trud Stadium, Nizhny Novgorod)',
+      license: 'CC BY-SA 4.0',
+      title: 'Trud Stadium, Nizhny Novgorod (Wikimedia Commons)',
     },
   },
   {
@@ -542,10 +541,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/spb_ingria.webp',
       fallbackSvgPath: './arenas/spb_ingria.svg',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:RUS-2016-Aerial-SPB-Petrovsky_Stadium.jpg',
-      author: 'Godot13',
-      license: 'CC BY-SA 4.0',
-      title: 'File:RUS-2016-Aerial-SPB-Petrovsky Stadium.jpg',
+      sourceUrl: 'https://2gis.ru/spb/gallery/firm/70000001021566715',
+      author: '2GIS Gallery (Shilkov Speed Skating Stadium, Saint Petersburg)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Shilkov Stadium, Saint Petersburg (2GIS Gallery)',
     },
   },
   {
@@ -602,10 +601,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/omsk_krasnaya_zvezda.webp',
       fallbackSvgPath: './arenas/omsk_krasnaya_zvezda.svg',
-      sourceUrl: 'local:art-postcard',
-      author: 'Speed Skating Pro (3D Arena Postcard)',
-      license: 'CC0-1.0',
-      title: 'Krasnaya Zvezda (3D Arena Postcard)',
+      sourceUrl: 'https://ru.wikipedia.org/wiki/%D0%9A%D1%80%D0%B0%D1%81%D0%BD%D0%B0%D1%8F_%D0%B7%D0%B2%D0%B5%D0%B7%D0%B4%D0%B0_(%D1%81%D1%82%D0%B0%D0%B4%D0%B8%D0%BE%D0%BD,_%D0%9E%D0%BC%D1%81%D0%BA)',
+      author: 'Wikipedia (Krasnaya Zvezda Stadium, Omsk)',
+      license: 'CC BY-SA 4.0',
+      title: 'Krasnaya Zvezda Stadium, Omsk (Wikipedia)',
     },
   },
   {
@@ -632,10 +631,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/tomsk_trud.webp',
       fallbackSvgPath: './arenas/tomsk_trud.svg',
-      sourceUrl: 'local:art-postcard',
-      author: 'Speed Skating Pro (3D Arena Postcard)',
-      license: 'CC0-1.0',
-      title: 'Trud Stadium Tomsk (3D Arena Postcard)',
+      sourceUrl: 'https://2gis.ru/tomsk/gallery/geo/70030076126861948',
+      author: '2GIS Gallery (Trud Stadium, Tomsk)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Trud Stadium, Tomsk (2GIS Gallery)',
     },
   },
   {
@@ -662,10 +661,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/barnaul_klevchenya.webp',
       fallbackSvgPath: './arenas/barnaul_klevchenya.svg',
-      sourceUrl: 'local:art-postcard',
-      author: 'Speed Skating Pro (3D Arena Postcard)',
-      license: 'CC0-1.0',
-      title: 'Klevchenya Oval (3D Arena Postcard)',
+      sourceUrl: 'https://2gis.ru/barnaul/gallery/firm/563478234443456',
+      author: '2GIS Gallery (Klevchenya Oval, Barnaul)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Klevchenya Oval, Barnaul (2GIS Gallery)',
     },
   },
   {
@@ -692,10 +691,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/chelyabinsk_molniya.webp',
       fallbackSvgPath: './arenas/chelyabinsk_molniya.svg',
-      sourceUrl: 'https://commons.wikimedia.org/wiki/File:Sports_arena_(13125585255).jpg',
-      author: 'Sergey Ksen',
-      license: 'CC BY 2.0',
-      title: 'File:Sports arena (13125585255).jpg',
+      sourceUrl: 'https://chelyabpsk.ru/',
+      author: 'chelyabpsk.ru (Uralskaya Molniya Architect Aerial)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Uralskaya Molniya Ice Palace, Chelyabinsk (chelyabpsk.ru)',
     },
   },
   {
@@ -722,10 +721,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/divnogorsk_sputnik.webp',
       fallbackSvgPath: './arenas/divnogorsk_sputnik.svg',
-      sourceUrl: 'local:art-postcard',
-      author: 'Speed Skating Pro (3D Arena Postcard)',
-      license: 'CC0-1.0',
-      title: 'Sputnik Stadium (3D Arena Postcard)',
+      sourceUrl: 'https://tur-ray.ru/divnogorsk-attractions.html',
+      author: 'tur-ray.ru',
+      license: 'Editorial Reference',
+      title: 'Sputnik Stadium, Divnogorsk (tur-ray.ru)',
     },
   },
   {
@@ -752,10 +751,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/chita_vysokogorye.webp',
       fallbackSvgPath: './arenas/chita_vysokogorye.svg',
-      sourceUrl: 'local:art-postcard',
-      author: 'Speed Skating Pro (3D Arena Postcard)',
-      license: 'CC0-1.0',
-      title: 'Vysokogorye High Oval (3D Arena Postcard)',
+      sourceUrl: 'https://2gis.ru/chita/gallery/firm/9007727535758911',
+      author: '2GIS Gallery (Vysokogorye Rink, Chita)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Vysokogorye High Oval, Chita (2GIS Gallery)',
     },
   },
   {
@@ -782,10 +781,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/khabarovsk_yunost.webp',
       fallbackSvgPath: './arenas/khabarovsk_yunost.svg',
-      sourceUrl: 'local:art-postcard',
-      author: 'Speed Skating Pro (3D Arena Postcard)',
-      license: 'CC0-1.0',
-      title: 'Yunost Far East (3D Arena Postcard)',
+      sourceUrl: 'https://ru.wikipedia.org/wiki/%D0%AE%D0%BD%D0%BE%D1%81%D1%82%D1%8C_(%D1%81%D1%82%D0%B0%D0%B4%D0%B8%D0%BE%D0%BD,_%D0%A5%D0%B0%D0%B1%D0%B0%D1%80%D0%BE%D0%B2%D1%81%D0%BA)',
+      author: 'Wikipedia (Yunost Stadium, Khabarovsk)',
+      license: 'CC BY-SA 4.0',
+      title: 'Yunost Stadium, Khabarovsk (Wikipedia)',
     },
   },
   {
@@ -812,11 +811,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/kolomna_center.webp',
       fallbackSvgPath: './arenas/kolomna_center.svg',
-      sourceUrl:
-        'https://commons.wikimedia.org/wiki/File:2016-02-11_-_Kolomna_Skating_Center_-_Photo_2.jpg',
-      author: 'Voltmetro',
-      license: 'CC0',
-      title: 'File:2016-02-11 - Kolomna Skating Center - Photo 2.jpg',
+      sourceUrl: 'https://commons.wikimedia.org/wiki/Category:Kolomna_Skating_Center',
+      author: 'Wikimedia Commons (Kolomna Skating Center)',
+      license: 'CC BY-SA 4.0',
+      title: 'Kolomna Skating Center Exterior (Wikimedia Commons)',
     },
   },
   {
@@ -843,10 +841,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     media: {
       localPath: './arenas/kemerovo_kuzbass.webp',
       fallbackSvgPath: './arenas/kemerovo_kuzbass.svg',
-      sourceUrl: 'local:art-postcard',
-      author: 'Speed Skating Pro (3D Arena Postcard)',
-      license: 'CC0-1.0',
-      title: 'LD Kuzbass (3D Arena Postcard)',
+      sourceUrl: 'https://ldk42.ru/',
+      author: 'ldk42.ru (Ice Palace Kuzbass)',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Ice Palace Kuzbass, Kemerovo (ldk42.ru)',
     },
   },
   {
@@ -874,10 +872,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
       localPath: './arenas/moscow_krylatskoye.webp',
       fallbackSvgPath: './arenas/moscow_krylatskoye.svg',
       sourceUrl:
-        'https://commons.wikimedia.org/wiki/File:2015-03-13_-_Krylatskoe_Ice_Palace_-_Photo_2.jpg',
-      author: 'Voltmetro',
-      license: 'CC0',
-      title: 'File:2015-03-13 - Krylatskoe Ice Palace - Photo 2.jpg',
+        'https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B0%D0%BD%D0%BE%D1%80%D0%B0%D0%BC%D0%B0_%D0%BA%D1%80%D1%8B%D0%BB%D0%B0%D1%82%D1%81%D0%BA%D0%BE%D0%B3%D0%BE.jpg',
+      author: 'Ice.sport.center',
+      license: 'CC BY-SA 4.0',
+      title: credits.moscow_krylatskoye.title,
     },
   },
   {
@@ -967,10 +965,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
       localPath: './arenas/heerenveen_thialf.webp',
       fallbackSvgPath: './arenas/heerenveen_thialf.svg',
       sourceUrl:
-        'https://commons.wikimedia.org/wiki/File:2015_World_Single_Distance_Speed_Skating_Championships,_Thialf_Heerenveen.jpg',
-      author: 'Sander.v.Ginkel',
+        'https://commons.wikimedia.org/wiki/File:Thialf_ice_stadium,_Heerenveen,_June_2019_01.jpg',
+      author: 'OlafJanssen',
       license: 'CC BY-SA 4.0',
-      title: 'File:2015 World Single Distance Speed Skating Championships, Thialf Heerenveen.jpg',
+      title: 'File:Thialf ice stadium, Heerenveen, June 2019 01.jpg',
     },
   },
   {
@@ -998,10 +996,10 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
       localPath: './arenas/calgary_oval.webp',
       fallbackSvgPath: './arenas/calgary_oval.svg',
       sourceUrl:
-        'https://commons.wikimedia.org/wiki/File:Olympic_Oval_Long_Track_%E2%80%93_Calgary_(CAN).jpg',
-      author: 'Ucalgaryoval',
-      license: 'CC BY-SA 4.0',
-      title: 'File:Olympic Oval Long Track – Calgary (CAN).jpg',
+        'https://commons.wikimedia.org/wiki/File:Alberta_IMG_5145_(17140237540).jpg',
+      author: 'Willem van Valkenburg',
+      license: 'CC BY 2.0',
+      title: 'File:Alberta IMG 5145 (17140237540).jpg',
     },
   },
   {

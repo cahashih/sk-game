@@ -20,7 +20,12 @@
     "hotspotArena": "Buz pistleri ve stadyumlar",
     "hotspotIce": "BUZA!",
     "lapLength": "Tur {length}",
-    "setupSummary": "Hızlı yarış: {stadium}, {city}. Mesafe {distance}, {oval} oval, {division} kategorisi. Buz: {ice}, paten eğimi: {bend}, bileme %{sharp}."
+    "setupSummary": "Hızlı yarış: {stadium}, {city}. Mesafe {distance}, {oval} oval, {division} kategorisi. Buz: {ice}, paten eğimi: {bend}, bileme %{sharp}.",
+    "dockEvents": "Etkinlik",
+    "tileEvents": "Etkinlik",
+    "settings": "Ayarlar",
+    "tabRegular": "Normal",
+    "tabEvent": "Etkinlik"
   },
   "common": {
     "play": "Başla",
@@ -63,7 +68,8 @@
     "coaches": "Antrenörler",
     "evsk": "EVSK",
     "leaderboards": "Rekorlar",
-    "shop": "Mağaza"
+    "shop": "Mağaza",
+    "events": "Etkinlik"
   },
   "quickSetup": {
     "title": "Yarış Kurulumu",
@@ -237,7 +243,12 @@
     "segCurve": "Viraj",
     "toCurve": "Viraja {m} m",
     "toStraight": "Düzlüğe {m} m",
-    "toFinish": "Finişe {m} m"
+    "toFinish": "Finişe {m} m",
+    "drawInnerWhite": "Beyaz kol bandı · İç kulvar",
+    "drawOuterRed": "Kırmızı kol bandı · Dış kulvar",
+    "drawPackSlot": "Grup çıkışı: #{slot} / {total}",
+    "drawStraightFinish": "Çıkış düzlüğü: Bitiş düzlüğü",
+    "drawStraightBack": "Çıkış düzlüğü: Arka düzlük"
   },
   "career": {
     "title": "Sporcu Profili",
@@ -773,5 +784,95 @@
     "rankProgress": "Derece ilerlemesi",
     "place": "{place}. sıra",
     "currentRank": "Güncel derece"
+  },
+  "eventsCatalog": {
+    "yard_sshor_ice_hope": "Umudumuzun Buzu",
+    "petrovka_dinamo_cup": "Petrovka Dinamo Kupası",
+    "chistye_prudy_cup": "Çistıye Prudı Açık Kupası",
+    "kostroma_silver_skates": "Gümüş Patenler (Kostroma)",
+    "yaroslavl_golden_ring": "Altın Halka Kupası",
+    "ivanovo_championship": "İvanovo Bölge Şampiyonası",
+    "vologda_gulyaev": "Nikolay Gulyayev Kupası",
+    "cherepovets_cup": "Çerepovets Kupası",
+    "kirov_prize": "S. M. Kirov Ödülü",
+    "olenegorsk_polar_sprint": "Kutup Sprinti",
+    "monchegorsk_arctic_cup": "Arktik Kupası",
+    "arkhangelsk_pomorye_cup": "Pomorye Kupası",
+    "syktyvkar_komi_open": "Komi Açık Şampiyonası",
+    "saransk_mordovia_cup": "Mordovya Kupası",
+    "yekaterinburg_middle_ural": "Orta Ural Şampiyonası",
+    "nizhny_novgorod_pfo": "Volga Bölgesi Etabı",
+    "murmansk_festival_north": "Kuzey Festivali",
+    "spb_shilkov_memorial": "Boris Şilkov Anma Kupası",
+    "perm_prikamye_cup": "Prikamye Kupası",
+    "omsk_open_cup": "Omsk Açık Kupası",
+    "tomsk_student_cup": "Tomsk Öğrenci Kupası",
+    "barnaul_klevchenya_prize": "Sergey Klevçenya Ödülü",
+    "chelyabinsk_skoblikova_prize": "Lidiya Skoblikova Ödülü",
+    "divnogorsk_yenisei_cup": "Yenisey Kupası",
+    "chita_titova_prize": "Lyudmila Titova Ödülü",
+    "khabarovsk_far_east": "Uzak Doğu Etabı",
+    "kolomna_shavyrin_memorial": "Boris Şavırin Anma Kupası",
+    "kolomna_silver_skates_final": "Gümüş Patenler Finali",
+    "kemerovo_russia_cup": "Rusya Kupası Etabı",
+    "moscow_russian_champs": "Rusya Şampiyonası",
+    "irkutsk_baikal_junior": "Rusya Gençler Şampiyonası",
+    "almaty_medeo_cup": "Medeu Kupası",
+    "heerenveen_thialf_wc": "Dünya Kupası Etabı (Thialf)",
+    "calgary_olympic_cup": "Calgary Olimpik Kupası",
+    "salt_lake_wc_final": "Dünya Kupası Finali (Salt Lake)"
+  },
+  "events": {
+    "title": "Etkinlikler",
+    "tabActive": "Aktif",
+    "tabUpcoming": "Yakında",
+    "tabResults": "Sonuçlar",
+    "refresh": "Yenile",
+    "offlineMessage": "Etkinlik sunucusu şu anda kullanılamıyor. Daha sonra yenileyin.",
+    "emptyList": "Bu sekmede henüz etkinlik yok.",
+    "rhythmDaily": "24s",
+    "rhythmWeekend": "Hafta sonu",
+    "rhythmMajor": "7 gün",
+    "attemptUsed": "Hak kullanıldı",
+    "attemptUsedError": "Bu etkinlikteki tek resmi hakkınızı zaten kullandınız.",
+    "rankTooLow": "Bu etkinlik için dereceniz yetersiz.",
+    "offlineError": "Resmi deneme için sunucu bağlantısı gerekiyor.",
+    "officialStartBtn": "Resmi Koşu",
+    "warmupBtn": "Isınma",
+    "warmupAgain": "Tekrar Isın",
+    "openCalendar": "Etkinlikler",
+    "leaderboardBtn": "Sıralama",
+    "confirmTitle": "Tek Resmi Deneme",
+    "confirmBody": "Onaylayıp başladıktan sonra denemeniz kalıcı olarak kilitlenir — hatalı çıkıştan sonra tekrar yoktur. Önce ücretsiz ısınma yapmak ister misiniz?",
+    "confirmStartBtn": "Resmi Başlat",
+    "noEntriesYet": "Henüz bitiren yok. İlk siz olun!",
+    "raceLeaderGhost": "Lider Hayaletiyle Yarış",
+    "badgeOfficial": "ETKİNLİK",
+    "badgeWarmup": "ISINMA",
+    "rankSummary": "Sıra #{rank} / {total}",
+    "badgeLiveHere": "Aktif etkinlik",
+    "badgeSoonHere": "Yakında etkinlik",
+    "homeCup": "Ev turnuvası"
+  },
+  "online": {
+    "searchingTitle": "Rakip aranıyor...",
+    "searchingHint": "3.5 sn içinde rakip bulunmazsa yarış botlarla başlar.",
+    "startWithBots": "Botlarla başla",
+    "liveBadge": "CANLI"
+  },
+  "cloud": {
+    "saved": "Buluta kaydedildi",
+    "syncing": "Eşitleniyor...",
+    "offline": "Yerel (çevrimdışı)",
+    "syncNow": "Şimdi eşitle"
+  },
+  "awards": {
+    "ceremonyTitle": "Etkinlik Sonuçları!",
+    "finalPlace": "{rank}. sıra",
+    "topPercent": "İlk %{pct}",
+    "trophyEarned": "Kupa kazanıldı",
+    "claimBtn": "Ödülü al",
+    "trophiesTitle": "Etkinlik kupaları",
+    "noTrophiesYet": "Henüz etkinlik kupası yok — resmi yarışlara katılın!"
   }
 }

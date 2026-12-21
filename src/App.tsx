@@ -11,8 +11,10 @@ import {
 } from './sdk/vkGate';
 import { useGameStore } from './store/gameStore';
 import { ErrorToast } from './ui/components/HudBits';
+import { AwardCeremonyModal } from './ui/components/AwardCeremonyModal';
 import { CareerHub } from './ui/screens/CareerHub';
 import { Coaches } from './ui/screens/Coaches';
+import { EventsScreen } from './ui/screens/EventsScreen';
 import { EvskBook } from './ui/screens/EvskBook';
 import { Leaderboards } from './ui/screens/Leaderboards';
 import { QuickStartHub } from './ui/screens/QuickStartHub';
@@ -29,6 +31,7 @@ const LazyVkOnlyGate =
 
 export type AppTab =
   | 'quick'
+  | 'events'
   | 'career'
   | 'stadiums'
   | 'training'
@@ -40,6 +43,7 @@ export type AppTab =
 
 const APP_TABS: readonly AppTab[] = [
   'quick',
+  'events',
   'career',
   'stadiums',
   'training',
@@ -75,6 +79,7 @@ function needsRuntimeGateCheck(): boolean {
 export function App() {
   const career = useGameStore((s) => s.career);
   const hydrated = useGameStore(s=>s.hydrated);
+  const pendingAward = useGameStore((s) => s.eventsCatalog?.pendingAwards?.[0] ?? null);
   const [activeTab, setActiveTab] = useState<AppTab>(() => readScreenHash() ?? 'quick');
   const [inRace, setInRace] = useState(false);
   const [raceEnded, setRaceEnded] = useState(false);
@@ -224,6 +229,7 @@ export function App() {
       {inRace ? (
         <RaceScreen
           onExitToHub={goHub}
+          onExitToEvents={() => goTab('events')}
           onExitToWorkshop={() => goTab('workshop')}
           onRaceEndedChange={setRaceEnded}
         />
@@ -235,6 +241,7 @@ export function App() {
                 setRaceEnded(false);
                 setInRace(true);
               }}
+              onOpenEvents={() => goTab('events')}
               onOpenStadiums={() => goTab('stadiums')}
               onOpenWorkshop={() => goTab('workshop')}
               onOpenTraining={() => goTab('training')}
@@ -243,6 +250,16 @@ export function App() {
               onOpenCareer={() => goTab('career')}
               onOpenLeaderboards={() => goTab('leaderboards')}
               onOpenShop={() => goTab('shop')}
+            />
+          ) : activeTab === 'events' ? (
+            <EventsScreen
+              onStartRace={() => {
+                setRaceEnded(false);
+                setInRace(true);
+              }}
+              onBack={goHub}
+              onOpenCareer={() => goTab('career')}
+              onOpenEvsk={() => goTab('evsk')}
             />
           ) : activeTab === 'career' ? (
             <CareerHub
@@ -254,6 +271,7 @@ export function App() {
           ) : activeTab === 'stadiums' ? (
             <StadiumsMap
               onSelectForRace={goHub}
+              onOpenEvents={() => goTab('events')}
               onBack={goHub}
               onOpenCareer={() => goTab('career')}
               onOpenEvsk={() => goTab('evsk')}
@@ -303,6 +321,7 @@ export function App() {
       )}
 
       {(!inRace || raceEnded) && <ErrorToast />}
+      {!inRace && <AwardCeremonyModal award={pendingAward} />}
       <MockOverlays lang={career.lang} />
     </div>
   );

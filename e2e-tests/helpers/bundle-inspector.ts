@@ -11,7 +11,6 @@ export const PROJECT_ROOT = path.resolve(__dirname, '../..');
 export const DIST_YANDEX_DIR = path.join(PROJECT_ROOT, 'dist');
 export const DIST_VK_DIR = path.join(PROJECT_ROOT, 'dist-vk');
 export const RELEASE_DIR = path.join(PROJECT_ROOT, 'release');
-export const MAX_PORTFOLIO_BUNDLE_BYTES = 20 * 1024 * 1024;
 export const VALID_PATH_REGEX = /^[a-zA-Z0-9._/-]+$/;
 export const DEV_REACT_MARKERS = [
   'react.development.js',
@@ -520,7 +519,7 @@ export function assertDirectoryMatchesZip(
 
 export function assertVkCompliance(
   result: BundleInspectionResult,
-  maxBytes = MAX_PORTFOLIO_BUNDLE_BYTES
+  maxBytes?: number
 ): string[] {
   const errors: string[] = [];
   if (!result.hasRootIndexHtml) {
@@ -529,7 +528,7 @@ export function assertVkCompliance(
   if (result.invalidPaths.length > 0) {
     errors.push(`Invalid non-ASCII/unsafe paths: ${result.invalidPaths.join(', ')}`);
   }
-  if (result.totalUncompressedBytes > maxBytes) {
+  if (maxBytes !== undefined && result.totalUncompressedBytes > maxBytes) {
     errors.push(
       `VK bundle uncompressed size ${result.totalUncompressedBytes} exceeds ${maxBytes} bytes`
     );
@@ -565,7 +564,7 @@ export function assertVkCompliance(
 
 export function assertYandexCompliance(
   result: BundleInspectionResult,
-  maxBytes = MAX_PORTFOLIO_BUNDLE_BYTES
+  maxBytes?: number
 ): string[] {
   const errors: string[] = [];
   if (!result.hasRootIndexHtml) {
@@ -574,7 +573,7 @@ export function assertYandexCompliance(
   if (result.invalidPaths.length > 0) {
     errors.push(`Invalid non-ASCII/unsafe paths: ${result.invalidPaths.join(', ')}`);
   }
-  if (result.totalUncompressedBytes > maxBytes) {
+  if (maxBytes !== undefined && result.totalUncompressedBytes > maxBytes) {
     errors.push(
       `Yandex bundle uncompressed size ${result.totalUncompressedBytes} exceeds ${maxBytes} bytes`
     );

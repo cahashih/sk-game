@@ -27,27 +27,35 @@ it('keeps the hub usable when changing category, event, screen size and orientat
           if (document.documentElement.scrollWidth > innerWidth) issues.push('horizontal overflow');
           if (!portrait) await bg.decode();
           const heroBox = hero.getBoundingClientRect();
-          const buttons = document.querySelector('.dock')!.getBoundingClientRect();
+          const entryBox = document.querySelector('.hub-entry')!.getBoundingClientRect();
           const top = document.querySelector('.hub-top')!.getBoundingClientRect();
           if (
             heroBox.top + heroBox.height * 0.08 < top.bottom ||
-            heroBox.bottom > buttons.top + 8
+            (!portrait && heroBox.bottom > innerHeight) ||
+            (portrait && heroBox.bottom > entryBox.top + 8)
           )
             issues.push('obscured athlete');
           const controls = Array.from(
             document.querySelectorAll<HTMLButtonElement>('.hub button[data-testid]')
           ).filter((b) => b.offsetWidth && b.offsetHeight);
           for (const id of [
+            'nav-events',
             'nav-stadiums',
-            'nav-training',
             'nav-coaches',
             'nav-workshop',
+            'nav-evsk',
             'nav-career',
             'hub-rank-shield',
             'nav-shop',
             'nav-leaderboards',
-            'lang-toggle-btn',
+            'hub-settings-btn',
             'audio-mute-btn',
+            'hub-gear-slot-blades',
+            'hub-gear-slot-boots',
+            'hub-gear-slot-suit',
+            'hub-gear-slot-visor',
+            'hub-tab-regular',
+            'hub-tab-event',
             'btn-open-setup',
             'btn-start-race',
           ]) {

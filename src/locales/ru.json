@@ -20,7 +20,12 @@
     "hotspotArena": "Катки и стадионы",
     "hotspotIce": "НА ЛЁД!",
     "lapLength": "Круг {length}",
-    "setupSummary": "Быстрый забег: {stadium}, {city}. Дистанция {distance}, овал {oval}, дивизион {division}. Лёд: {ice}, загиб лезвий: {bend}, заточка {sharp}%."
+    "setupSummary": "Быстрый забег: {stadium}, {city}. Дистанция {distance}, овал {oval}, дивизион {division}. Лёд: {ice}, загиб лезвий: {bend}, заточка {sharp}%.",
+    "dockEvents": "Эвенты",
+    "tileEvents": "Эвенты",
+    "settings": "Настройки",
+    "tabRegular": "Обычный забег",
+    "tabEvent": "Эвент"
   },
   "common": {
     "play": "Старт",
@@ -63,7 +68,8 @@
     "coaches": "Тренеры",
     "evsk": "ЕВСК",
     "leaderboards": "Рекорды",
-    "shop": "Магазин"
+    "shop": "Магазин",
+    "events": "Эвенты"
   },
   "quickSetup": {
     "title": "Настройка забега",
@@ -237,7 +243,12 @@
     "segCurve": "Поворот",
     "toCurve": "До поворота {m} м",
     "toStraight": "До прямой {m} м",
-    "toFinish": "До финиша {m} м"
+    "toFinish": "До финиша {m} м",
+    "drawInnerWhite": "Белая повязка · Внутренняя дорожка",
+    "drawOuterRed": "Красная повязка · Внешняя дорожка",
+    "drawPackSlot": "Старт в группе: #{slot} из {total}",
+    "drawStraightFinish": "Стартовая прямая: Финишная",
+    "drawStraightBack": "Стартовая прямая: Переходная"
   },
   "career": {
     "title": "Профиль спортсмена",
@@ -773,5 +784,95 @@
     "rankProgress": "Прогресс по разрядам",
     "place": "{place}-е место",
     "currentRank": "Текущий разряд"
+  },
+  "eventsCatalog": {
+    "yard_sshor_ice_hope": "Лёд надежды нашей",
+    "petrovka_dinamo_cup": "Кубок Динамо на Петровке",
+    "chistye_prudy_cup": "Открытый кубок Чистых прудов",
+    "kostroma_silver_skates": "Серебряные коньки (Кострома)",
+    "yaroslavl_golden_ring": "Кубок Золотого кольца",
+    "ivanovo_championship": "Первенство Ивановской области",
+    "vologda_gulyaev": "Кубок Н. А. Гуляева",
+    "cherepovets_cup": "Кубок Череповца",
+    "kirov_prize": "Приз им. С. М. Кирова",
+    "olenegorsk_polar_sprint": "Полярный спринт",
+    "monchegorsk_arctic_cup": "Кубок Заполярья",
+    "arkhangelsk_pomorye_cup": "Кубок Поморья",
+    "syktyvkar_komi_open": "Открытое первенство Коми",
+    "saransk_mordovia_cup": "Кубок Мордовии",
+    "yekaterinburg_middle_ural": "Первенство Среднего Урала",
+    "nizhny_novgorod_pfo": "Этап ПФО",
+    "murmansk_festival_north": "Праздник Севера",
+    "spb_shilkov_memorial": "Мемориал Б. А. Шилкова",
+    "perm_prikamye_cup": "Кубок Прикамья",
+    "omsk_open_cup": "Открытый кубок Омска",
+    "tomsk_student_cup": "Студенческий кубок Томска",
+    "barnaul_klevchenya_prize": "Призы С. Клевчени",
+    "chelyabinsk_skoblikova_prize": "Призы Л. П. Скобликовой",
+    "divnogorsk_yenisei_cup": "Кубок Енисея",
+    "chita_titova_prize": "Призы Л. Титовой",
+    "khabarovsk_far_east": "Этап Дальнего Востока",
+    "kolomna_shavyrin_memorial": "Мемориал Б. И. Шавырина",
+    "kolomna_silver_skates_final": "Финал «Серебряные коньки»",
+    "kemerovo_russia_cup": "Этап Кубка России",
+    "moscow_russian_champs": "Чемпионат России",
+    "irkutsk_baikal_junior": "Первенство России (юниоры)",
+    "almaty_medeo_cup": "Кубок Медео",
+    "heerenveen_thialf_wc": "Этап Кубка мира (Thialf)",
+    "calgary_olympic_cup": "Олимпийский кубок Калгари",
+    "salt_lake_wc_final": "Финал Кубка мира (Солт-Лейк)"
+  },
+  "events": {
+    "title": "Эвенты",
+    "tabActive": "Активные",
+    "tabUpcoming": "Скоро",
+    "tabResults": "Итоги",
+    "refresh": "Обновить",
+    "offlineMessage": "Сервер эвентов временно недоступен. Попробуйте обновить позже.",
+    "emptyList": "В этом разделе пока нет эвентов.",
+    "rhythmDaily": "24ч",
+    "rhythmWeekend": "Выходные",
+    "rhythmMajor": "7 дней",
+    "attemptUsed": "Попытка использована",
+    "attemptUsedError": "Вы уже использовали единственную попытку в этом эвенте.",
+    "rankTooLow": "Недостаточный разряд ЕВСК для участия.",
+    "offlineError": "Для официальной попытки нужно подключение к серверу.",
+    "officialStartBtn": "В зачёт",
+    "warmupBtn": "Разминка",
+    "warmupAgain": "Ещё разминка",
+    "openCalendar": "К эвентам",
+    "leaderboardBtn": "Лидерборд",
+    "confirmTitle": "Одна попытка в зачёт",
+    "confirmBody": "После подтверждения и старта попытка сгорает навсегда — переигровка и повтор после фальстарта недоступны. Хотите сначала проехать бесплатную разминку?",
+    "confirmStartBtn": "Старт в зачёт",
+    "noEntriesYet": "Пока никто не финишировал. Станьте первым!",
+    "raceLeaderGhost": "Бежать с призраком лидера",
+    "badgeOfficial": "ЗАЧЁТ",
+    "badgeWarmup": "РАЗМИНКА",
+    "rankSummary": "Место #{rank} из {total}",
+    "badgeLiveHere": "Активный эвент",
+    "badgeSoonHere": "Скоро эвент",
+    "homeCup": "Домашний турнир"
+  },
+  "online": {
+    "searchingTitle": "Поиск соперника...",
+    "searchingHint": "Если соперник не найдётся за 3.5 сек, забег начнётся с ботами.",
+    "startWithBots": "С ботами сейчас",
+    "liveBadge": "LIVE"
+  },
+  "cloud": {
+    "saved": "Сохранено в облаке",
+    "syncing": "Синхронизация...",
+    "offline": "Локально (офлайн)",
+    "syncNow": "Синхронизировать"
+  },
+  "awards": {
+    "ceremonyTitle": "Итоги эвента!",
+    "finalPlace": "{rank}-е место",
+    "topPercent": "Топ {pct}%",
+    "trophyEarned": "Трофей получен",
+    "claimBtn": "Забрать награду",
+    "trophiesTitle": "Трофеи эвентов",
+    "noTrophiesYet": "Пока нет кубков эвентов — участвуйте в зачётных стартах!"
   }
 }

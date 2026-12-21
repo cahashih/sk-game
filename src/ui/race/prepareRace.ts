@@ -156,29 +156,83 @@ export function warmRaceSelection(
   void warmModels();
   void preloadRaceArtPlan(plan);
 }
-export function createInitialSimFromStore(seedOffset = 0): {
+export function drawRandomRaceAssignment(
+  distanceId: DistanceId,
+  rand: () => number = Math.random
+): Pick<RaceInitParams, 'playerStartLane' | 'playerPackSlot' | 'playerStartStraight'> {
+  if (distanceId === 'mass_start') {
+    const packSize = DISTANCES_CONFIG.mass_start.packSize;
+    return { playerPackSlot: Math.min(packSize - 1, Math.max(0, Math.floor(rand() * packSize))) };
+  }
+  if (distanceId === 'team_pursuit') {
+    return { playerStartStraight: rand() < 0.5 ? 'finish' : 'back' };
+  }
+  return { playerStartLane: rand() < 0.5 ? 'inner' : 'outer' };
+}
+
+export function createInitialSimFromStore(
+  seedOffset = 0,
+  overrides: Partial<RaceInitParams> = {}
+): {
   sim: RaceSimulationState;
   ghostBuffer: GhostBuffer;
   art: RaceArtPlan;
 } {
   const store = useGameStore.getState();
   const career = store.career;
-  const stadium = getStadiumById(career.selectedStadiumId);
-  const playerProfile = buildPlayerSkaterProfile(career, stadium);
-  const opponentProfile = buildOpponentProfile(stadium.id);
+  const session = store.activeRaceSession;
+  const isEventSession = session?.kind === 'event_official' || session?.kind === 'event_warmup';
+  const distanceId = overrides.distanceId ?? (isEventSession && session.distanceId ? session.distanceId : career.selectedDistanceId);
+  const stadium =
+    overrides.stadium ??
+    getStadiumById(isEventSession && session.stadiumId ? session.stadiumId : career.selectedStadiumId);
+  const trackLengthOverrideM =
+    overrides.trackLengthOverrideM ??
+    (isEventSession && session.lapLengthM ? session.lapLengthM : career.selectedTrackLengthM);
+  const playerProfile = overrides.playerProfile ?? buildPlayerSkaterProfile(career, stadium);
+  const opponentProfile = overrides.opponentProfile ?? buildOpponentProfile(stadium.id);
+  const drawn = drawRandomRaceAssignment(distanceId);
+  const sessionGhost = isEventSession ? (session.opponentGhost ?? null) : store.activeGhost;
+  const effectiveGhost = overrides.ghostRun !== undefined ? overrides.ghostRun : sessionGhost;
+  const effectiveLane =
+    overrides.playerStartLane ??
+    (isEventSession && session.startLane ? session.startLane : drawn.playerStartLane);
+  const effectivePackSlot =
+    overrides.playerPackSlot !== undefined
+      ? overrides.playerPackSlot
+      : isEventSession && session.packSlot !== null && session.packSlot !== undefined
+        ? session.packSlot
+        : drawn.playerPackSlot;
+  const effectiveStraight =
+    overrides.playerStartStraight ??
+    (isEventSession && session.startStraight ? session.startStraight : drawn.playerStartStraight);
+  const omitBotOpponent =
+    overrides.omitBotOpponent !== undefined
+      ? overrides.omitBotOpponent
+      : Boolean(isEventSession && effectiveGhost);
 
   const params: RaceInitParams = {
-    distanceId: career.selectedDistanceId,
+    distanceId,
     stadium,
-    trackLengthOverrideM: career.selectedTrackLengthM,
+    trackLengthOverrideM,
     playerProfile,
     opponentProfile,
-    ghostRun: store.activeGhost,
-    category: career.category,
-    cameraPref: cameraForDistance(career.selectedDistanceId, career.cameraPref),
-    coachId: career.activeCoachId,
-    assistantCoachId: career.secondCoachSlotUnlocked ? career.assistantCoachId : null,
-    seed: (Date.now() + seedOffset) >>> 0,
+    ghostRun: effectiveGhost,
+    category: overrides.category ?? career.category,
+    cameraPref: overrides.cameraPref ?? cameraForDistance(distanceId, career.cameraPref),
+    coachId: overrides.coachId ?? career.activeCoachId,
+    assistantCoachId:
+      overrides.assistantCoachId !== undefined
+        ? overrides.assistantCoachId
+        : career.secondCoachSlotUnlocked
+          ? career.assistantCoachId
+          : null,
+    playerStartLane: effectiveLane,
+    playerPackSlot: effectivePackSlot,
+    playerStartStraight: effectiveStraight,
+    omitBotOpponent,
+    remoteHumanSlots: overrides.remoteHumanSlots,
+    seed: overrides.seed ?? ((Date.now() + seedOffset) >>> 0),
   };
 
   const sim = createRaceSimulation(params);
@@ -187,8 +241,8 @@ export function createInitialSimFromStore(seedOffset = 0): {
     ghostBuffer: createGhostBuffer({
       playerName: career.playerName,
       stadiumId: stadium.id,
-      distanceId: career.selectedDistanceId,
-      lapLengthM: career.selectedTrackLengthM,
+      distanceId,
+      lapLengthM: trackLengthOverrideM,
     }),
     art: buildRaceArtPlan(career, params, sim),
   };

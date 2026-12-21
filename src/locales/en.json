@@ -20,7 +20,12 @@
     "hotspotArena": "Rinks & stadiums",
     "hotspotIce": "TO THE ICE!",
     "lapLength": "{length} lap",
-    "setupSummary": "Quick race: {stadium}, {city}. Distance {distance}, {oval} oval, {division} division. Ice: {ice}, blade bend: {bend}, sharpness {sharp}%."
+    "setupSummary": "Quick race: {stadium}, {city}. Distance {distance}, {oval} oval, {division} division. Ice: {ice}, blade bend: {bend}, sharpness {sharp}%.",
+    "dockEvents": "Events",
+    "tileEvents": "Events",
+    "settings": "Settings",
+    "tabRegular": "Regular",
+    "tabEvent": "Event"
   },
   "common": {
     "play": "Start",
@@ -63,7 +68,8 @@
     "coaches": "Coaches",
     "evsk": "EVSK Ranks",
     "leaderboards": "Records",
-    "shop": "Shop"
+    "shop": "Shop",
+    "events": "Events"
   },
   "quickSetup": {
     "title": "Race Setup",
@@ -237,7 +243,12 @@
     "segCurve": "Curve",
     "toCurve": "{m}m to curve",
     "toStraight": "{m}m to straight",
-    "toFinish": "{m}m to finish"
+    "toFinish": "{m}m to finish",
+    "drawInnerWhite": "White armband · Inner lane",
+    "drawOuterRed": "Red armband · Outer lane",
+    "drawPackSlot": "Pack start: #{slot} of {total}",
+    "drawStraightFinish": "Start straight: Finish straight",
+    "drawStraightBack": "Start straight: Back straight"
   },
   "career": {
     "title": "Athlete Profile",
@@ -773,5 +784,95 @@
     "rankProgress": "Rank progress",
     "place": "{place}th place",
     "currentRank": "Current rank"
+  },
+  "eventsCatalog": {
+    "yard_sshor_ice_hope": "Ice of Our Hope",
+    "petrovka_dinamo_cup": "Petrovka Dynamo Cup",
+    "chistye_prudy_cup": "Chistye Prudy Open Cup",
+    "kostroma_silver_skates": "Silver Skates (Kostroma)",
+    "yaroslavl_golden_ring": "Golden Ring Cup",
+    "ivanovo_championship": "Ivanovo Regional Open",
+    "vologda_gulyaev": "Nikolay Gulyaev Cup",
+    "cherepovets_cup": "Cherepovets Cup",
+    "kirov_prize": "S. M. Kirov Prize",
+    "olenegorsk_polar_sprint": "Polar Sprint",
+    "monchegorsk_arctic_cup": "Arctic Circle Cup",
+    "arkhangelsk_pomorye_cup": "Pomorye Cup",
+    "syktyvkar_komi_open": "Komi Open Championship",
+    "saransk_mordovia_cup": "Mordovia Cup",
+    "yekaterinburg_middle_ural": "Middle Ural Championship",
+    "nizhny_novgorod_pfo": "Volga District Stage",
+    "murmansk_festival_north": "Festival of the North",
+    "spb_shilkov_memorial": "Boris Shilkov Memorial",
+    "perm_prikamye_cup": "Prikamye Cup",
+    "omsk_open_cup": "Omsk Open Cup",
+    "tomsk_student_cup": "Tomsk Student Cup",
+    "barnaul_klevchenya_prize": "Sergey Klevchenya Prize",
+    "chelyabinsk_skoblikova_prize": "Lidia Skoblikova Prize",
+    "divnogorsk_yenisei_cup": "Yenisei Cup",
+    "chita_titova_prize": "Lyudmila Titova Prize",
+    "khabarovsk_far_east": "Far East Stage",
+    "kolomna_shavyrin_memorial": "Boris Shavyrin Memorial",
+    "kolomna_silver_skates_final": "Silver Skates Final",
+    "kemerovo_russia_cup": "Russian Cup Stage",
+    "moscow_russian_champs": "Russian Championships",
+    "irkutsk_baikal_junior": "Russian Junior Nationals",
+    "almaty_medeo_cup": "Medeu Cup",
+    "heerenveen_thialf_wc": "World Cup Stage (Thialf)",
+    "calgary_olympic_cup": "Calgary Olympic Cup",
+    "salt_lake_wc_final": "World Cup Final (Salt Lake)"
+  },
+  "events": {
+    "title": "Events",
+    "tabActive": "Active",
+    "tabUpcoming": "Upcoming",
+    "tabResults": "Results",
+    "refresh": "Refresh",
+    "offlineMessage": "Events server is temporarily unavailable. Try refreshing later.",
+    "emptyList": "No events in this tab right now.",
+    "rhythmDaily": "24h",
+    "rhythmWeekend": "Weekend",
+    "rhythmMajor": "7 days",
+    "attemptUsed": "Attempt used",
+    "attemptUsedError": "You have already used your single official attempt for this event.",
+    "rankTooLow": "Your EVSK rank is too low for this event.",
+    "offlineError": "Server connection is required for an official attempt.",
+    "officialStartBtn": "Official Run",
+    "warmupBtn": "Warmup",
+    "warmupAgain": "Warmup Again",
+    "openCalendar": "Events",
+    "leaderboardBtn": "Leaderboard",
+    "confirmTitle": "Single Official Attempt",
+    "confirmBody": "Once confirmed and started, your attempt is locked permanently — no retries or restarts after a false start. Want to try a free warmup first?",
+    "confirmStartBtn": "Start Official",
+    "noEntriesYet": "No finishers yet. Be the first!",
+    "raceLeaderGhost": "Race Leader Ghost",
+    "badgeOfficial": "EVENT",
+    "badgeWarmup": "WARMUP",
+    "rankSummary": "Rank #{rank} of {total}",
+    "badgeLiveHere": "Active event",
+    "badgeSoonHere": "Upcoming event",
+    "homeCup": "Home tournament"
+  },
+  "online": {
+    "searchingTitle": "Finding opponent...",
+    "searchingHint": "If no rival joins within 3.5s, the race starts against bots.",
+    "startWithBots": "Race bots now",
+    "liveBadge": "LIVE"
+  },
+  "cloud": {
+    "saved": "Cloud saved",
+    "syncing": "Syncing...",
+    "offline": "Local (offline)",
+    "syncNow": "Sync now"
+  },
+  "awards": {
+    "ceremonyTitle": "Event Results!",
+    "finalPlace": "Place #{rank}",
+    "topPercent": "Top {pct}%",
+    "trophyEarned": "Trophy earned",
+    "claimBtn": "Claim reward",
+    "trophiesTitle": "Event trophies",
+    "noTrophiesYet": "No event trophies yet — join official event starts!"
   }
 }

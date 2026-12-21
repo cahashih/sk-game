@@ -110,6 +110,25 @@ export default defineConfig(({ command }) => {
       fs: {
         allow: [path.resolve(__dirname)],
       },
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:8103',
+          changeOrigin: true,
+          configure: (proxy) => {
+            proxy.on('error', (_err, _req, res) => {
+              if ('writeHead' in res && typeof res.writeHead === 'function' && !res.headersSent) {
+                res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+                res.end('{"ok":false,"offline":true}');
+              }
+            });
+          },
+        },
+        '/ws': {
+          target: 'ws://127.0.0.1:8103',
+          ws: true,
+          changeOrigin: true,
+        },
+      },
     },
     preview: {
       host: '127.0.0.1',

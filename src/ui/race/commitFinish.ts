@@ -1,6 +1,7 @@
 import { soundEngine } from '../../audio/SoundEngine';
 import { getStadiumById } from '../../config/stadiums';
 import { finalizeGhostRun, type GhostBuffer } from '../../engine/ghostRecorder';
+import { backendClient } from '../../sdk/backendClient';
 import { leaderboardService } from '../../sdk/leaderboard';
 import { useGameStore } from '../../store/gameStore';
 import type { GhostRun, RaceSimulationState } from '../../types/domain';
@@ -35,12 +36,17 @@ export function commitFinish(curr: RaceSimulationState, buffer: GhostBuffer) {
         officialFinishTimeSec = playerTeamTime;
       }
     } else {
-      const rival = curr.skaters.find((s) => !s.isPlayer && !s.isGhost);
+      const rival =
+        curr.skaters.find((s) => !s.isPlayer && !s.isGhost) ??
+        curr.skaters.find((s) => s.isGhost);
       wonMatchup =
         (p.finishTimeSec ?? Number.POSITIVE_INFINITY) <=
         (rival?.finishTimeSec ?? Number.POSITIVE_INFINITY);
     }
   }
+
+  const session = store.activeRaceSession;
+  const isOfficialEvent = session?.kind === 'event_official' && Boolean(session.eventId && session.attemptToken);
 
   if (!isDq && officialFinishTimeSec != null && officialFinishTimeSec > 0) {
     const ghost = finalizeGhostRun(buffer, officialFinishTimeSec, p.splitsSec, p.distanceM);
@@ -55,15 +61,33 @@ export function commitFinish(curr: RaceSimulationState, buffer: GhostBuffer) {
       raceDistanceM: p.distanceM,
       ghostRun: ghost,
     });
-    void leaderboardService.submitScore({
-      stadiumId: st.id,
-      distanceId: curr.distanceId,
-      lapLengthM: curr.geometry.lapLengthM,
-      timeSec: officialFinishTimeSec,
-      playerName: store.career.playerName,
-      evskRank: res.extra?.evsk.achievedRank ?? 'none',
-      category: curr.category,
-    });
+    if (isOfficialEvent && session.eventId && session.attemptToken) {
+      void backendClient
+        .finishEventAttempt(session.eventId, {
+          attemptToken: session.attemptToken,
+          disqualified: false,
+          finishTimeSec: officialFinishTimeSec,
+          splitsSec: p.splitsSec,
+          sprintPoints: p.sprintPoints,
+          ghostRun: ghost,
+        })
+        .then((fin) => {
+          if (fin.ok) {
+            store.setEventFinishInfo(fin.currentRank ?? null, fin.totalParticipants ?? null);
+          }
+          void store.refreshEvents();
+        });
+    } else if (session?.kind !== 'event_warmup') {
+      void leaderboardService.submitScore({
+        stadiumId: st.id,
+        distanceId: curr.distanceId,
+        lapLengthM: curr.geometry.lapLengthM,
+        timeSec: officialFinishTimeSec,
+        playerName: store.career.playerName,
+        evskRank: res.extra?.evsk.achievedRank ?? 'none',
+        category: curr.category,
+      });
+    }
     if (res.extra?.evsk.isPersonalBest || (res.extra?.newlyEarnedBadges.length ?? 0) > 0) {
       soundEngine.playPersonalBest();
     }
@@ -77,6 +101,18 @@ export function commitFinish(curr: RaceSimulationState, buffer: GhostBuffer) {
       wonMatchup: false,
       raceDistanceM: p.distanceM,
     });
+    if (isOfficialEvent && session.eventId && session.attemptToken) {
+      void backendClient
+        .finishEventAttempt(session.eventId, {
+          attemptToken: session.attemptToken,
+          disqualified: true,
+          disqualReason: p.disqualReason ?? 'dq',
+          finishTimeSec: null,
+        })
+        .then(() => {
+          void store.refreshEvents();
+        });
+    }
   }
   return { wonMatchup, recordedGhost };
 }

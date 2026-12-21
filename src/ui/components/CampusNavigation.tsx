@@ -4,9 +4,9 @@ import { ART } from '../art';
 import { click } from '../click';
 import { ArtIcon } from '../components/ArtIcon';
 
-export type DockKey = 'gear' | 'coach' | 'map' | 'awards' | 'camps';
+export type DockKey = 'events' | 'gear' | 'map' | 'coach' | 'awards';
 
-/** The portrait dock also links to the rank book through the header shield. */
+/** Five-item hub navigation shared across portrait bottom dock and desktop left rail. */
 const DOCK_ITEMS: ReadonlyArray<{
   key: DockKey;
   testId: string;
@@ -15,18 +15,18 @@ const DOCK_ITEMS: ReadonlyArray<{
   mobileLabelKey: string;
 }> = [
   {
+    key: 'events',
+    testId: 'nav-events',
+    icon: ART.icon('trophy'),
+    desktopLabelKey: 'hub.dockEvents',
+    mobileLabelKey: 'hub.tileEvents',
+  },
+  {
     key: 'gear',
     testId: 'nav-workshop',
     icon: ART.icon('workshop'),
     desktopLabelKey: 'hub.dockGear',
     mobileLabelKey: 'hub.tileGear',
-  },
-  {
-    key: 'coach',
-    testId: 'nav-coaches',
-    icon: ART.icon('coaches'),
-    desktopLabelKey: 'hub.dockCoach',
-    mobileLabelKey: 'hub.tileCoaches',
   },
   {
     key: 'map',
@@ -36,25 +36,27 @@ const DOCK_ITEMS: ReadonlyArray<{
     mobileLabelKey: 'hub.tileMap',
   },
   {
+    key: 'coach',
+    testId: 'nav-coaches',
+    icon: ART.icon('coaches'),
+    desktopLabelKey: 'hub.dockCoach',
+    mobileLabelKey: 'hub.tileCoaches',
+  },
+  {
     key: 'awards',
     testId: 'nav-evsk',
     icon: ART.medal('gold'),
     desktopLabelKey: 'hub.dockAwards',
     mobileLabelKey: 'hub.tileAwards',
   },
-  {
-    key: 'camps',
-    testId: 'nav-training',
-    icon: ART.icon('stopwatch'),
-    desktopLabelKey: 'hub.dockCamps',
-    mobileLabelKey: 'hub.tileCamps',
-  },
 ];
 
 interface CampusProps {
   lang: SupportedLang;
   dockTargets: Record<DockKey, () => void>;
+  hasEventBadge?: boolean;
 }
+
 /** Full-bleed eye-level twilight ice arena scene backing the hub hero. */
 export function CampusScene() {
   return (
@@ -64,7 +66,8 @@ export function CampusScene() {
     </div>
   );
 }
-export function CampusDock({ lang, dockTargets }: CampusProps) {
+
+export function CampusDock({ lang, dockTargets, hasEventBadge = false }: CampusProps) {
   return (
     <nav className="dock" aria-label={t(lang, 'hub.dockLabel')}>
       {DOCK_ITEMS.map((item) => (
@@ -78,6 +81,9 @@ export function CampusDock({ lang, dockTargets }: CampusProps) {
         >
           <span className="dock__art-wrap" aria-hidden="true">
             <ArtIcon src={item.icon} alt="" className="dock__art" />
+            {item.key === 'events' && hasEventBadge && (
+              <span className="dock__badge" data-testid="nav-events-badge" />
+            )}
           </span>
           <span className="dock__label dock__label--d" aria-hidden="true">
             {t(lang, item.desktopLabelKey)}

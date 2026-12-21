@@ -517,6 +517,10 @@ export class YandexGamesBridge {
     return this.vkIsFavorite;
   }
 
+  public getPlayerUniqueId(): string | null {
+    return this.playerUniqueId;
+  }
+
   public async canShowShortcut(): Promise<boolean> {
     if (this.platform === 'vk') {
       if (this.vkIsFavorite) return false;

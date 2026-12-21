@@ -1,0 +1,25 @@
+[Unit]
+Description=Speed Skating Pro Backend & Multiplayer Server (Production)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/sk-game
+Environment=NODE_ENV=production
+Environment=ENV_NAME=prod
+Environment=PORT=8104
+Environment=HOST=127.0.0.1
+Environment=DATA_DIR=/var/lib/sk-game
+EnvironmentFile=-/etc/sk-game.env
+ExecStart=/usr/bin/node /opt/sk-game/server.mjs
+Restart=always
+RestartSec=3
+MemoryMax=512M
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

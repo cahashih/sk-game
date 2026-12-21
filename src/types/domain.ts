@@ -149,6 +149,22 @@ export interface GhostRun {
   samples: number[];
 }
 
+export interface RemoteHumanSlotConfig {
+  playerId: string;
+  name: string;
+  faceId?: number;
+  skin?: SkaterSkinId;
+  suitColorHex?: string;
+  lane: LaneId;
+  packSlot?: number;
+  teamId?: 'player' | 'opponent';
+}
+
+export type RaceStartDraw =
+  | { kind: 'paired'; lane: LaneId; armband: ArmbandColor }
+  | { kind: 'mass_start'; packSlot: number; packSize: number }
+  | { kind: 'team_pursuit'; straight: 'finish' | 'back' };
+
 export interface RaceInitParams {
   distanceId: DistanceId;
   stadium: StadiumConfig;
@@ -161,6 +177,10 @@ export interface RaceInitParams {
   coachId: CoachArchetypeId;
   assistantCoachId?: CoachArchetypeId | null;
   playerStartLane?: LaneId;
+  playerPackSlot?: number;
+  playerStartStraight?: 'finish' | 'back';
+  omitBotOpponent?: boolean;
+  remoteHumanSlots?: Record<string, RemoteHumanSlotConfig>;
   seed?: number;
 }
 
@@ -210,6 +230,10 @@ export interface RaceSkaterState {
   name: string;
   isPlayer: boolean;
   isGhost: boolean;
+  isHuman?: boolean;
+  isRemoteHuman?: boolean;
+  remotePlayerId?: string;
+  packSlot?: number;
   teamId?: 'player' | 'opponent';
   lane: LaneId;
   armband: ArmbandColor;
@@ -277,6 +301,8 @@ export interface RaceSimulationState {
   skaters: RaceSkaterState[];
   events: RaceSimEvent[];
   lastReactionSec: number | null;
+  startDraw?: RaceStartDraw;
+  hasLiveHumanPeer?: boolean;
 }
 
 export interface RaceInputState {
@@ -424,6 +450,20 @@ export interface PersonalBestRecord {
   evskRank: EvskRankId;
 }
 
+export type EventRhythm = 'daily_24h' | 'weekend_48h' | 'weekend_72h' | 'major_7d';
+
+export interface EventTrophyRecord {
+  eventId: string;
+  templateId: string;
+  stadiumId: string;
+  distanceId: DistanceId;
+  rank: number;
+  totalParticipants: number;
+  tier: string;
+  trophyId: string;
+  awardedAt: number;
+}
+
 export interface CareerState {
   faces?: Partial<Record<SkaterCategory, number>>;
   version: 1;
@@ -460,6 +500,8 @@ export interface CareerState {
   stadiumRecords: Record<string, Partial<Record<DistanceId, number>>>;
   savedGhosts: Record<string, GhostRun>;
   earnedEvskBadges: EvskRankId[];
+  eventTrophies?: EventTrophyRecord[];
+  claimedEventRewardIds?: string[];
 }
 
 export interface RankSharePayload {

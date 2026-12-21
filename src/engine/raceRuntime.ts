@@ -12,6 +12,7 @@ import { InitialZoneCrossoverOverride } from './trackGeometry';
 
 export interface SkaterRuntimeMeta {
   startS: number;
+  finishLineS: number;
   canonicalTotalS: number;
   coveredCanonicalS: number;
   crossoverPasses: number;

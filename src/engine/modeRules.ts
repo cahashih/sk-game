@@ -92,7 +92,6 @@ export function scoreCrossings(
   const lapL = state.geometry.lapLengthM;
   const prevCoveredS = rt.coveredCanonicalS;
   const finishedNow = nextCoveredS >= rt.canonicalTotalS - 1e-6;
-  const isTeamPursuitOpp = sk.teamId === 'opponent' && state.distanceId === 'team_pursuit';
 
   if (finishedNow) {
     const neededDs = Math.max(0, rt.canonicalTotalS - prevCoveredS);
@@ -101,7 +100,7 @@ export function scoreCrossings(
     const finishCs = roundToCentisecond(exactFinish);
 
     sk.distanceM = sk.targetDistanceM;
-    sk.sAlongOval = isTeamPursuitOpp ? lapL * 0.5 : 0;
+    sk.sAlongOval = rt.finishLineS;
     rt.coveredCanonicalS = rt.canonicalTotalS;
     sk.finishTimeSec = finishCs;
     while (sk.splitsSec.length < sk.totalLaps - 1) {
@@ -220,7 +219,7 @@ export function checkFinish(step: RaceStep, phase: RacePhase, score: Score): Rac
       exactClockSec + rem / Math.max(FINISH_ESTIMATE_MIN_MS, s.speedMs) + runtime[s.id].penaltyTimeSec
     );
     s.distanceM = s.targetDistanceM;
-    s.sAlongOval = pursuit && s.teamId === 'opponent' ? state.geometry.lapLengthM * 0.5 : 0;
+    s.sAlongOval = runtime[s.id]?.finishLineS ?? 0;
     while (s.splitsSec.length < s.totalLaps) s.splitsSec.push(s.finishTimeSec);
   }
   return 'finished';

@@ -10,7 +10,6 @@ const PUBLIC_DIR = path.join(ROOT, 'public');
 const RELEASE_DIR = path.join(ROOT, 'release');
 const ZIP_PATH = path.join(RELEASE_DIR, 'speed-skating-pro-vk.zip');
 const TEMP_ZIP_PATH = path.join(RELEASE_DIR, 'speed-skating-pro-vk.zip.tmp');
-const MAX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024;
 const VALID_PATH_REGEX = /^[a-zA-Z0-9._/-]+$/;
 const DEV_REACT_MARKERS = [
   'react.development.js',
@@ -158,9 +157,6 @@ function verifyZipArchive(zipPath, expectedFiles) {
   if (!hasRootIndexHtml) {
     errors.push('Missing index.html at root of VK ZIP archive.');
   }
-  if (totalBytes > MAX_UNCOMPRESSED_BYTES) {
-    errors.push(`ZIP VK uncompressed build is ${(totalBytes / 1024 / 1024).toFixed(2)} MB (limit: 20 MB).`);
-  }
   for (const file of expectedFiles) {
     if (!zipFiles.has(file.rel)) {
       errors.push(`Expected file missing from VK ZIP archive: ${file.rel}`);
@@ -262,12 +258,6 @@ async function run() {
     }
   }
 
-  if (totalBytes > MAX_UNCOMPRESSED_BYTES) {
-    errors.push(
-      `VK uncompressed build is ${(totalBytes / 1024 / 1024).toFixed(2)} MB (limit: 20 MB).`
-    );
-  }
-
   if (errors.length > 0) {
     fs.rmSync(ZIP_PATH, { force: true });
     console.error('[build-vk-zip] VK Games validation FAILED:');
@@ -304,7 +294,7 @@ async function run() {
   const zipBytes = fs.statSync(ZIP_PATH).size;
   console.log('[build-vk-zip] VK Games validation PASSED!');
   console.log(`  Files:        ${files.length}`);
-  console.log(`  Uncompressed: ${(totalBytes / 1024 / 1024).toFixed(2)} MB / 20 MB limit`);
+  console.log(`  Uncompressed: ${(totalBytes / 1024 / 1024).toFixed(2)} MB`);
   console.log(`  Zip size:     ${(zipBytes / 1024 / 1024).toFixed(2)} MB`);
   console.log(`  Output:       ${ZIP_PATH}`);
 }

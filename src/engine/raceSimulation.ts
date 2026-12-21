@@ -98,7 +98,11 @@ export function stepRaceSimulation(
   const launch = launchSkaters(step, dtSec, playerModifiers);
   if ('phase' in launch) return launch;
   const { justLaunchedThisStep, lastReactionSec } = launch;
-  const compression = computeTacticalCompression(state, skaters[playerIdx], playerRt, input);
+  const livePeer = Boolean(state.hasLiveHumanPeer && state.skaters.some((s) => s.isRemoteHuman));
+  const rawCompression = computeTacticalCompression(state, skaters[playerIdx], playerRt, input);
+  const compression = livePeer
+    ? { timeScale: 1, tacticalReason: 'normal' as const }
+    : rawCompression;
   const effectiveDt = dtSec * compression.timeScale;
   const subSteps = Math.max(1, Math.ceil(effectiveDt / MAX_SUBSTEP_SEC));
   const subDt = effectiveDt / subSteps;
@@ -138,6 +142,7 @@ export function stepRaceSimulation(
     for (const sk of skaters) {
       if (
         sk.isGhost ||
+        sk.isRemoteHuman ||
         sk.disqualReason !== null ||
         sk.finishTimeSec !== null ||
         !runtime[sk.id].hasLaunched
@@ -157,7 +162,7 @@ export function stepRaceSimulation(
   const nextPlayer = skaters[playerIdx];
   const nextPlayerRt = runtime[nextPlayer.id];
   const finalCompression =
-    phase === 'finished' || phase === 'dq'
+    phase === 'finished' || phase === 'dq' || livePeer
       ? { timeScale: 1, tacticalReason: 'normal' as const }
       : computeTacticalCompression({ ...state, phase }, nextPlayer, nextPlayerRt, input);
 

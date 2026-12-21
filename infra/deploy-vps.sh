@@ -10,21 +10,61 @@ if [ "$TARGET_ENV" = "staging" ]; then
   DOMAIN="sk-test.pblaze.ru"
   WEB_DIR="/var/www/sk-game-staging"
   APP_DIR="/opt/sk-game-staging"
+  DATA_DIR="/var/lib/sk-game-staging"
   RUNTIME_FILE="/etc/sk-game-staging-runtime.json"
+  SERVICE="sk-game-staging"
+  PORT="8103"
+  ENV_FILE="/etc/sk-game-staging.env"
+  DEFAULT_BYPASS="1"
 else
   DOMAIN="sk-game.pblaze.ru"
   WEB_DIR="/var/www/sk-game"
   APP_DIR="/opt/sk-game"
+  DATA_DIR="/var/lib/sk-game"
   RUNTIME_FILE="/etc/sk-game-runtime.json"
+  SERVICE="sk-game"
+  PORT="8104"
+  ENV_FILE="/etc/sk-game.env"
+  DEFAULT_BYPASS="0"
 fi
 
-# 1. Ensure web & infra directories have clean permissions
-mkdir -p "$WEB_DIR" "$APP_DIR/infra/nginx"
-chmod 755 "$WEB_DIR" "$APP_DIR"
+# 1. Ensure Node.js 22 LTS exists
+NEED_NODE=0
+if ! command -v node >/dev/null 2>&1; then
+  NEED_NODE=1
+else
+  NODE_MAJOR=$(node -v | sed -E 's/^v([0-9]+).*/\1/')
+  if [ "${NODE_MAJOR:-0}" -lt 22 ]; then
+    NEED_NODE=1
+  fi
+fi
 
-# 2. Ensure runtime config JSON for VkOnlyGate exists
-# Staging always allows direct Authelia-authenticated access; prod defaults to VK-only
-# and preserves an existing /etc/sk-game-runtime.json (so manual vkAppId persists).
+if [ "$NEED_NODE" = "1" ]; then
+  echo "[deploy-vps] Installing Node.js 22 LTS..."
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+  DEBIAN_FRONTEND=noninteractive apt-get install -y nodejs
+fi
+
+# 2. Ensure web, infra & persistent SQLite directories have clean permissions
+mkdir -p "$WEB_DIR" "$APP_DIR/infra/nginx" "$APP_DIR/infra/systemd" "$DATA_DIR"
+chmod 755 "$WEB_DIR" "$APP_DIR"
+chown -R www-data:www-data "$DATA_DIR"
+chmod 750 "$DATA_DIR"
+
+# 3. Ensure non-clobbering backend env file exists
+if [ ! -f "$ENV_FILE" ]; then
+  cat > "$ENV_FILE" <<EOF
+# Managed bootstrap defaults (edit secrets directly on VPS; CI never overwrites existing file)
+VK_APP_ID=
+VK_APP_SECRET=
+SESSION_SECRET=
+DEV_BYPASS_AUTH=$DEFAULT_BYPASS
+EOF
+  chmod 640 "$ENV_FILE"
+  chown root:www-data "$ENV_FILE"
+fi
+
+# 4. Ensure runtime config JSON for VkOnlyGate exists
 if [ "$TARGET_ENV" = "staging" ]; then
   cat > "$RUNTIME_FILE" <<'EOF'
 {"env":"staging","allowDirectAccess":true,"vkAppId":""}
@@ -37,8 +77,72 @@ EOF
   chmod 644 "$RUNTIME_FILE"
 fi
 
-# 3. Sync shared security/CSP header snippet
+# 5. Install systemd unit & restart Node backend service if server.mjs exists
+UNIT_SRC="$APP_DIR/infra/systemd/${SERVICE}.service"
+UNIT_DST="/etc/systemd/system/${SERVICE}.service"
+if [ -f "$UNIT_SRC" ]; then
+  if [ ! -f "$UNIT_DST" ] || ! cmp -s "$UNIT_SRC" "$UNIT_DST"; then
+    cp "$UNIT_SRC" "$UNIT_DST"
+    chmod 644 "$UNIT_DST"
+    systemctl daemon-reload
+  fi
+  systemctl enable "$SERVICE" >/dev/null 2>&1 || true
+fi
+
+if [ -f "$APP_DIR/server.mjs" ]; then
+  chmod 644 "$APP_DIR/server.mjs"
+  systemctl restart "$SERVICE"
+
+  for i in $(seq 1 20); do
+    if curl -fsS "http://127.0.0.1:${PORT}/api/health" >/dev/null 2>&1; then
+      break
+    fi
+    sleep 0.5
+  done
+
+  if ! curl -fsS "http://127.0.0.1:${PORT}/api/health" >/dev/null 2>&1; then
+    journalctl -u "$SERVICE" -n 30 --no-pager || true
+    exit 1
+  fi
+
+  node --input-type=module -e "
+const http = await import('node:http');
+const crypto = await import('node:crypto');
+const res = await fetch('http://127.0.0.1:${PORT}/api/health');
+const health = await res.json();
+if (!health.ok) throw new Error('Health failed: ' + JSON.stringify(health));
+await new Promise((resolve, reject) => {
+  const key = crypto.randomBytes(16).toString('base64');
+  const req = http.request({
+    hostname: '127.0.0.1',
+    port: ${PORT},
+    path: '/ws',
+    headers: {
+      Connection: 'Upgrade',
+      Upgrade: 'websocket',
+      'Sec-WebSocket-Key': key,
+      'Sec-WebSocket-Version': '13'
+    }
+  });
+  req.on('upgrade', (_r, socket) => { socket.destroy(); resolve(); });
+  req.on('error', reject);
+  req.setTimeout(3000, () => { req.destroy(new Error('WS timeout')); });
+  req.end();
+});
+console.log('[deploy-vps] Local HTTP & WS upgrade OK on port ${PORT}');
+"
+fi
+
+# 6. Sync shared rate-limit & security/CSP header snippets
 NGINX_RELOAD=0
+RATE_SRC="$APP_DIR/infra/nginx/sk-game-ratelimit.conf"
+RATE_DST="/etc/nginx/conf.d/sk-game-ratelimit.conf"
+if [ -f "$RATE_SRC" ] && { [ ! -f "$RATE_DST" ] || ! cmp -s "$RATE_SRC" "$RATE_DST"; }; then
+  cp "$RATE_SRC" "$RATE_DST"
+  chmod 644 "$RATE_DST"
+  NGINX_RELOAD=1
+fi
+
 HEADER_SRC="$APP_DIR/infra/nginx/sk-game-headers.conf"
 HEADER_DST="/etc/nginx/snippets/sk-game-headers.conf"
 if [ ! -f "$HEADER_DST" ] || ! cmp -s "$HEADER_SRC" "$HEADER_DST"; then
@@ -47,7 +151,7 @@ if [ ! -f "$HEADER_DST" ] || ! cmp -s "$HEADER_SRC" "$HEADER_DST"; then
   NGINX_RELOAD=1
 fi
 
-# 4. Issue Let's Encrypt certificate via ACME webroot if missing
+# 7. Issue Let's Encrypt certificate via ACME webroot if missing
 SITE_AVAIL="/etc/nginx/sites-available/$DOMAIN"
 SITE_ENABLED="/etc/nginx/sites-enabled/$DOMAIN"
 CERT_PEM="/etc/letsencrypt/live/${DOMAIN}/fullchain.pem"
@@ -79,7 +183,7 @@ EOF
   NGINX_RELOAD=1
 fi
 
-# 5. Install HTTPS Nginx virtual host
+# 8. Install HTTPS Nginx virtual host
 SITE_SRC="$APP_DIR/infra/nginx/${DOMAIN}.conf"
 if [ ! -f "$SITE_AVAIL" ] || ! cmp -s "$SITE_SRC" "$SITE_AVAIL"; then
   cp "$SITE_SRC" "$SITE_AVAIL"

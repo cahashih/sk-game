@@ -1,28 +1,29 @@
-/* In portrait the space BETWEEN controls determines how large the skater can be. */
+/* Mobile-first portrait Hub layout (360x640, 390x844+) keeping finish_ice.webp & Style C hero */
 @media (orientation: portrait) {
   .hub {
-    --edge: clamp(10px, 3vw, 20px);
-    --inset: clamp(8px, 1.55dvh, 18px);
-    --panel-radius: 17px;
-    --pad: 6px;
-    --row: clamp(48px, 6.6dvh, 64px);
-    --space: clamp(6px, 1.1dvh, 14px);
+    --edge: 8px;
+    --inset: 6px;
+    --panel-radius: 16px;
+    --pad: 5px;
+    --row: 44px;
+    --space: 6px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
     gap: var(--space);
     padding: calc(var(--safe-t) + var(--inset)) calc(var(--safe-r) + var(--edge))
       calc(var(--safe-b) + var(--inset)) calc(var(--safe-l) + var(--edge));
     background: linear-gradient(180deg, #061932, #092657 53%, #06142c 89%);
   }
   .hub::before,
-  .hotspot {
+  .hotspot,
+  .hub-rings {
     display: none;
   }
   .hub__scene {
     container-type: size;
     background: url('/ui/finish_ice.webp') center / cover;
-    mask-image: linear-gradient(transparent,black 10% 92%,transparent);
+    mask-image: linear-gradient(transparent, black 8% 94%, transparent);
     grid-row: 2;
     grid-column: 1;
     position: relative;
@@ -31,6 +32,7 @@
     aspect-ratio: auto;
     transform: none;
     margin-inline: calc(-1 * var(--edge) - var(--safe-l)) calc(-1 * var(--edge) - var(--safe-r));
+    z-index: 0;
   }
   .hub__bg {
     display: none;
@@ -50,308 +52,291 @@
     overflow: hidden;
     align-items: flex-end;
     justify-content: center;
-    padding-block: 2px 14px;
+    padding-block: 4px 38px;
     z-index: 1;
   }
-  .hub:has(.ghost-banner) .hub-hero {
-    height: 100%;
-  }
   .hub-hero::before {
-    bottom: 14px;
-    width: min(46%, 170px);
-    height: 5.5%;
+    bottom: 38px;
+    width: min(44%, 160px);
+    height: 5%;
   }
   .hub-hero__reflection {
-    bottom: 14px;
-    max-height: calc(100% - 16px);
+    bottom: 38px;
+    max-height: calc(100% - 42px);
     opacity: 0.24;
   }
   .hub-hero__img {
     height: 100%;
     max-height: 100%;
     width: auto;
-    max-width: 92%;
+    max-width: 72%;
     object-fit: contain;
     object-position: center bottom;
     filter: drop-shadow(0 8px 14px rgba(4, 18, 46, 0.52));
   }
-  .hub-top,
-  .dock,
+
+  /* 4 real equipped gear slots on left side of hero stage */
+  .hub-gear-rail {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: start;
+    align-self: center;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    z-index: 3;
+  }
+  .hub-gear-slot {
+    width: 40px;
+    height: 40px;
+    padding: 4px;
+    border-radius: 10px;
+  }
+
+  /* Active event countdown chip top-right of hero stage */
+  .hub-event-chip {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: end;
+    align-self: start;
+    margin-top: 6px;
+    padding: 4px 9px;
+    font-size: 11px;
+    z-index: 3;
+  }
+
+  /* EVSK progress bar beneath hero */
+  .hub-evsk-bar {
+    position: relative;
+    inset: auto;
+    transform: none;
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: center;
+    align-self: end;
+    width: min(74%, 230px);
+    height: 28px;
+    margin-bottom: 4px;
+    padding: 2px 8px 2px 4px;
+    gap: 6px;
+    z-index: 3;
+  }
+  .hub-evsk-bar__shield {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Single-row compact top header (fits 360px cleanly with zero wrap/clip) */
+  .hub-top {
+    position: relative;
+    inset: auto;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    width: 100%;
+    z-index: 20;
+  }
+  .res-strip {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    height: 42px;
+    padding: 3px;
+    border-radius: 13px;
+  }
+  .hub-top .avatar-btn {
+    padding: 0 3px 0 1px;
+    flex: none;
+  }
+  .hub-top .avatar-btn__caption,
+  .round-btn__text {
+    display: none;
+  }
+  .hub-top .pill {
+    font-size: 11px;
+    padding: 0 4px;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .hub-top .pill__art {
+    width: 18px;
+  }
+  .hub-rounds {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 42px;
+    padding: 3px;
+    border-radius: 13px;
+  }
+  .hub-rounds .round-btn,
+  .hub-rounds .round-btn:nth-last-child(-n + 2) {
+    min-width: 32px;
+    width: 32px;
+    height: 34px;
+    padding: 0;
+    aspect-ratio: auto;
+  }
+  .round-btn__art {
+    width: 20px;
+  }
+  .hub-rounds .round-btn svg {
+    width: 17px;
+    height: 17px;
+  }
+  .hub-settings-popover {
+    right: 0;
+    top: calc(100% + 6px);
+  }
+
+  /* Ghost & fatigue banners float cleanly in hero stage top */
+  .ghost-banner {
+    top: calc(var(--safe-t) + var(--inset) + 50px);
+    max-width: 92vw;
+    font-size: 11px;
+    padding: 4px 6px 4px 10px;
+  }
+  .hub-flags {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: center;
+    align-self: start;
+    width: auto;
+    max-width: 68%;
+    margin-top: 6px;
+    z-index: 3;
+  }
+  .hub-flags .chip {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+
+  /* Dual-tab Start Card (thumb zone) */
   .hub-entry {
     position: relative;
     inset: auto;
     width: auto;
-  }
-  .hub-top {
-    grid-row: 1;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space);
-  }
-  .res-strip {
-    display: grid;
-    grid-template-columns: auto auto auto auto;
-    gap: 0;
-    justify-content: stretch;
-    padding: 4px;
-  }
-  .hub-top .avatar-btn {
-    padding-right: 3px;
-    justify-self: start;
-  }
-  .hub-top .avatar-btn__caption {
-    display: none;
-  }
-  .hub-top .pill {
-    font-size: clamp(12px, 3.55vw, 19px);
-    padding: 0 3px;
-    gap: 4px;
-  }
-  .hub-top .pill__art {
-    width: clamp(22px, 6.8vw, 33px);
-  }
-  .hub-rounds {
-    display: grid;
-    grid-template-columns: 1fr 1fr auto auto;
-    height: clamp(44px, 5.6dvh, 58px);
-    padding: 0;
-    border-radius: 14px;
-  }
-  .hub-rounds .round-btn {
-    font-size: clamp(12px, 3.2vw, 17px);
-    padding: 0 3px;
-  }
-  .hub-rounds .round-btn:nth-last-child(-n + 2) {
-    min-width: 44px;
-  }
-  .round-btn__text {
-    display: inline;
-  }
-  .round-btn__art {
-    width: clamp(21px, 6.5vw, 32px);
-  }
-  .hub-rings {
     grid-row: 3;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    background: linear-gradient(#04173391, #07162fe8);
-    border-radius: var(--panel-radius);
-    border: var(--rim);
-    backdrop-filter: blur(8px);
-    padding: 6px 0;
+    gap: 5px;
+    padding: 6px;
+    border-radius: 16px;
   }
-  .stat-ring {
-    --size: clamp(40px, 5.5vh, 64px);
-    display: grid;
-    justify-items: center;
-    align-items: center;
-    gap: 3px;
+  .hub-tab {
+    min-height: 28px;
+    font-size: 12px;
   }
-  .stat-ring__svg,
-  .stat-ring__num {
-    grid-area: 1 / 1;
+  .plaque {
+    min-height: 38px;
+    padding: 3px 6px;
+    gap: 6px;
+    font-size: 12px;
   }
-  .stat-ring__svg {
-    width: var(--size);
-    height: var(--size);
-    fill: none;
-    stroke-width: 7;
-    transform: rotate(-90deg);
+  .plaque__thumb {
+    width: 48px;
+    height: 27px;
   }
-  .stat-ring__track {
-    stroke: #e1f1ff33;
+  .plaque__lap {
+    font-size: 11px;
+    padding-left: 5px;
   }
-  .stat-ring__value {
-    stroke: #69f4ef;
-    stroke-linecap: round;
+  .start-cta {
+    min-height: 46px;
+    font-size: 20px;
   }
-  .stat-ring__num {
-    font-size: calc(var(--size) * 0.27);
-    font-weight: 800;
-  }
-  .stat-ring__label {
-    font-size: clamp(9px, 2.4vw, 14px);
-    line-height: 1.15;
-    color: #dbefff;
-  }
+
+  /* 5-item bottom navigation bar */
   .dock {
+    position: relative;
+    inset: auto;
+    width: auto;
     grid-row: 4;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas: 'gear map' 'coach camps';
-    grid-auto-rows: clamp(58px, 8.35dvh, 95px);
-    min-height: 0;
-    padding: 0;
-    gap: var(--space);
-    background: none;
-    border: 0;
-    box-shadow: none;
-    backdrop-filter: none;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    background: var(--surface);
+    border: var(--rim);
+    border-radius: 16px;
+    box-shadow: var(--lift);
+    backdrop-filter: blur(14px);
   }
-  .dock__btn--gear {
-    grid-area: gear;
-    --hue: 209;
-  }
-  .dock__btn--map {
-    grid-area: map;
-    --hue: 188;
-  }
-  .dock__btn--coach {
-    grid-area: coach;
-    --hue: 231;
-  }
-  .dock__btn--camps {
-    grid-area: camps;
-    --hue: 267;
-  }
-  .dock__btn--awards,
   .dock__label--d {
-    display: none;
-  }
-  .dock__btn + .dock__btn::before {
     display: none;
   }
   .dock__label--m {
     display: block;
-  }
-  .dock__btn {
-    overflow: hidden;
-    flex-direction: row;
-    justify-content: flex-start;
-    padding: 0 4% 0 6%;
-    gap: 6%;
-    border: 1px solid hsl(var(--hue) 87% 77% / 0.52);
-    border-radius: var(--panel-radius);
-    background:
-      radial-gradient(ellipse at 10% 12%, hsl(var(--hue) 76% 48% / 0.8), transparent 76%),
-      linear-gradient(120deg, hsl(var(--hue) 69% 29%), hsl(var(--hue) 65% 19%));
-    box-shadow:
-      inset 0 1px #ffffff20,
-      inset 0 -3px #01102935,
-      0 3px 6px #020f2985;
-  }
-  .dock__btn:hover {
-    background-color: var(--navy-700);
-    color: white;
-    filter: brightness(1.13);
-  }
-  .dock__art-wrap {
-    width: min(30%, 6.7dvh);
-    height: 80%;
-  }
-  .dock__label {
-    font-size: clamp(12px, 3.3vw, 20px);
-    letter-spacing: 0;
-  }
-  :lang(tr) .dock__label {
-    font-size: clamp(10px, 2.66vw, 17px);
-  }
-  .hub-entry {
-    grid-row: 5;
-    min-height: 0;
-    gap: 4px;
-  }
-  .plaque {
-    min-height: 38px;
-    gap: clamp(5px, 2.2vw, 13px);
-    padding-inline: 7px;
-    font-size: clamp(12px, 3.45vw, 19px);
-  }
-  .plaque__lap {
-    padding-left: 7px;
-  }
-  .start-cta {
-    min-height: clamp(52px, 7.4dvh, 88px);
-    font-size: clamp(24px, 6.66vw, 32px);
-  }
-  .ghost-banner {
-    top: calc(
-      var(--inset) + var(--safe-t) + var(--row) + 2 * var(--space) + clamp(44px, 5.6dvh, 58px)
-    );
-    max-width: 92vw;
-  }
-  .hub-flags {
-    position: relative;
-    grid-row: 3;
-    inset: auto;
-    width: auto;
-  }
-  .hub-flags .chip {
-    font-size: clamp(11px, 3vw, 15px);
-    padding: 4px;
-  }
-  .hub:has(.hub-flags:not(:empty)) .hub-rings {
-    display: none;
-  }
-  .hub:has(.ghost-banner) .hub__scene,
-  .hub:has(.ghost-banner) .hub-hero {
-    margin-top: 42px;
-  }
-  .hub:has(.ghost-banner) .hub-rings {
-    display: none;
-  }
-
-  .plaque__lap {
-    font-size: 0.92em;
-  }
-}
-@media (orientation: portrait) and (max-height: 740px),
-  (min-aspect-ratio: 2/3) and (orientation: portrait) {
-  .hub {
-    --space: 6px;
-    --inset: 8px;
-    --row: 48px;
-  }
-  .hub-rounds {
-    height: 44px;
-  }
-  .dock {
-    grid-template-areas: 'gear map coach camps';
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-auto-rows: clamp(63px, 10.6dvh, 86px);
+    font-size: 10px;
+    text-align: center;
   }
   .dock__btn {
     flex-direction: column;
     justify-content: center;
-    gap: 4px;
-    padding: 2px;
+    align-items: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 3px 1px;
+    border-radius: 11px;
+  }
+  .dock__btn + .dock__btn::before {
+    display: none;
   }
   .dock__art-wrap {
-    width: 100%;
-    height: 62%;
-  }
-  .dock__label {
-    font-size: clamp(9px, 2.63vw, 15px);
-  }
-  :lang(tr) .dock__label {
-    font-size: clamp(8px, 2.15vw, 14px);
-  }
-  .hub-rings {
-    padding: 4px 0;
-  }
-  .stat-ring {
-    --size: clamp(37px, 5vh, 60px);
-    gap: 1px;
-  }
-  .start-cta {
-    min-height: 48px;
-  }
-  .plaque {
-    min-height: 34px;
-  }
-  .ghost-banner {
-    top: calc(var(--safe-t) + 112px);
+    width: 28px;
+    height: 28px;
   }
 }
-@media (max-width: 340px) {
-  .hub-top .pill,
-  .hub-rounds .round-btn {
-    font-size: 11px;
-    gap: 3px;
+
+@media (max-width: 380px) and (orientation: portrait) {
+  .hub-top {
+    gap: 4px;
+  }
+  .res-strip {
+    padding: 2px;
+    overflow: hidden;
+  }
+  .hub-top .avatar-btn {
+    padding: 0 2px 0 1px;
+  }
+  .hub-top .avatar-btn__frame {
+    width: 32px;
+    height: 32px;
+  }
+  .hub-top .pill {
+    font-size: 10px;
+    padding: 0 3px;
+    gap: 2px;
+  }
+  .hub-top .pill__art {
+    width: 15px;
+  }
+  .hub-rounds {
+    padding: 2px;
+  }
+  .hub-rounds .round-btn,
+  .hub-rounds .round-btn:nth-last-child(-n + 2) {
+    min-width: 29px;
+    width: 29px;
+    height: 32px;
   }
   .round-btn__art {
-    width: 19px;
+    width: 18px;
   }
+  .hub-rounds .round-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+@media (max-width: 359px) and (orientation: portrait) {
   .plaque__lap {
     display: none;
   }
@@ -462,7 +447,7 @@
   }
 
   .setup-start {
-    grid-column: 1/-1;
+    grid-column: 1 / -1;
     width: 100%;
     min-width: 0;
     min-height: 60px;

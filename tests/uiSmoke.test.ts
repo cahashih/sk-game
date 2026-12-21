@@ -38,6 +38,7 @@ import { App } from '../src/App';
 import { RaceHud } from '../src/ui/RaceHud';
 import { CareerHub } from '../src/ui/screens/CareerHub';
 import { Coaches } from '../src/ui/screens/Coaches';
+import { EventsScreen } from '../src/ui/screens/EventsScreen';
 import { EvskBook } from '../src/ui/screens/EvskBook';
 import { Leaderboards } from '../src/ui/screens/Leaderboards';
 import { QuickStartHub } from '../src/ui/screens/QuickStartHub';
@@ -46,9 +47,11 @@ import { Shop } from '../src/ui/screens/Shop';
 import { StadiumsMap } from '../src/ui/screens/StadiumsMap';
 import { Training } from '../src/ui/screens/Training';
 import { Workshop } from '../src/ui/screens/Workshop';
+import { AwardCeremonyModal } from '../src/ui/components/AwardCeremonyModal';
+import { EventConfirmModal } from '../src/ui/components/EventConfirmModal';
 
 const RAW_KEY_RE =
-  /\b(?:errors|quickSetup|race|career|stadiums|training|workshop|coaches|evsk|leaderboard|shop|mock|nav|common|game|distances|tracks|stats)\.[a-zA-Z0-9_]+/;
+  /\b(?:errors|quickSetup|race|career|stadiums|training|workshop|coaches|evsk|leaderboard|shop|mock|nav|common|game|distances|tracks|stats|events|eventsCatalog|online|cloud|awards)\.[a-zA-Z0-9_]+/;
 
 function createMockCanvas2dContext(): CanvasRenderingContext2D {
   const noop = () => {};
@@ -105,16 +108,24 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
     expect(html).toContain('data-testid="app-root"');
     for (const id of [
       'btn-quick-race',
+      'nav-events',
       'nav-career',
       'nav-stadiums',
-      'nav-training',
       'nav-workshop',
       'nav-coaches',
       'nav-evsk',
       'nav-leaderboards',
       'nav-shop',
       'audio-mute-btn',
+      'hub-settings-btn',
       'lang-toggle-btn',
+      'hub-gear-slot-blades',
+      'hub-gear-slot-boots',
+      'hub-gear-slot-suit',
+      'hub-gear-slot-visor',
+      'hub-tab-regular',
+      'hub-tab-event',
+      'hub-evsk-progress',
       'select-stadium',
       'select-distance',
       'select-category',
@@ -218,6 +229,66 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
       expect(shopHtml).toContain('data-testid="shop-rew-emergency_sharpen"');
       expect(shopHtml).toContain('data-testid="shop-iap-no_ads"');
       expect(RAW_KEY_RE.test(shopHtml)).toBe(false);
+
+      const eventsHtml = renderToStaticMarkup(
+        React.createElement(EventsScreen, { onStartRace: () => {} })
+      );
+      expect(eventsHtml).toContain('data-testid="events-screen"');
+      expect(eventsHtml).toContain('data-testid="events-tab-active"');
+      expect(eventsHtml).toContain('data-testid="events-tab-upcoming"');
+      expect(eventsHtml).toContain('data-testid="events-tab-results"');
+      expect(RAW_KEY_RE.test(eventsHtml)).toBe(false);
+
+      const sampleEv = {
+        eventId: 'vologda_gulyaev__w1',
+        templateId: 'vologda_gulyaev',
+        nameKey: 'eventsCatalog.vologda_gulyaev',
+        stadiumId: 'vologda_lokomotiv',
+        distanceId: '500m' as const,
+        lapLengthM: 400,
+        rhythm: 'weekend_48h' as const,
+        minRank: 'none' as const,
+        startsAt: Date.now() - 1000,
+        endsAt: Date.now() + 86_400_000,
+        finalizedAt: null,
+        participantCount: 12,
+        leaderTimeSec: 39.2,
+        myAttempt: null,
+      };
+      const confirmHtml = renderToStaticMarkup(
+        React.createElement(EventConfirmModal, {
+          event: sampleEv,
+          onConfirmStart: () => {},
+          onWarmupFirst: () => {},
+          onClose: () => {},
+        })
+      );
+      expect(confirmHtml).toContain('data-testid="event-confirm-modal"');
+      expect(confirmHtml).toContain('data-testid="btn-confirm-event-start"');
+      expect(RAW_KEY_RE.test(confirmHtml)).toBe(false);
+
+      const awardHtml = renderToStaticMarkup(
+        React.createElement(AwardCeremonyModal, {
+          award: {
+            eventId: 'vologda_gulyaev__w1',
+            templateId: 'vologda_gulyaev',
+            nameKey: 'eventsCatalog.vologda_gulyaev',
+            stadiumId: 'vologda_lokomotiv',
+            distanceId: '500m',
+            rhythm: 'weekend_48h',
+            rank: 1,
+            percentile: 0.05,
+            rewardTier: 'top_1',
+            coins: 1000,
+            rating: 180,
+            trophyId: 'weekend_cup',
+            endedAt: Date.now(),
+          },
+        })
+      );
+      expect(awardHtml).toContain('data-testid="award-ceremony-modal"');
+      expect(awardHtml).toContain('data-testid="btn-claim-event-award"');
+      expect(RAW_KEY_RE.test(awardHtml)).toBe(false);
     }
   });
 

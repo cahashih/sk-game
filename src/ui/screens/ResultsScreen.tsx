@@ -19,8 +19,12 @@ export interface ResultsScreenProps {
   simState: RaceSimulationState;
   summary: LastRaceSummary | null;
   recordedGhost: GhostRun | null;
+  sessionKind?: 'regular' | 'event_warmup' | 'event_official';
+  eventRank?: number | null;
+  eventTotal?: number | null;
   onRetryRewarded: () => void;
   onRaceAgain: () => void;
+  onOpenEvents?: () => void;
   onBackToHub: () => void;
   /** Shortcut offered when the blades are worn after the race. */
   onOpenWorkshop?: () => void;
@@ -35,11 +39,17 @@ export function ResultsScreen({
   simState,
   summary,
   recordedGhost,
+  sessionKind,
+  eventRank,
+  eventTotal,
   onRetryRewarded,
   onRaceAgain,
+  onOpenEvents,
   onBackToHub,
   onOpenWorkshop,
 }: ResultsScreenProps) {
+  const isOfficialEvent = sessionKind === 'event_official';
+  const isWarmupEvent = sessionKind === 'event_warmup';
   const career = useGameStore((s) => s.career);
   const claimRewarded = useGameStore((s) => s.claimRewarded);
 
@@ -222,6 +232,18 @@ export function ResultsScreen({
               {t(lang, 'race.reaction', { sec: simState.lastReactionSec.toFixed(2) })}
             </span>
           )}
+          {isOfficialEvent && (
+            <span className="chip chip--amber" data-testid="results-event-rank">
+              {eventRank && eventTotal
+                ? t(lang, 'events.rankSummary', { rank: eventRank, total: eventTotal })
+                : t(lang, 'events.badgeOfficial')}
+            </span>
+          )}
+          {isWarmupEvent && (
+            <span className="chip chip--cyan" data-testid="results-warmup-badge">
+              {t(lang, 'events.badgeWarmup')}
+            </span>
+          )}
         </div>
 
         {isDq ? (
@@ -341,17 +363,19 @@ export function ResultsScreen({
 
         <div className="results__actions">
           {isDq ? (
-            <button
-              type="button"
-              data-testid="btn-retry-rewarded"
-              className="gbtn gbtn--gold gbtn--lg"
-              aria-label={t(lang, 'race.rewardedRetry')}
-              title={t(lang, 'race.rewardedRetry')}
-              onClick={handleRetryDq}
-            >
-              <RotateCcw size={18} />
-              {t(lang, 'results.retryShort')}
-            </button>
+            !isOfficialEvent && (
+              <button
+                type="button"
+                data-testid="btn-retry-rewarded"
+                className="gbtn gbtn--gold gbtn--lg"
+                aria-label={t(lang, 'race.rewardedRetry')}
+                title={t(lang, 'race.rewardedRetry')}
+                onClick={handleRetryDq}
+              >
+                <RotateCcw size={18} />
+                {t(lang, 'results.retryShort')}
+              </button>
+            )
           ) : (
             <>
               {summary && !summary.doubleCoinsClaimed && summary.coinsEarned > 0 && (
@@ -407,14 +431,25 @@ export function ResultsScreen({
             </>
           )}
 
-          <button
-            type="button"
-            data-testid="btn-race-again"
-            className="gbtn gbtn--green gbtn--xl"
-            onClick={() => handleContinueWithInterstitial(onRaceAgain)}
-          >
-            {t(lang, 'race.raceAgain')}
-          </button>
+          {isOfficialEvent ? (
+            <button
+              type="button"
+              data-testid="btn-open-events"
+              className="gbtn gbtn--gold gbtn--xl"
+              onClick={() => handleContinueWithInterstitial(onOpenEvents ?? onBackToHub)}
+            >
+              {t(lang, 'events.leaderboardBtn')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid="btn-race-again"
+              className="gbtn gbtn--green gbtn--xl"
+              onClick={() => handleContinueWithInterstitial(onRaceAgain)}
+            >
+              {isWarmupEvent ? t(lang, 'events.warmupAgain') : t(lang, 'race.raceAgain')}
+            </button>
+          )}
 
           <button
             type="button"

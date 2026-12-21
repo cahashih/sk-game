@@ -1,9 +1,13 @@
 import {
+  Cloud,
+  CloudOff,
   CornerDownRight,
   Flame,
   HeartPulse,
+  RefreshCw,
   RotateCcw,
   Shield,
+  Trophy,
   UserCheck,
   Wind,
   Wrench,
@@ -76,6 +80,9 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
   const setPlayerName = useGameStore((s) => s.setPlayerName);
   const upgradeStat = useGameStore((s) => s.upgradeStat);
   const resetCareer = useGameStore((s) => s.resetCareer);
+  const cloudSyncStatus = useGameStore((s) => s.cloudSyncStatus);
+  const syncCloudNow = useGameStore((s) => s.syncCloudNow);
+  const eventTrophies = career.eventTrophies ?? [];
 
   const lang = career.lang;
   const effectiveStats = getEffectiveAthleteStats(career);
@@ -327,6 +334,48 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
                 </div>
               );
             })}
+          </div>
+        </div>
+
+        <div className="career-bottom__block" data-testid="career-event-trophies">
+          <h2 className="panel__title">{t(lang, 'awards.trophiesTitle')}</h2>
+          {eventTrophies.length === 0 ? (
+            <div className="career-coach__meta">{t(lang, 'awards.noTrophiesYet')}</div>
+          ) : (
+            <div className="trophies-shelf">
+              {eventTrophies.map((tr) => (
+                <span key={tr.eventId} className="trophy-badge">
+                  <Trophy size={14} />
+                  <b>#{tr.rank}</b>
+                  <span>{t(lang, `eventsCatalog.${tr.templateId}`)}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="career-bottom__block" data-testid="cloud-sync-status">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+            <span className="chip">
+              {cloudSyncStatus === 'offline' ? <CloudOff size={14} /> : <Cloud size={14} />}
+              {t(
+                lang,
+                cloudSyncStatus === 'saved'
+                  ? 'cloud.saved'
+                  : cloudSyncStatus === 'syncing'
+                    ? 'cloud.syncing'
+                    : 'cloud.offline'
+              )}
+            </span>
+            <button
+              type="button"
+              className="gbtn gbtn--glass gbtn--sm"
+              data-testid="btn-cloud-sync-now"
+              onClick={() => void syncCloudNow()}
+            >
+              <RefreshCw size={14} />
+              {t(lang, 'cloud.syncNow')}
+            </button>
           </div>
         </div>
 

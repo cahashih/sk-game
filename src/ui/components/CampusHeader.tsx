@@ -1,3 +1,6 @@
+import { Cloud, CloudOff, RefreshCw, Settings } from 'lucide-react';
+import { useState } from 'react';
+import { soundEngine } from '../../audio/SoundEngine';
 import { t, type SupportedLang } from '../../i18n';
 import { getEffectiveAthleteStats } from '../../meta/careerLogic';
 import { useGameStore } from '../../store/gameStore';
@@ -21,6 +24,9 @@ interface HeaderProps {
   onOpenLeaderboards: () => void;
   onOpenShop: () => void;
 }
+
+const LANG_OPTIONS: readonly SupportedLang[] = ['ru', 'en', 'tr'];
+
 export function CampusHeader({
   lang,
   portrait,
@@ -29,26 +35,20 @@ export function CampusHeader({
   onOpenLeaderboards,
   onOpenShop,
 }: HeaderProps) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const setLanguage = useGameStore((s) => s.setLanguage);
+  const cloudSyncStatus = useGameStore((s) => s.cloudSyncStatus);
+  const syncCloudNow = useGameStore((s) => s.syncCloudNow);
+
   return (
     <header className="hub-top">
       <div className="res-strip">
         <AvatarButton portrait={portrait} caption={t(lang, 'nav.career')} onOpen={onOpenCareer} />
-        <CoinsPill />
         <RankShieldButton testId="hub-rank-shield" onOpen={onOpenEvsk} />
+        <CoinsPill />
         <EnergyPill />
       </div>
       <div className="hub-rounds">
-        <button
-          type="button"
-          className="round-btn round-btn--lb"
-          data-testid="nav-leaderboards"
-          aria-label={t(lang, 'nav.leaderboards')}
-          title={t(lang, 'nav.leaderboards')}
-          onClick={click(onOpenLeaderboards)}
-        >
-          <ArtIcon src={ART.icon('trophy')} alt="" className="round-btn__art" />
-          <span className="round-btn__text">{t(lang, 'nav.leaderboards')}</span>
-        </button>
         <button
           type="button"
           className="round-btn round-btn--shop"
@@ -60,8 +60,84 @@ export function CampusHeader({
           <ArtIcon src={ART.icon('shop')} alt="" className="round-btn__art" />
           <span className="round-btn__text">{t(lang, 'nav.shop')}</span>
         </button>
-        <LangButton />
+        <button
+          type="button"
+          className="round-btn round-btn--lb"
+          data-testid="nav-leaderboards"
+          aria-label={t(lang, 'nav.leaderboards')}
+          title={t(lang, 'nav.leaderboards')}
+          onClick={click(onOpenLeaderboards)}
+        >
+          <ArtIcon src={ART.icon('trophy')} alt="" className="round-btn__art" />
+          <span className="round-btn__text">{t(lang, 'nav.leaderboards')}</span>
+        </button>
         <MuteButton />
+        <button
+          type="button"
+          className={`round-btn round-btn--settings${settingsOpen ? ' is-active' : ''}`}
+          data-testid="hub-settings-btn"
+          aria-expanded={settingsOpen}
+          aria-label={t(lang, 'hub.settings')}
+          title={t(lang, 'hub.settings')}
+          onClick={() => {
+            soundEngine.unlock();
+            soundEngine.playUiClick();
+            setSettingsOpen((v) => !v);
+          }}
+        >
+          <Settings strokeWidth={2.5} />
+        </button>
+      </div>
+
+      {/* Kept mounted with hidden attribute so test/a11y queries find lang-toggle-btn cleanly */}
+      <div
+        className="panel hub-settings-popover"
+        data-testid="hub-settings-popover"
+        hidden={!settingsOpen}
+      >
+        <div className="hub-settings-row">
+          <span>{t(lang, 'common.language')}</span>
+          <div className="hub-lang-pills">
+            {LANG_OPTIONS.map((code) => (
+              <button
+                key={code}
+                type="button"
+                className={`filter-pill${lang === code ? ' is-active' : ''}`}
+                data-testid={`hub-lang-${code}`}
+                onClick={() => {
+                  soundEngine.unlock();
+                  soundEngine.playUiClick();
+                  setLanguage(code);
+                }}
+              >
+                {code.toUpperCase()}
+              </button>
+            ))}
+            <LangButton compact />
+          </div>
+        </div>
+        <div className="hub-settings-row">
+          <span className="hub-sync-label">
+            {cloudSyncStatus === 'offline' ? <CloudOff size={14} /> : <Cloud size={14} />}
+            {t(
+              lang,
+              cloudSyncStatus === 'saved'
+                ? 'cloud.saved'
+                : cloudSyncStatus === 'syncing'
+                  ? 'cloud.syncing'
+                  : 'cloud.offline'
+            )}
+          </span>
+          <button
+            type="button"
+            className="gbtn gbtn--glass gbtn--sm"
+            data-testid="hub-sync-btn"
+            onClick={() => void syncCloudNow()}
+          >
+            <RefreshCw size={13} />
+            {t(lang, 'cloud.syncNow')}
+          </button>
+        </div>
       </div>
     </header>
   );
