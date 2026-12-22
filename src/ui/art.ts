@@ -79,7 +79,7 @@ export function playerAvatarPath(category: 'men' | 'women', equippedSuitId: stri
   return category === 'women' ? ART.avatar('female') : ART.avatar('player');
 }
 
-export const ARENA_MEDIA_VERSION = '20261222b';
+export const ARENA_MEDIA_VERSION = '20261222c';
 
 /** Appends a cache-busting query string so browsers revalidate updated arena WebPs. */
 export function arenaMediaUrl(path: string): string {
