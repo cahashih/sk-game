@@ -5,37 +5,39 @@ import {
   renderTintedHeroSrc,
 } from '../../render/heroEquipmentTint';
 import type { CareerState } from '../../types/domain';
+import { heroMediaUrl } from '../art';
 
 export function useEquippedHeroSrc(
   baseSrc: string,
   equippedGear: CareerState['equippedGear']
 ): { src: string; tinted: boolean } {
+  const versionedBaseSrc = heroMediaUrl(baseSrc);
   const wantTint = needsHeroTint(equippedGear);
   const [resolved, setResolved] = useState<string>(
-    () => getCachedHeroSrc(baseSrc, equippedGear) ?? baseSrc
+    () => getCachedHeroSrc(versionedBaseSrc, equippedGear) ?? versionedBaseSrc
   );
 
   useEffect(() => {
-    const cached = getCachedHeroSrc(baseSrc, equippedGear);
+    const cached = getCachedHeroSrc(versionedBaseSrc, equippedGear);
     if (cached) {
       setResolved(cached);
       return;
     }
-    setResolved(baseSrc);
+    setResolved(versionedBaseSrc);
     let cancelled = false;
-    void renderTintedHeroSrc(baseSrc, equippedGear).then((url) => {
+    void renderTintedHeroSrc(versionedBaseSrc, equippedGear).then((url) => {
       if (!cancelled) setResolved(url);
     });
     return () => {
       cancelled = true;
     };
   }, [
-    baseSrc,
+    versionedBaseSrc,
     equippedGear.suit,
     equippedGear.boots,
     equippedGear.blades,
     equippedGear.visor,
   ]);
 
-  return { src: resolved, tinted: wantTint && resolved !== baseSrc };
+  return { src: resolved, tinted: wantTint && resolved !== versionedBaseSrc };
 }

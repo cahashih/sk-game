@@ -33,7 +33,7 @@ import { useGameStore } from '../../store/gameStore';
 import type { AthleteStatKey } from '../../types/domain';
 import { formatRaceTime } from '../format';
 import { FACES, portraitPath, faceIndex } from '../../config/appearance';
-import { ART } from '../art';
+import { ART, heroMediaUrl } from '../art';
 import { ArtIcon } from '../components/ArtIcon';
 import { ScreenFrame } from '../components/ScreenFrame';
 
@@ -109,7 +109,7 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
         <div className="career-side">
           <section className="panel career-id">
             <div className="career-id__avatar">
-              <ArtIcon src={portraitPath(career.category, selectedFace)} alt="" />
+              <ArtIcon src={heroMediaUrl(portraitPath(career.category, selectedFace))} alt="" />
             </div>
             <div className="career-id__fields">
               <label className="field-label" htmlFor="career-player-name">
@@ -155,7 +155,7 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
                 aria-pressed={id === selectedFace} data-testid={'face-option-' + id}
                 aria-label={t(lang, 'career.appearance') + ' ' + (id + 1)}
                 onClick={() => setFace(id)}>
-                <ArtIcon src={portraitPath(career.category, id)} alt="" />
+                <ArtIcon src={heroMediaUrl(portraitPath(career.category, id))} alt="" />
               </button>)}
             </div>
           </section>

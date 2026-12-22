@@ -86,6 +86,13 @@ export function arenaMediaUrl(path: string): string {
   return path.includes('?') ? path : `${path}?v=${ARENA_MEDIA_VERSION}`;
 }
 
+export const HERO_MEDIA_VERSION = '20261222a';
+
+/** Appends a cache-busting query string so browsers revalidate updated hero/face WebPs. */
+export function heroMediaUrl(path: string): string {
+  return path.includes('?') ? path : `${path}?v=${HERO_MEDIA_VERSION}`;
+}
+
 /** One-shot DOM fallback to the bundled SVG card when a WebP fails to decode/load. */
 export function applyArenaFallback(img: HTMLImageElement, fallbackSvgPath: string): void {
   if (img.dataset.fallbackApplied === '1') return;

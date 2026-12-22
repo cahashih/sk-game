@@ -12,7 +12,7 @@ import { t } from '../../i18n';
 import { isHighFatigue } from '../../meta/careerLogic';
 import type { EventDto } from '../../sdk/backendClient';
 import { useGameStore } from '../../store/gameStore';
-import { applyArenaFallback, ART, arenaMediaUrl } from '../art';
+import { applyArenaFallback, ART, arenaMediaUrl, heroMediaUrl } from '../art';
 import { click } from '../click';
 import { ArtIcon } from '../components/ArtIcon';
 import { AthleteRatings, CampusHeader } from '../components/CampusHeader';
@@ -107,7 +107,7 @@ export function QuickStartHub({
   const trackLengthM = Math.round(career.selectedTrackLengthM);
   const highFatigue = isHighFatigue(career.fatigue);
   const isExhibition = !distCfg.officialEvskCategories.includes(career.category);
-  const portrait = portraitPath(category, career.faces?.[category], 'race');
+  const portrait = heroMediaUrl(portraitPath(category, career.faces?.[category], 'race'));
   const heroBase = heroPath(category, career.faces?.[category]);
   const { src: hero, tinted: heroTinted } = useEquippedHeroSrc(heroBase, career.equippedGear);
 
