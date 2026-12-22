@@ -4,7 +4,7 @@ import { soundEngine } from '../../audio/SoundEngine';
 import { DISTANCES_CONFIG } from '../../config/distances';
 import { compareEvskRanks, EVSK_RANKS } from '../../config/evsk';
 import { getStadiumById } from '../../config/stadiums';
-import { t } from '../../i18n';
+import { t, type SupportedLang } from '../../i18n';
 import {
   backendClient,
   type EventDto,
@@ -26,14 +26,24 @@ export interface EventsScreenProps {
 
 type EventsTab = 'active' | 'upcoming' | 'results';
 
-export function formatEventCountdown(targetMs: number, nowMs: number): string {
+export function formatEventCountdown(
+  targetMs: number,
+  nowMs: number,
+  lang: SupportedLang = 'ru'
+): string {
   const diffSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
   const d = Math.floor(diffSec / 86400);
   const h = Math.floor((diffSec % 86400) / 3600);
   const m = Math.floor((diffSec % 3600) / 60);
   const s = diffSec % 60;
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+  const units =
+    lang === 'ru'
+      ? { d: 'д', h: 'ч', m: 'м' }
+      : lang === 'tr'
+        ? { d: 'g', h: 'sa', m: 'dk' }
+        : { d: 'd', h: 'h', m: 'm' };
+  if (d > 0) return `${d}${units.d} ${h}${units.h}`;
+  if (h > 0) return `${h}${units.h} ${String(m).padStart(2, '0')}${units.m}`;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
@@ -221,7 +231,7 @@ export function EventsScreen({ onStartRace, onBack, onOpenCareer, onOpenEvsk }: 
                   {tab !== 'results' && (
                     <span className="chip event-card__timer tabular-nums">
                       <Clock size={12} />
-                      {formatEventCountdown(targetTs, nowMs)}
+                      {formatEventCountdown(targetTs, nowMs, lang)}
                     </span>
                   )}
                 </div>
@@ -234,7 +244,7 @@ export function EventsScreen({ onStartRace, onBack, onOpenCareer, onOpenEvsk }: 
                     <span>{t(lang, distCfg.nameKey)}</span>
                     <span>•</span>
                     <span className="tabular-nums">
-                      {ev.lapLengthM}
+                      {ev.lapLengthM}{' '}
                       {t(lang, 'common.metersShort')}
                     </span>
                   </div>
@@ -361,7 +371,7 @@ export function EventsScreen({ onStartRace, onBack, onOpenCareer, onOpenEvsk }: 
               {leaderboardData.leaderGhost && (
                 <button
                   type="button"
-                  className="gbtn gbtn--cyan"
+                  className="gbtn gbtn--teal"
                   data-testid="btn-race-leader-ghost"
                   onClick={() => void handleRaceLeaderGhost()}
                 >

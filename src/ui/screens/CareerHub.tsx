@@ -320,6 +320,7 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
         </div>
 
         <div className="career-bottom__block">
+          <h2 className="panel__title">{t(lang, 'career.personalBestsTitle')}</h2>
           <div className="pb-list">
             {DISTANCE_ORDER.map((distId) => {
               const pb = career.personalBests[distId];
@@ -354,8 +355,8 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
           )}
         </div>
 
-        <div className="career-bottom__block" data-testid="cloud-sync-status">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <div className="career-bottom__footer" data-testid="cloud-sync-status">
+          <div className="career-bottom__cloud">
             <span className="chip">
               {cloudSyncStatus === 'offline' ? <CloudOff size={14} /> : <Cloud size={14} />}
               {t(
@@ -377,21 +378,20 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
               {t(lang, 'cloud.syncNow')}
             </button>
           </div>
+          <button
+            type="button"
+            className="gbtn gbtn--red gbtn--sm career-reset"
+            data-testid="btn-reset-career"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.playUiClick();
+              resetCareer();
+            }}
+          >
+            <RotateCcw strokeWidth={3} />
+            {t(lang, 'common.resetCareer')}
+          </button>
         </div>
-
-        <button
-          type="button"
-          className="gbtn gbtn--red gbtn--sm career-reset"
-          data-testid="btn-reset-career"
-          onClick={() => {
-            soundEngine.unlock();
-            soundEngine.playUiClick();
-            resetCareer();
-          }}
-        >
-          <RotateCcw strokeWidth={3} />
-          {t(lang, 'common.resetCareer')}
-        </button>
       </section>
     </ScreenFrame>
   );

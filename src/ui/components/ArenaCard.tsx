@@ -86,7 +86,7 @@ export function ArenaCard({ stadium, src, onFailed, onSelectForRace, onOpenEvent
         <span className="stat-tile stat-tile--oval">
           <span className="oval-glyph" aria-hidden="true" />
           <b className="tabular-nums">
-            {stadium.lapLengthM}
+            {stadium.lapLengthM}{' '}
             {t(lang, 'common.metersShort')}
           </b>
         </span>
@@ -124,7 +124,7 @@ export function ArenaCard({ stadium, src, onFailed, onSelectForRace, onOpenEvent
         </div>
       </dl>
 
-      <div className="arena-card__license" data-testid="arena-evsk-class">
+      <div className="arena-card__license arena-card__evsk" data-testid="arena-evsk-class">
         <b>{t(lang, venueClassMeta.labelKey)}</b> ·{' '}
         {t(lang, 'evsk.normPreview500', {
           cat: t(lang, career.category === 'men' ? 'common.men' : 'common.women'),
@@ -182,15 +182,17 @@ export function ArenaCard({ stadium, src, onFailed, onSelectForRace, onOpenEvent
       ) : (
         <button
           type="button"
-          className="gbtn gbtn--gold gbtn--lg arena-card__cta"
+          className="gbtn gbtn--gold gbtn--lg arena-card__cta arena-card__cta--locked"
           data-testid="unlock-arena-current"
           onClick={click(() => {
             const res = unlockStadium(stadium.id);
             if (res.ok) soundEngine.playUiConfirm();
           })}
         >
-          <Lock strokeWidth={3} />
-          {t(lang, 'stadiums.unlock', { coins: stadium.unlockCostCoins })}
+          <span className="arena-card__cta-main">
+            <Lock strokeWidth={3} />
+            {t(lang, 'stadiums.unlock', { coins: stadium.unlockCostCoins })}
+          </span>
           <small>
             {t(lang, 'stadiums.requiredRank', {
               rank: t(lang, EVSK_RANKS[stadium.requiredRank].shortKey),

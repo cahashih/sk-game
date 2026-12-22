@@ -10,9 +10,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: pan-y;
-  background: var(--modal-shade);
+  background: rgba(3, 10, 24, 0.76);
   backdrop-filter: blur(9px);
-  animation: modal-fade 0.18s ease-out;
 }
 
 body[data-modal-open='true'] .screen__body--scroll {

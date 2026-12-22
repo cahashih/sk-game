@@ -85,7 +85,7 @@
 .hub-rings {
   position: absolute;
   right: calc(var(--edge) + var(--safe-r));
-  bottom: calc(var(--inset) + var(--safe-b) + 188px);
+  bottom: calc(var(--inset) + var(--safe-b) + 220px);
   width: min(32vw, 390px);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -300,7 +300,7 @@
 .hub-flags {
   position: absolute;
   right: calc(var(--edge) + var(--safe-r));
-  bottom: calc(var(--inset) + var(--safe-b) + 306px);
+  bottom: calc(var(--inset) + var(--safe-b) + 338px);
   display: grid;
   gap: 4px;
   width: min(32vw, 390px);

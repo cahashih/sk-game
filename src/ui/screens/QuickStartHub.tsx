@@ -314,7 +314,8 @@ export function QuickStartHub({
           <span className="tabular-nums">
             {formatEventCountdown(
               eventsCatalog?.active?.[0] ? featuredEvent.endsAt : featuredEvent.startsAt,
-              nowMs
+              nowMs,
+              lang
             )}
           </span>
         </button>
@@ -500,7 +501,8 @@ export function QuickStartHub({
                     <Clock size={12} style={{ verticalAlign: 'middle', marginRight: 3 }} />
                     {formatEventCountdown(
                       eventsCatalog?.active?.[0] ? featuredEvent.endsAt : featuredEvent.startsAt,
-                      nowMs
+                      nowMs,
+                      lang
                     )}
                   </span>
                 </div>

@@ -412,6 +412,12 @@
 .race-hud[data-ended='true'] .race-hud__bottom {
   visibility: hidden;
 }
+.race-hud[data-ended='true'] .race-hud__float {
+  display: none;
+}
+.race-hud[data-results='true'] {
+  display: none;
+}
 
 /* Layout B. Keep split times and the energy warning, tuck away the portraits. */
 [data-layout='focus'] .race-panel {
@@ -494,7 +500,7 @@
   .hud-pill--lap {
     flex-direction: column;
     gap: 2px;
-    font-size: 9px;
+    font-size: 10px;
     text-align: right;
   }
   .duel {
@@ -511,7 +517,7 @@
     min-width: 18px;
   }
   .duel__hr {
-    font-size: 10px;
+    font-size: 11px;
   }
   .duel__band {
     width: 9px;

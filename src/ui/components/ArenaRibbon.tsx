@@ -21,12 +21,14 @@ export function ArenaRibbon({ focusedId, focusArena, mediaSrc, onFailed }: Props
 
   const lang = career.lang;
 
-  // Keep the selected arena's mini card in view when the screen opens.
+  // Keep the selected arena's mini card in view horizontally without scrolling parent containers.
   useEffect(() => {
     const ribbon = ribbonRef.current;
     if (!ribbon) return;
     const active = ribbon.querySelector<HTMLElement>('[data-selected="true"]');
-    active?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    if (!active) return;
+    const targetLeft = active.offsetLeft - (ribbon.clientWidth - active.offsetWidth) / 2;
+    ribbon.scrollLeft = Math.max(0, targetLeft);
   }, []);
 
   const scrollRibbon = (dir: -1 | 1) => {
@@ -76,7 +78,7 @@ export function ArenaRibbon({ focusedId, focusArena, mediaSrc, onFailed }: Props
                     onError={() => onFailed(stadium.id)}
                   />
                   <span className="mini-arena__length tabular-nums">
-                    {stadium.lapLengthM}
+                    {stadium.lapLengthM}{' '}
                     {t(lang, 'common.metersShort')}
                   </span>
                 </span>

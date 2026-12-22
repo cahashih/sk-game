@@ -10,6 +10,7 @@ import {
   getStadiumEvskClass,
   type EvskNormDistance,
 } from '../../config/evsk';
+import { DISTANCES_CONFIG } from '../../config/distances';
 import { getStadiumById, STADIUMS_CONFIG } from '../../config/stadiums';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
@@ -51,6 +52,7 @@ export function EvskBook({ onBack, onOpenCareer, onOpenEvsk }: EvskBookProps) {
   const pb = career.personalBests[selectedDist];
   const classMeta = EVSK_VENUE_CLASS_META[selectedClass];
   const classStadiums = STADIUMS_CONFIG.filter((s) => getStadiumEvskClass(s) === selectedClass);
+  const uniqueCities = Array.from(new Set(classStadiums.map((s) => t(lang, s.cityKey))));
 
   return (
     <ScreenFrame
@@ -73,7 +75,7 @@ export function EvskBook({ onBack, onOpenCareer, onOpenEvsk }: EvskBookProps) {
               {t(lang, EVSK_RANKS[career.currentRank]?.nameKey ?? 'evsk.none_name')}
             </div>
             <div className="evsk-current__sub tabular-nums">
-              {t(lang, 'leaderboard.time')}: {selectedDist} —{' '}
+              {t(lang, 'leaderboard.time')}: {t(lang, DISTANCES_CONFIG[selectedDist].nameKey)} —{' '}
               {pb && Number.isFinite(pb.timeSec) ? formatRaceTime(pb.timeSec) : '—'}
             </div>
           </div>
@@ -138,11 +140,8 @@ export function EvskBook({ onBack, onOpenCareer, onOpenEvsk }: EvskBookProps) {
             <span>{t(lang, classMeta.descKey)}</span>
             <small>
               {t(lang, 'evsk.arenasInClass', { count: classStadiums.length })}:{' '}
-              {classStadiums
-                .slice(0, 4)
-                .map((s) => t(lang, s.cityKey))
-                .join(', ')}
-              {classStadiums.length > 4 ? '…' : ''}
+              {uniqueCities.slice(0, 4).join(', ')}
+              {uniqueCities.length > 4 ? '…' : ''}
             </small>
           </div>
           <div className="tile-row" role="group" aria-label={t(lang, 'evsk.distanceLabel')}>
@@ -156,7 +155,7 @@ export function EvskBook({ onBack, onOpenCareer, onOpenEvsk }: EvskBookProps) {
                 onClick={click(() => setSelectedDist(dist))}
               >
                 <span className="tile__label tabular-nums">
-                  {dist.replace('m', '')}
+                  {dist.replace('m', '')}{' '}
                   {t(lang, 'common.metersShort')}
                 </span>
               </button>
@@ -186,41 +185,43 @@ export function EvskBook({ onBack, onOpenCareer, onOpenEvsk }: EvskBookProps) {
             <span>{t(lang, 'race.exhibitionNote')}</span>
           </div>
         ) : (
-          <table className="glass-table evsk-table">
-            <thead>
-              <tr>
-                <th>{t(lang, 'evsk.currentRank')}</th>
-                <th>{t(lang, 'leaderboard.time')}</th>
-                <th>{t(lang, 'stadiums.electronicTiming')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {EVSK_NORMS_TIERS.map((tierId, idx) => {
-                const meta = EVSK_RANKS[tierId];
-                const normSec = norms[idx];
-                const metByPb = pb != null && pb.timeSec <= normSec;
-                return (
-                  <tr key={tierId} className={metByPb ? 'is-met' : undefined}>
-                    <td>
-                      <span className="evsk-table__rank">
-                        <ArtIcon src={ART.evskShield(tierId)} alt="" className="evsk-table__shield" />
-                        <span>
-                          <b>{t(lang, meta.shortKey)}</b>
-                          <small>{t(lang, meta.nameKey)}</small>
+          <div className="table-scroll">
+            <table className="glass-table evsk-table">
+              <thead>
+                <tr>
+                  <th>{t(lang, 'evsk.rankCol')}</th>
+                  <th>{t(lang, 'leaderboard.time')}</th>
+                  <th>{t(lang, 'stadiums.electronicTiming')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {EVSK_NORMS_TIERS.map((tierId, idx) => {
+                  const meta = EVSK_RANKS[tierId];
+                  const normSec = norms[idx];
+                  const metByPb = pb != null && pb.timeSec <= normSec;
+                  return (
+                    <tr key={tierId} className={metByPb ? 'is-met' : undefined}>
+                      <td>
+                        <span className="evsk-table__rank">
+                          <ArtIcon src={ART.evskShield(tierId)} alt="" className="evsk-table__shield" />
+                          <span>
+                            <b>{t(lang, meta.shortKey)}</b>
+                            <small>{t(lang, meta.nameKey)}</small>
+                          </span>
                         </span>
-                      </span>
-                    </td>
-                    <td className="tabular-nums evsk-table__time">{formatRaceTime(normSec)}</td>
-                    <td className={meta.requiresElectronicTiming ? 'is-warn' : 'is-ok'}>
-                      {meta.requiresElectronicTiming
-                        ? t(lang, 'evsk.official')
-                        : t(lang, 'evsk.manualCap')}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </td>
+                      <td className="tabular-nums evsk-table__time">{formatRaceTime(normSec)}</td>
+                      <td className={meta.requiresElectronicTiming ? 'is-warn' : 'is-ok'}>
+                        {meta.requiresElectronicTiming
+                          ? t(lang, 'evsk.official')
+                          : t(lang, 'evsk.manualCap')}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </ScreenFrame>

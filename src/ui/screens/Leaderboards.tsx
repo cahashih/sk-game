@@ -1,6 +1,6 @@
 import { click } from '../click';
-import { useEffect, useState } from 'react';
-import { Share2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Share2 } from 'lucide-react';
 import { DISTANCE_ORDER, DISTANCES_CONFIG } from '../../config/distances';
 import { EVSK_RANKS } from '../../config/evsk';
 import { STADIUMS_CONFIG } from '../../config/stadiums';
@@ -44,7 +44,31 @@ export function Leaderboards({ onRaceWithGhost, onBack, onOpenCareer, onOpenEvsk
     )
   );
 
+  const stadiumStripRef = useRef<HTMLDivElement | null>(null);
   const lang = career.lang;
+
+  const duplicateCityCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of STADIUMS_CONFIG) {
+      const city = t(lang, s.cityKey);
+      counts.set(city, (counts.get(city) ?? 0) + 1);
+    }
+    return counts;
+  }, [lang]);
+
+  const stadiumPillLabel = (s: (typeof STADIUMS_CONFIG)[number]) => {
+    const city = t(lang, s.cityKey);
+    if ((duplicateCityCounts.get(city) ?? 0) > 1) {
+      return t(lang, s.nameKey);
+    }
+    return city;
+  };
+
+  const scrollStadiumStrip = (dir: -1 | 1) => {
+    const el = stadiumStripRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(220, el.clientWidth * 0.6), behavior: 'smooth' });
+  };
 
   useEffect(() => {
     let active = true;
@@ -106,19 +130,43 @@ export function Leaderboards({ onRaceWithGhost, onBack, onOpenCareer, onOpenEvsk
             ))}
           </div>
 
-          <div className="lb-stadiums" role="group" aria-label={t(lang, 'quickSetup.stadium')}>
-            {STADIUMS_CONFIG.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={`filter-pill lb-stadium${stadiumId === s.id ? ' is-active' : ''}`}
-                data-testid={`leaderboard-stadium-btn-${s.id}`}
-                aria-pressed={stadiumId === s.id}
-                onClick={click(() => setStadiumId(s.id))}
-              >
-                {t(lang, s.cityKey)}
-              </button>
-            ))}
+          <div className="lb-stadiums-wrap">
+            <button
+              type="button"
+              className="round-btn round-btn--sm lb-stadiums__arrow"
+              aria-label={t(lang, 'stadiums.scrollBack')}
+              onClick={() => scrollStadiumStrip(-1)}
+            >
+              <ChevronLeft strokeWidth={3} />
+            </button>
+            <div
+              className="lb-stadiums"
+              ref={stadiumStripRef}
+              role="group"
+              aria-label={t(lang, 'quickSetup.stadium')}
+            >
+              {STADIUMS_CONFIG.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`filter-pill lb-stadium${stadiumId === s.id ? ' is-active' : ''}`}
+                  data-testid={`leaderboard-stadium-btn-${s.id}`}
+                  aria-pressed={stadiumId === s.id}
+                  title={`${t(lang, s.cityKey)} • ${t(lang, s.nameKey)}`}
+                  onClick={click(() => setStadiumId(s.id))}
+                >
+                  {stadiumPillLabel(s)}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="round-btn round-btn--sm lb-stadiums__arrow"
+              aria-label={t(lang, 'stadiums.scrollForward')}
+              onClick={() => scrollStadiumStrip(1)}
+            >
+              <ChevronRight strokeWidth={3} />
+            </button>
           </div>
 
           {/* Hidden mirrors of the filters (automation / assistive tooling) */}
@@ -145,66 +193,70 @@ export function Leaderboards({ onRaceWithGhost, onBack, onOpenCareer, onOpenEvsk
         {entries.length === 0 ? (
           <div className="empty-note"><ArtIcon src="./race/props/prop_podium.webp" className="lb-podium" />{t(lang, 'leaderboard.empty')}</div>
         ) : (
-          <table className="glass-table" data-testid="leaderboard-table">
-            <thead>
-              <tr>
-                <th>{t(lang, 'leaderboard.rank')}</th>
-                <th>{t(lang, 'leaderboard.skater')}</th>
-                <th>{t(lang, 'leaderboard.time')}</th>
-                <th>{t(lang, 'evsk.currentRank')}</th>
-                <th aria-label={t(lang, 'leaderboard.raceGhost')} />
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map((row) => {
-                const medal = medalFor(row.rank);
-                return (
-                  <tr key={`${row.rank}-${row.playerName}-${row.timeSec}`} className={row.isCurrentPlayer ? 'is-me' : undefined}>
-                    <td className="lb-rank">
-                      {medal ? (
-                        <ArtIcon src={medal} alt="" className="lb-medal" />
-                      ) : (
-                        <span className="lb-rank__num tabular-nums">{row.rank}</span>
-                      )}
-                    </td>
-                    <td className="lb-skater">
-                      <b>{row.playerName}</b>
-                      <small>
-                        {row.isCurrentPlayer ? t(lang, 'leaderboard.yourBest') : t(lang, 'leaderboard.rival')}
-                      </small>
-                    </td>
-                    <td className="tabular-nums lb-time">{formatRaceTime(row.timeSec)}</td>
-                    <td>
-                      <span className="lb-evsk">
-                        <ArtIcon src={ART.evskShield(row.evskRank)} alt="" className="lb-evsk__art" />
-                        {t(lang, EVSK_RANKS[row.evskRank]?.shortKey ?? 'evsk.none_short')}
-                      </span>
-                    </td>
-                    <td className="lb-actions">
-                      {row.ghost && (
-                        <button
-                          type="button"
-                          className="gbtn gbtn--sm"
-                          onClick={() => {
-                            soundEngine.unlock();
-                            soundEngine.playUiClick();
-                            if (career.unlockedStadiumIds.includes(stadiumId)) {
-                              selectStadium(stadiumId);
-                            }
-                            selectDistance(distanceId);
-                            setActiveGhost(row.ghost!);
-                            onRaceWithGhost();
-                          }}
-                        >
-                          {t(lang, 'leaderboard.raceGhost')}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="lb-table-wrap">
+            <table className="glass-table lb-table" data-testid="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>{t(lang, 'leaderboard.rank')}</th>
+                  <th>{t(lang, 'leaderboard.skater')}</th>
+                  <th>{t(lang, 'leaderboard.time')}</th>
+                  <th>{t(lang, 'evsk.rankCol')}</th>
+                  <th className="lb-actions">{t(lang, 'leaderboard.actionCol')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((row) => {
+                  const medal = medalFor(row.rank);
+                  return (
+                    <tr key={`${row.rank}-${row.playerName}-${row.timeSec}`} className={row.isCurrentPlayer ? 'is-me' : undefined}>
+                      <td className="lb-rank">
+                        {medal ? (
+                          <ArtIcon src={medal} alt="" className="lb-medal" />
+                        ) : (
+                          <span className="lb-rank__num tabular-nums">{row.rank}</span>
+                        )}
+                      </td>
+                      <td className="lb-skater">
+                        <b>{row.playerName}</b>
+                        <small>
+                          {row.isCurrentPlayer ? t(lang, 'leaderboard.yourBest') : t(lang, 'leaderboard.rival')}
+                        </small>
+                      </td>
+                      <td className="tabular-nums lb-time">{formatRaceTime(row.timeSec)}</td>
+                      <td>
+                        <span className="lb-evsk">
+                          <ArtIcon src={ART.evskShield(row.evskRank)} alt="" className="lb-evsk__art" />
+                          {t(lang, EVSK_RANKS[row.evskRank]?.shortKey ?? 'evsk.none_short')}
+                        </span>
+                      </td>
+                      <td className="lb-actions">
+                        {row.ghost && (
+                          <button
+                            type="button"
+                            className="gbtn gbtn--sm"
+                            aria-label={t(lang, 'leaderboard.raceGhost')}
+                            onClick={() => {
+                              soundEngine.unlock();
+                              soundEngine.playUiClick();
+                              if (career.unlockedStadiumIds.includes(stadiumId)) {
+                                selectStadium(stadiumId);
+                              }
+                              selectDistance(distanceId);
+                              setActiveGhost(row.ghost!);
+                              onRaceWithGhost();
+                            }}
+                          >
+                            <span className="lb-ghost-full">{t(lang, 'leaderboard.raceGhost')}</span>
+                            <span className="lb-ghost-short">{t(lang, 'leaderboard.raceGhostShort')}</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
 
         {savedGhost && (
@@ -230,7 +282,7 @@ export function Leaderboards({ onRaceWithGhost, onBack, onOpenCareer, onOpenEvsk
         )}
 
         <div className="lb-context">
-          <span className="chip">{t(lang, stadium.cityKey)}</span>
+          <span className="chip">{t(lang, stadium.cityKey)} • {t(lang, stadium.nameKey)}</span>
           <span className="chip">{t(lang, DISTANCES_CONFIG[distanceId].nameKey)}</span>
         </div>
       </section>

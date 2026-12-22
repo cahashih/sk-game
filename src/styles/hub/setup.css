@@ -299,7 +299,7 @@
 
 @media (max-width: 767px) and (orientation: portrait) and (max-height: 740px) {
   .setup-modal .setup-modal__body {
-    gap: 5px;
+    gap: 4px;
     padding: 8px 8px calc(10px + var(--safe-b));
   }
 
@@ -310,7 +310,7 @@
   }
 
   .setup-modal .setup-banner__photo { width: 80px; }
-  .setup-modal .setup-banner__name { padding-right: 45px; font-size: 12px; }
+  .setup-modal .setup-banner__name { padding-right: 40px; font-size: 12px; }
   .setup-modal .setup-banner__stars svg { width: 14px; height: 14px; }
   .setup-modal .setup-banner__stats {
     display: grid;
@@ -320,16 +320,16 @@
   .setup-modal .stat-tile { min-width: 0; font-size: 11px; min-height: 44px; padding-block: 2px; }
   .setup-modal .stat-tile__art { width: 21px; height: 21px; }
   .setup-modal .tile--dist .tile__label { font-size: 11px; }
-  .setup-modal .tile-row--dist { gap: 5px; }
-  .setup-modal .tile--dist { min-height: 52px; padding-block: 2px; }
-  .setup-modal .tile--dist .tile__icon { width: 26px; height: 26px; min-height: 26px; }
+  .setup-modal .tile-row--dist { gap: 4px; }
+  .setup-modal .tile--dist { min-height: 46px; padding-block: 2px; }
+  .setup-modal .tile--dist .tile__icon { width: 24px; height: 24px; min-height: 24px; }
   .setup-modal .setup-group { gap: 2px; padding: 3px; }
-  .setup-modal .setup-group .tile { min-height: 44px; padding-block: 2px; }
+  .setup-modal .setup-group .tile { min-height: 42px; padding-block: 2px; }
   .setup-modal .setup-group .tile__sub { font-size: 10px; }
   .setup-modal .setup-group__label { font-size: 10px; }
   .setup-modal .setup-notes { gap: 3px; }
   .setup-modal .setup-notes .chip { font-size: 10px; padding: 2px 6px; }
-  .setup-modal .setup-start { min-height: 48px; font-size: 21px; padding-block: 4px; }
+  .setup-modal .setup-start { min-height: 46px; font-size: 19px; padding-block: 4px; }
 }
 
 .setup-group .camera-options { gap: max(3px, calc(5 * var(--u))); }

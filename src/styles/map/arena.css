@@ -36,13 +36,16 @@
 }
 
 .chip--rank {
-  position: absolute;
-  top: 8px;
-  right: 8px;
   border-color: #fff3bf;
   background: linear-gradient(180deg, #ffe98a 0%, #f08c00 100%);
   color: #3b2300;
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.arena-card__photo .chip--rank {
+  position: absolute;
+  top: 8px;
+  right: 8px;
 }
 
 .arena-card__title {
@@ -144,10 +147,38 @@
   white-space: nowrap;
 }
 
+.arena-card__evsk {
+  white-space: normal;
+  line-height: 1.25;
+  font-size: max(10px, calc(11 * var(--u)));
+  color: var(--cyan-200);
+}
+
 .arena-card__cta {
   width: 100%;
   min-height: calc(44 * var(--u));
-  font-size: calc(21 * var(--u));
+  padding: 8px 12px;
+  font-size: max(15px, calc(19 * var(--u)));
+  line-height: 1.15;
+  white-space: normal;
+}
+
+.arena-card__cta--locked {
+  flex-direction: column;
+  gap: 2px;
+  font-size: max(14px, calc(17 * var(--u)));
+}
+
+.arena-card__cta-main {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.arena-card__cta--locked small {
+  font-size: 0.72em;
+  opacity: 0.92;
 }
 
 .arena-card__cta small {
@@ -401,5 +432,10 @@
 
   .arena-ribbon__arrow {
     display: none;
+  }
+
+  .mini-arena__action {
+    min-width: 30px;
+    min-height: 30px;
   }
 }

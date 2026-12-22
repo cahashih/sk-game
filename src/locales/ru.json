@@ -21,8 +21,8 @@
     "hotspotIce": "НА ЛЁД!",
     "lapLength": "Круг {length}",
     "setupSummary": "Быстрый забег: {stadium}, {city}. Дистанция {distance}, овал {oval}, дивизион {division}. Лёд: {ice}, загиб лезвий: {bend}, заточка {sharp}%.",
-    "dockEvents": "Эвенты",
-    "tileEvents": "Эвенты",
+    "dockEvents": "ЭВЕНТЫ",
+    "tileEvents": "ЭВЕНТЫ",
     "settings": "Настройки",
     "tabRegular": "Обычный забег",
     "tabEvent": "Эвент"
@@ -264,6 +264,7 @@
     "noAssistant": "Ассистент не назначен",
     "effectiveBonus": "В гонке с тренером: {val}",
     "openWorkshop": "В мастерскую",
+    "personalBestsTitle": "Личные рекорды",
     "upgradeBtn": "Улучшить"
   },
   "distances": {
@@ -667,6 +668,7 @@
   "evsk": {
     "title": "ЕВСК и разряды",
     "currentRank": "Текущий разряд",
+    "rankCol": "Разряд",
     "nextRank": "Следующий норматив",
     "deltaToNext": "До {rank}: -{sec} с",
     "achieved": "Выполнен!",
@@ -721,6 +723,8 @@
     "skater": "Спортсмен",
     "time": "Время",
     "raceGhost": "Дуэль с призраком",
+    "raceGhostShort": "Дуэль",
+    "actionCol": "Дуэль",
     "inviteFriend": "Пригласить друга с призраком",
     "empty": "Пока нет результатов на этом катке",
     "yourBest": "Вы",

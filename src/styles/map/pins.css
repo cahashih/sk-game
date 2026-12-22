@@ -19,6 +19,13 @@
   width: max(100vw, 179.17dvh);
   height: max(100dvh, 55.81vw);
   transform: translate(-50%, -50%);
+  transition: left 0.25s ease;
+}
+
+@media (min-width: 768px) {
+  .map-body--fareast .map-scene {
+    left: 28%;
+  }
 }
 
 .map-scene__img {
@@ -122,7 +129,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: calc(6 * var(--u));
-  max-width: min(46vw, 600px);
+  max-width: min(58vw, 740px);
   padding: calc(6 * var(--u)) calc(10 * var(--u));
   border: 2px solid rgba(125, 211, 252, 0.38);
   border-radius: calc(14 * var(--u));
@@ -141,7 +148,8 @@
 
 .world-chip--mini {
   gap: 6px;
-  padding: calc(2 * var(--u)) calc(10 * var(--u)) calc(2 * var(--u)) calc(3 * var(--u));
+  min-height: 30px;
+  padding: 3px 10px 3px 4px;
   border-width: 1.5px;
   font-family: inherit;
   font-size: calc(14 * var(--u));
@@ -200,6 +208,7 @@
 .world-chip img {
   width: calc(84 * var(--u));
   min-width: 46px;
+  height: auto;
   aspect-ratio: 16 / 9;
   border-radius: calc(8 * var(--u));
   object-fit: cover;

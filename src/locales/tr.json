@@ -21,8 +21,8 @@
     "hotspotIce": "BUZA!",
     "lapLength": "Tur {length}",
     "setupSummary": "Hızlı yarış: {stadium}, {city}. Mesafe {distance}, {oval} oval, {division} kategorisi. Buz: {ice}, paten eğimi: {bend}, bileme %{sharp}.",
-    "dockEvents": "Etkinlik",
-    "tileEvents": "Etkinlik",
+    "dockEvents": "ETKİNLİK",
+    "tileEvents": "ETKİNLİK",
     "settings": "Ayarlar",
     "tabRegular": "Normal",
     "tabEvent": "Etkinlik"
@@ -264,6 +264,7 @@
     "noAssistant": "Yardımcı atanmadı",
     "effectiveBonus": "Yarış içi efektif: {val}",
     "openWorkshop": "Atölyeyi Aç",
+    "personalBestsTitle": "Kişisel En İyiler",
     "upgradeBtn": "Geliştir"
   },
   "distances": {
@@ -667,6 +668,7 @@
   "evsk": {
     "title": "EVSK Derece Merdiveni",
     "currentRank": "Mevcut Derece",
+    "rankCol": "Derece",
     "nextRank": "Sonraki Baraj",
     "deltaToNext": "{rank} için: -{sec} sn",
     "achieved": "Tamamlandı!",
@@ -721,6 +723,8 @@
     "skater": "Sporcu",
     "time": "Süre",
     "raceGhost": "Hayaletle Yarış",
+    "raceGhostShort": "Düello",
+    "actionCol": "Düello",
     "inviteFriend": "Arkadaşına Meydan Oku",
     "empty": "Bu pistte henüz kayıtlı süre yok",
     "yourBest": "Sen",

@@ -102,7 +102,7 @@ export function Coaches({
             restRecovery();
           }}
         >
-          <ArtIcon src={ART.camp('ice')} alt="" className="gbtn__art" />
+          <ArtIcon src={ART.icon('energy')} alt="" className="gbtn__art" />
           {t(lang, 'training.restBtn')}
         </button>
       </section>

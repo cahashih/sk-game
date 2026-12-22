@@ -1,6 +1,7 @@
 .staff-desk {
   display: grid;
   grid-template-columns: 1.55fr 1fr;
+  align-items: stretch;
   gap: 14px;
   min-width: 0;
 }
@@ -213,8 +214,9 @@
   cursor: default;
 }
 .staff-actions .staff-assist {
-  background: #061a35b3;
-  color: #b1d5ed;
+  background: rgba(15, 42, 78, 0.88);
+  color: #dbeafe;
+  border-color: rgba(147, 197, 253, 0.52);
   font-size: clamp(11px, 0.83vw, 15px);
 }
 .staff-actions .staff-assist[aria-pressed='true'] {
@@ -229,8 +231,8 @@
 }
 .camp-cost {
   position: absolute;
-  top: 3px;
-  right: 4px;
+  top: 6px;
+  right: 6px;
   font-size: clamp(11px, 0.9vw, 16px);
   font-weight: 900;
   color: #fff;

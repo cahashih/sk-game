@@ -4,7 +4,7 @@
   width: calc(170 * var(--u));
   height: calc(170 * var(--u));
   margin-top: calc(4 * var(--u));
-  animation: results-pop 0.6s 0.2s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  animation: results-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
 .results__rank-glow {
@@ -47,7 +47,7 @@
   gap: calc(10 * var(--u));
   width: 100%;
   padding: 0 calc(8 * var(--u));
-  margin-top: calc(-34 * var(--u));
+  margin-top: calc(-14 * var(--u));
 }
 
 .results__progress-track {
@@ -73,24 +73,25 @@
 
 .results__progress-next {
   position: relative;
-  width: calc(62 * var(--u));
-  height: calc(62 * var(--u));
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  height: auto;
   flex: none;
-  margin-bottom: calc(-26 * var(--u));
+  margin-bottom: 0;
 }
 
 .results__progress-next img {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
   object-fit: contain;
 }
 
 .results__progress-delta {
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  transform: translateX(-50%);
+  position: static;
+  transform: none;
   font-size: calc(15 * var(--u));
   font-weight: 800;
   color: #f87171;
@@ -389,7 +390,7 @@
   flex-direction: column;
   gap: calc(8 * var(--u));
   width: 100%;
-  margin-top: auto;
+  margin-top: 6px;
   padding-top: calc(8 * var(--u));
 }
 
@@ -455,10 +456,12 @@
   }
 
   .results__panel {
-    top: 29%;
+    top: auto;
     right: 4%;
-    bottom: 2%;
+    bottom: max(12px, var(--safe-b));
     left: 4%;
+    transform: none;
+    max-height: 70dvh;
     width: auto;
     gap: 6px;
     padding: 44px 10px 10px;
@@ -589,7 +592,7 @@
   .results__actions .gbtn img { width: 16px; height: 16px; }
 }
 @media (max-width: 640px) and (max-height: 720px) and (orientation: portrait) {
-  .results__panel { top: 25%; gap: 4px; padding: 38px 9px 9px; }
+  .results__panel { top: auto; bottom: max(8px, var(--safe-b)); max-height: 74dvh; gap: 4px; padding: 38px 9px 9px; }
   .results__rank--kept { width: 92px; height: 92px; }
   .results__time { font-size: 39px; }
   .results__venue { font-size: 12px; }

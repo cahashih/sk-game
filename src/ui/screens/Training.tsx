@@ -47,7 +47,7 @@ export function Training({ onBack, onOpenCareer, onOpenEvsk, onSwitchTab }: Trai
                 {career.form > 0 ? `+${career.form}` : career.form}
               </span>
             </div>
-            <span className="meter" role="presentation">
+            <span className="meter meter--form" role="presentation">
               <span
                 className="meter__fill meter__fill--green"
                 style={{ width: `${Math.round(((career.form + 20) / 35) * 100)}%` }}
@@ -65,7 +65,7 @@ export function Training({ onBack, onOpenCareer, onOpenEvsk, onSwitchTab }: Trai
                 {Math.round(career.fatigue)}%
               </span>
             </div>
-            <span className="meter" role="presentation">
+            <span className="meter meter--form" role="presentation">
               <span
                 className={`meter__fill ${highFatigue ? 'meter__fill--red' : ''}`}
                 style={{ width: `${Math.round(career.fatigue)}%` }}
@@ -131,7 +131,7 @@ export function Training({ onBack, onOpenCareer, onOpenEvsk, onSwitchTab }: Trai
                     {t(lang, `stats.${stat}`)} +{xpVal} XP
                   </span>
                 ))}
-                <span className="chip chip--green tabular-nums">
+                <span className={`chip tabular-nums ${camp.formDelta < 0 ? 'chip--red' : 'chip--green'}`}>
                   {camp.formDelta >= 0 ? '+' : ''}
                   {camp.formDelta} {t(lang, 'training.form')}
                 </span>

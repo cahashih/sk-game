@@ -12,7 +12,7 @@
 .career-side {
   display: flex;
   flex-direction: column;
-  gap: calc(10 * var(--u));
+  gap: calc(5 * var(--u));
   min-width: 0;
 }
 
@@ -20,13 +20,13 @@
   display: flex;
   align-items: center;
   gap: calc(12 * var(--u));
-  padding: calc(10 * var(--u));
+  padding: calc(7 * var(--u));
 }
 
 .career-id__avatar {
   flex: 0 0 auto;
-  width: calc(84 * var(--u));
-  height: calc(84 * var(--u));
+  width: calc(74 * var(--u));
+  height: calc(74 * var(--u));
   overflow: hidden;
   border: 3px solid #d3f1ff;
   border-radius: 26%;
@@ -65,8 +65,8 @@
 .career-block {
   display: flex;
   flex-direction: column;
-  gap: calc(8 * var(--u));
-  padding: calc(10 * var(--u)) calc(12 * var(--u));
+  gap: calc(5 * var(--u));
+  padding: calc(7 * var(--u)) calc(10 * var(--u));
 }
 
 .career-block__head {
@@ -175,8 +175,8 @@
 .career-stats {
   display: flex;
   flex-direction: column;
-  gap: calc(5 * var(--u));
-  padding: calc(12 * var(--u));
+  gap: calc(3 * var(--u));
+  padding: calc(8 * var(--u));
 }
 
 .stat-row {
@@ -184,7 +184,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: calc(10 * var(--u));
-  padding: calc(5 * var(--u)) calc(10 * var(--u));
+  padding: calc(4 * var(--u)) calc(10 * var(--u));
   border: 1.5px solid rgba(125, 211, 252, 0.3);
   border-radius: calc(14 * var(--u));
   background: rgba(3, 10, 24, 0.56);
@@ -248,36 +248,57 @@
 
 .career-bottom {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 0.9fr);
+  align-items: start;
+  gap: calc(6 * var(--u)) calc(12 * var(--u));
+  padding: calc(6 * var(--u)) calc(10 * var(--u));
+}
+
+.career-bottom__footer {
+  grid-column: 1 / -1;
+  display: flex;
   align-items: center;
-  gap: calc(12 * var(--u));
-  padding: calc(7 * var(--u)) calc(12 * var(--u));
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(125, 211, 252, 0.18);
+}
+
+.career-bottom__cloud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .rank-strip {
   display: flex;
   flex-wrap: wrap;
   gap: calc(4 * var(--u));
-  margin-top: calc(2 * var(--u));
+  margin-top: calc(4 * var(--u));
 }
 
 .rank-chip {
   position: relative;
   display: inline-flex;
-  align-items: flex-end;
-  padding-bottom: 2px;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px 3px 4px;
   border: 1.5px solid rgba(148, 163, 184, 0.3);
   border-radius: calc(8 * var(--u));
   background: rgba(3, 10, 24, 0.6);
   color: var(--text-dim);
-  font-size: calc(10 * var(--u));
+  font-size: max(10px, calc(11 * var(--u)));
   font-weight: 900;
+  line-height: 1;
   cursor: default;
 }
 
 .rank-chip__art {
-  width: calc(34 * var(--u));
-  height: calc(34 * var(--u));
+  flex: none;
+  width: max(20px, calc(24 * var(--u)));
+  height: max(20px, calc(24 * var(--u)));
   object-fit: contain;
   filter: grayscale(1) brightness(0.6);
 }
@@ -322,7 +343,7 @@
   border: 2px solid #6baaca; border-radius: 10px;
   min-width: 0; color: white; font: inherit; font-size: clamp(10px,1vw,14px);
 }
-.division-pick button { padding: 5px 7px; }
+.division-pick button { min-height: 32px; padding: 5px 10px; }
 .face-pick button { overflow: hidden; aspect-ratio: 1; padding: 0; }
 .face-pick img { width: 100%; height: 100%; object-fit: cover; }
 .face-pick [aria-pressed=true], .division-pick [aria-pressed=true] {
@@ -331,3 +352,87 @@
 .career-block__head:has(.division-pick) { flex-wrap: wrap; }
 
 @media (min-width: 1180px) { .face-pick { grid-template-columns: repeat(8,minmax(0,1fr)); } }
+
+@media (min-width: 1024px) and (max-height: 820px) {
+  .screen__body.career-body {
+    gap: calc(6 * var(--u));
+    padding-top: calc(6 * var(--u));
+    padding-bottom: calc(8 * var(--u));
+  }
+  .career-layout {
+    gap: calc(6 * var(--u));
+  }
+  .career-side {
+    gap: calc(4 * var(--u));
+  }
+  .career-id {
+    padding: calc(5 * var(--u)) calc(8 * var(--u));
+  }
+  .career-id__avatar {
+    width: calc(60 * var(--u));
+    height: calc(60 * var(--u));
+  }
+  .career-block {
+    gap: calc(3 * var(--u));
+    padding: calc(5 * var(--u)) calc(8 * var(--u));
+  }
+  .career-block .panel__title,
+  .career-stats .panel__title,
+  .career-bottom .panel__title {
+    font-size: calc(15 * var(--u));
+  }
+  .face-pick {
+    margin-top: 2px;
+  }
+  .loadout-list {
+    gap: calc(4 * var(--u));
+  }
+  .loadout-row-item {
+    padding: 2px 6px;
+  }
+  .loadout-row-item__art {
+    width: calc(30 * var(--u));
+    height: calc(30 * var(--u));
+  }
+  .career-coach__photo {
+    width: calc(46 * var(--u));
+    height: calc(46 * var(--u));
+  }
+  .career-stats {
+    gap: calc(2 * var(--u));
+    padding: calc(6 * var(--u)) calc(8 * var(--u));
+  }
+  .stat-row {
+    padding: calc(2 * var(--u)) calc(8 * var(--u));
+  }
+  .stat-row__icon {
+    width: calc(34 * var(--u));
+    height: calc(34 * var(--u));
+  }
+  .career-bottom {
+    gap: calc(4 * var(--u)) calc(10 * var(--u));
+    padding: calc(5 * var(--u)) calc(10 * var(--u));
+  }
+  .career-bottom__footer {
+    padding-top: 4px;
+  }
+  .career-bottom__footer .gbtn--sm {
+    min-height: 30px;
+  }
+  .rank-strip {
+    margin-top: 2px;
+    gap: 3px;
+  }
+  .rank-chip {
+    padding: 2px 5px 2px 3px;
+    font-size: 10px;
+  }
+  .rank-chip__art {
+    width: 18px;
+    height: 18px;
+  }
+  .pb-row {
+    padding: 1px 6px;
+    font-size: calc(11 * var(--u));
+  }
+}

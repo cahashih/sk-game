@@ -25,7 +25,7 @@ const REWARDED_ICONS: Record<RewardedPlacementId, string> = {
 
 const IAP_ICONS: Record<IapProductId, string> = {
   no_ads: ART.vipPass,
-  junior_pro_pack: ART.icon('coins'),
+  junior_pro_pack: ART.gear('suit_t3_national_aero'),
   second_coach_slot: ART.icon('coaches'),
   gold_clap_blades: ART.gear('blades_t4_gold_clap'),
   aero_pro_suit: ART.gear('suit_t4_aero_pro'),
@@ -102,10 +102,6 @@ export function Shop({ onBack, onOpenCareer, onOpenEvsk }: ShopProps) {
                 <div className="shop-card__art">
                   <span className="shop-card__halo" aria-hidden="true" />
                   <ArtIcon src={IAP_ICONS[prod.id]} alt="" className="shop-card__icon" />
-                  <span className="chip chip--gold shop-card__price tabular-nums">
-                    <ArtIcon src={ART.icon('coins')} alt="" className="chip__art" />
-                    {t(lang, prod.priceLabelKey)}
-                  </span>
                 </div>
                 <div className="shop-card__name">{t(lang, prod.nameKey)}</div>
                 <p className="shop-card__desc">{t(lang, prod.descKey)}</p>

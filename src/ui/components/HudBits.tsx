@@ -58,14 +58,18 @@ export function MuteButton({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function LangButton({ compact = false }: { compact?: boolean }) {
+export function LangButton({ compact = false, className }: { compact?: boolean; className?: string }) {
   const career = useGameStore((s) => s.career);
   const setLanguage = useGameStore((s) => s.setLanguage);
   const lang = career.lang;
+  const buttonClass =
+    className === 'sr-only'
+      ? 'sr-only'
+      : `round-btn round-btn--text round-btn--lang${compact ? ' round-btn--sm' : ''}${className ? ` ${className}` : ''}`;
   return (
     <button
       type="button"
-      className={`round-btn round-btn--text round-btn--lang${compact ? ' round-btn--sm' : ''}`}
+      className={buttonClass}
       data-testid="lang-toggle-btn"
       data-lang={lang}
       aria-label={t(lang, 'common.language')}

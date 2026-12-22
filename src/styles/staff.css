@@ -50,6 +50,8 @@
 
 .slot-note {
   align-self: center;
+  min-height: 30px;
+  padding: 4px 12px;
   cursor: pointer;
   font-family: inherit;
 }
@@ -181,10 +183,27 @@
   gap: calc(8 * var(--u));
 }
 
+.meter--form::after {
+  content: '';
+  position: absolute;
+  left: 57.14%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.72);
+  pointer-events: none;
+}
+
 .condition-panel__note {
   color: var(--text-dim);
   font-size: calc(12 * var(--u));
   font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .condition-panel__note {
+    text-align: right;
+  }
 }
 
 .training-grid {

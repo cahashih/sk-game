@@ -21,8 +21,8 @@
     "hotspotIce": "TO THE ICE!",
     "lapLength": "{length} lap",
     "setupSummary": "Quick race: {stadium}, {city}. Distance {distance}, {oval} oval, {division} division. Ice: {ice}, blade bend: {bend}, sharpness {sharp}%.",
-    "dockEvents": "Events",
-    "tileEvents": "Events",
+    "dockEvents": "EVENTS",
+    "tileEvents": "EVENTS",
     "settings": "Settings",
     "tabRegular": "Regular",
     "tabEvent": "Event"
@@ -264,6 +264,7 @@
     "noAssistant": "No assistant assigned",
     "effectiveBonus": "In-race effective: {val}",
     "openWorkshop": "Open Workshop",
+    "personalBestsTitle": "Personal Bests",
     "upgradeBtn": "Upgrade"
   },
   "distances": {
@@ -667,6 +668,7 @@
   "evsk": {
     "title": "EVSK Rank Ladder",
     "currentRank": "Current Rank",
+    "rankCol": "Rank",
     "nextRank": "Next Standard",
     "deltaToNext": "To {rank}: -{sec} s",
     "achieved": "Achieved!",
@@ -721,6 +723,8 @@
     "skater": "Skater",
     "time": "Time",
     "raceGhost": "Race Ghost",
+    "raceGhostShort": "Duel",
+    "actionCol": "Duel",
     "inviteFriend": "Challenge Friend Ghost",
     "empty": "No times recorded on this arena yet",
     "yourBest": "You",

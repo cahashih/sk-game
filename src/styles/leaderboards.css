@@ -16,8 +16,17 @@
   gap: calc(8 * var(--u));
 }
 
+.lb-stadiums-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .lb-stadiums {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   gap: calc(5 * var(--u));
   padding: 2px;
   overflow-x: auto;
@@ -29,8 +38,20 @@
 }
 
 .lb-stadium {
-  padding: calc(4 * var(--u)) calc(13 * var(--u));
-  font-size: calc(13 * var(--u));
+  flex: none;
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: max(12px, calc(13 * var(--u)));
+}
+
+.lb-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lb-ghost-short {
+  display: none;
 }
 
 .lb-rank {
@@ -96,6 +117,7 @@
 
 .lb-context {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -103,4 +125,161 @@
   display:block;
   width:clamp(54px, 9vh, 100px);
   margin: 0 auto 6px;
+}
+
+@media (max-width: 767px) {
+  .lb-stadiums__arrow {
+    display: none;
+  }
+
+  .lb-ghost-full {
+    display: none;
+  }
+
+  .lb-ghost-short {
+    display: inline;
+  }
+
+  .lb-table th,
+  .lb-table td {
+    padding: 6px 5px;
+    font-size: 12px;
+  }
+
+  .lb-rank {
+    width: 30px;
+  }
+
+  .lb-medal {
+    width: 24px;
+    height: 24px;
+  }
+
+  .lb-rank__num {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .lb-evsk {
+    gap: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .lb-evsk__art {
+    width: 20px;
+    height: 20px;
+  }
+
+  .lb-skater {
+    max-width: 112px;
+  }
+
+  .lb-skater b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lb-actions .gbtn {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+
+  .lb-invite {
+    align-self: stretch;
+    width: 100%;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.15;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 420px) {
+  .lb-panel {
+    padding: 8px 6px;
+  }
+
+  .lb-table {
+    table-layout: fixed;
+  }
+
+  .lb-table th,
+  .lb-table td {
+    padding: 5px 3px;
+    font-size: 11px;
+  }
+
+  .lb-table th {
+    font-size: 9.5px;
+    letter-spacing: 0;
+  }
+
+  .lb-rank,
+  .lb-table th:nth-child(1) {
+    width: 24px;
+  }
+
+  .lb-table th:nth-child(3) {
+    width: 54px;
+  }
+
+  .lb-table th:nth-child(4) {
+    width: 54px;
+  }
+
+  .lb-table th:nth-child(5) {
+    width: 52px;
+  }
+
+  .lb-medal,
+  .lb-rank__num {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+
+  .lb-skater {
+    max-width: none;
+    overflow: hidden;
+  }
+
+  .lb-skater small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lb-time {
+    white-space: nowrap;
+    font-size: 10.5px;
+  }
+
+  .lb-evsk {
+    gap: 2px;
+    font-size: 10px;
+  }
+
+  .lb-evsk__art {
+    width: 16px;
+    height: 16px;
+  }
+
+  .lb-actions .gbtn {
+    min-height: 28px;
+    padding: 3px 5px;
+    font-size: 10px;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+
+  .lb-invite {
+    font-size: 12px;
+  }
 }

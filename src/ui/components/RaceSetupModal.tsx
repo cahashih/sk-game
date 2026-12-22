@@ -184,7 +184,7 @@ export function RaceSetupModal({
             </div>
             <div className="setup-banner__text">
               <div className="setup-banner__name">
-                {t(lang, stadium.cityKey)} • {t(lang, stadium.nameKey)}
+                {t(lang, stadium.cityKey)}{'\u00a0'}• {t(lang, stadium.nameKey)}
               </div>
               {stadium.id === 'vologda_lokomotiv' && !photoFailed && (
                 <small>
@@ -215,7 +215,7 @@ export function RaceSetupModal({
               <span className="stat-tile stat-tile--oval">
                 <span className="oval-glyph" aria-hidden="true" />
                 <b className="tabular-nums">
-                  {trackLengthM}
+                  {trackLengthM}{' '}
                   {t(lang, 'common.metersShort')}
                 </b>
               </span>
@@ -275,7 +275,7 @@ export function RaceSetupModal({
                     >
                       <span className="oval-glyph" aria-hidden="true" />
                       <span className="tile__label tabular-nums">
-                        {preset.lengthM}
+                        {preset.lengthM}{' '}
                         {t(lang, 'common.metersShort')}
                       </span>
                     </button>

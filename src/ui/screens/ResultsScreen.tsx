@@ -342,7 +342,7 @@ export function ResultsScreen({
         <div className="results__venue tabular-nums">
           {t(lang, stadium.nameKey)} • {t(lang, distCfg.nameKey)}
           <span className="results__venue-lap">
-            {lapLengthM}
+            {lapLengthM}{' '}
             {t(lang, 'common.metersShort')}
           </span>
         </div>
@@ -540,7 +540,7 @@ export function ResultsScreen({
             {medal && (
               <span className="results__chip results__chip--medal tabular-nums">
                 <ArtIcon src={ART.medal(medal)} />
-                {place}
+                {t(lang, 'results.place', { place })}
               </span>
             )}
           </div>

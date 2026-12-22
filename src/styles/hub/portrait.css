@@ -103,7 +103,8 @@
     justify-self: end;
     align-self: start;
     margin-top: 6px;
-    padding: 4px 9px;
+    min-height: 30px;
+    padding: 5px 10px;
     font-size: 11px;
     z-index: 3;
   }
@@ -118,7 +119,7 @@
     justify-self: center;
     align-self: end;
     width: min(74%, 230px);
-    height: 28px;
+    height: 30px;
     margin-bottom: 4px;
     padding: 2px 8px 2px 4px;
     gap: 6px;
@@ -208,16 +209,18 @@
     inset: auto;
     grid-row: 2;
     grid-column: 1;
-    justify-self: center;
+    justify-self: start;
     align-self: start;
     width: auto;
-    max-width: 68%;
+    max-width: calc(100% - 108px);
     margin-top: 6px;
     z-index: 3;
   }
   .hub-flags .chip {
     font-size: 10px;
-    padding: 3px 6px;
+    padding: 4px 8px;
+    line-height: 1.2;
+    text-align: left;
   }
 
   /* Dual-tab Start Card (thumb zone) */
@@ -231,8 +234,12 @@
     border-radius: 16px;
   }
   .hub-tab {
-    min-height: 28px;
+    min-height: 32px;
     font-size: 12px;
+  }
+  .hub-online-pill {
+    min-height: 30px;
+    padding: 5px 12px;
   }
   .plaque {
     min-height: 38px;
@@ -351,49 +358,58 @@
 
   .setup-modal {
     width: 100vw;
-    border-radius: 26px 26px 0 0;
+    max-height: 92dvh;
+    border-radius: 22px 22px 0 0;
+    overflow: hidden;
   }
 
   .setup-modal__body {
-    gap: 7px;
-    padding: 12px 9px calc(12px + var(--safe-b));
+    gap: 6px;
+    padding: 10px 9px calc(10px + var(--safe-b));
   }
 
-  .modal__close {
-    top: -18px;
-    right: 12px;
+  .setup-modal .modal__close {
+    top: 8px;
+    right: 8px;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    z-index: 12;
   }
 
   .setup-banner {
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: 10px;
-    padding: 10px;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px;
   }
 
   .setup-banner__photo {
-    width: 112px;
+    width: 96px;
     min-width: 0;
   }
 
   .setup-banner__name {
-    padding-right: 20px;
-    font-size: 14px;
+    padding-right: 40px;
+    font-size: 13px;
   }
 
   .setup-banner__stars {
-    font-size: 18px;
+    font-size: 16px;
   }
 
   .setup-banner__stats {
     grid-column: 1 / -1;
-    justify-content: flex-start;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.55fr);
+    gap: 5px;
   }
 
   .stat-tile {
-    min-width: 62px;
-    min-height: 64px;
-    font-size: 13px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 4px;
+    font-size: 12px;
     border-radius: 12px;
   }
 
@@ -406,7 +422,8 @@
   }
 
   .tile--dist {
-    min-height: 66px;
+    min-height: 54px;
+    padding: 4px 2px;
   }
 
   .tile--dist .tile__label {
@@ -414,7 +431,7 @@
   }
 
   .setup-grid {
-    grid-template-columns: 46fr 54fr;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.48fr);
     gap: 6px;
   }
 
@@ -429,8 +446,13 @@
   }
 
   .setup-group .tile {
-    min-height: 50px;
+    min-height: 48px;
     padding: 4px 1px;
+  }
+
+  .setup-group .tile--cat .tile__sub {
+    font-size: 11px;
+    padding-inline: 3px;
   }
 
   .setup-group .tile__label {
@@ -441,16 +463,62 @@
     flex: 1 0 18%;
   }
 
+  .setup-camera-title {
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+
+  .setup-follow {
+    white-space: nowrap;
+    font-size: 10px;
+    gap: 4px;
+    padding: 2px 0;
+  }
+
   .setup-footer {
+    display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 7px;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .setup-coach {
+    padding: 5px;
+    gap: 6px;
+  }
+
+  .setup-coach__photo {
+    width: 48px;
+    min-width: 48px;
+  }
+
+  .setup-blade {
+    width: 46px;
+    min-width: 46px;
+    font-size: 12px;
+  }
+
+  .setup-notes {
+    gap: 4px;
+  }
+
+  .setup-notes .chip {
+    font-size: 10px;
+    padding: 3px 7px;
   }
 
   .setup-start {
     grid-column: 1 / -1;
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
     width: 100%;
     min-width: 0;
-    min-height: 60px;
-    font-size: 24px;
+    min-height: 50px;
+    font-size: 20px;
+    box-shadow:
+      0 -6px 14px rgba(7, 26, 56, 0.92),
+      0 0 0 3px var(--navy-900),
+      0 4px 0 var(--g-edge);
   }
 }

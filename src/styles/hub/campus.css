@@ -37,9 +37,9 @@
 .hub-hero {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--inset) + var(--safe-b) + var(--foot) + 12px);
+  bottom: calc(var(--inset) + var(--safe-b) + 44px);
   transform: translateX(-50%);
-  height: clamp(190px, calc(100dvh - var(--row) - var(--foot) - var(--inset) * 2 - 26px), 560px);
+  height: clamp(190px, calc(100dvh - var(--row) - var(--inset) * 2 - 58px), 540px);
   aspect-ratio: 2 / 3;
   display: flex;
   align-items: flex-end;
@@ -48,7 +48,7 @@
   z-index: 0;
 }
 .hub:has(.ghost-banner) .hub-hero {
-  height: clamp(165px, calc(100dvh - var(--row) - var(--foot) - var(--inset) * 2 - 68px), 510px);
+  height: clamp(165px, calc(100dvh - var(--row) - var(--inset) * 2 - 96px), 490px);
 }
 .hub-hero::before {
   content: '';
@@ -234,6 +234,7 @@
   position: absolute;
   inset: calc(var(--inset) + var(--safe-t)) calc(var(--edge) + var(--safe-r)) auto
     calc(var(--edge) + var(--safe-l));
+  z-index: 25;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -301,13 +302,14 @@
   box-shadow: none;
 }
 .hub-top .avatar-btn__photo {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 530%;
-  max-width: none;
-  height: auto;
-  transform: translate(-70%, -32%);
+  display: block;
+  position: static;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+  transform: none;
   border: 0;
   border-radius: 0;
 }
@@ -340,12 +342,15 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 30;
-  width: min(92vw, 310px);
+  z-index: 35;
+  width: min(calc(100vw - 16px), 296px);
+  max-width: calc(100vw - 16px);
   padding: 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  background: linear-gradient(180deg, #133568 0%, #071732 100%);
+  backdrop-filter: none;
   pointer-events: auto;
 }
 .hub-settings-popover[hidden] {
@@ -360,15 +365,28 @@
   font-weight: 700;
   color: #e0f2fe;
 }
+.hub-settings-row--sync {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(125, 211, 252, 0.2);
+}
+.hub-settings-popover .gbtn--sm {
+  width: 100%;
+  font-size: 12px;
+  min-height: 34px;
+  padding: 6px 12px;
+}
 .hub-lang-pills {
   display: flex;
   align-items: center;
   gap: 4px;
 }
 .hub-lang-pills .filter-pill {
-  padding: 4px 8px;
-  font-size: 11px;
-  min-height: 28px;
+  padding: 5px 10px;
+  font-size: 12px;
+  min-height: 32px;
 }
 .hub-sync-label {
   display: inline-flex;
@@ -471,10 +489,6 @@
   white-space: nowrap;
   font-size: 11px;
   color: #bae6fd;
-}
-.hub-hero {
-  bottom: calc(var(--inset) + var(--safe-b) + 44px);
-  height: clamp(190px, calc(100dvh - var(--row) - var(--inset) * 2 - 58px), 540px);
 }
 .hub-rounds .round-btn {
   min-height: 0;

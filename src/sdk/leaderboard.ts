@@ -39,7 +39,7 @@ interface StoredPlayerEntry {
 
 const LEADERBOARD_STORAGE_KEY = 'lb_v1';
 
-const SEEDED_RIVAL_PROFILES: ReadonlyArray<{
+const SEEDED_RIVAL_PROFILES_MEN: ReadonlyArray<{
   name: string;
   factor: number;
   preferredTierIdx: number;
@@ -48,8 +48,21 @@ const SEEDED_RIVAL_PROFILES: ReadonlyArray<{
   { name: 'R. Zakharov', factor: 1.0, preferredTierIdx: 6 },
   { name: 'D. Yuskov', factor: 1.04, preferredTierIdx: 5 },
   { name: 'A. Rumyantsev', factor: 1.09, preferredTierIdx: 4 },
-  { name: 'M. Golubeva', factor: 1.15, preferredTierIdx: 3 },
+  { name: 'M. Trofimov', factor: 1.15, preferredTierIdx: 3 },
   { name: 'K. Voronin', factor: 1.22, preferredTierIdx: 2 },
+];
+
+const SEEDED_RIVAL_PROFILES_WOMEN: ReadonlyArray<{
+  name: string;
+  factor: number;
+  preferredTierIdx: number;
+}> = [
+  { name: 'O. Fatkulina', factor: 0.96, preferredTierIdx: 7 },
+  { name: 'N. Voronina', factor: 1.0, preferredTierIdx: 6 },
+  { name: 'E. Golubeva', factor: 1.04, preferredTierIdx: 5 },
+  { name: 'D. Kachanova', factor: 1.09, preferredTierIdx: 4 },
+  { name: 'A. Golikova', factor: 1.15, preferredTierIdx: 3 },
+  { name: 'E. Lalenkova', factor: 1.22, preferredTierIdx: 2 },
 ];
 
 function computeSeededTimeSec(
@@ -116,7 +129,9 @@ export class LeaderboardService {
     category: SkaterCategory = 'men'
   ): LeaderboardRecord[] {
     const stadium = getStadiumById(stadiumId);
-    const records: LeaderboardRecord[] = SEEDED_RIVAL_PROFILES.map((profile, idx) => {
+    const profiles =
+      category === 'women' ? SEEDED_RIVAL_PROFILES_WOMEN : SEEDED_RIVAL_PROFILES_MEN;
+    const records: LeaderboardRecord[] = profiles.map((profile, idx) => {
       const timeSec = computeSeededTimeSec(
         stadium.id,
         distanceId,

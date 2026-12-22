@@ -12,6 +12,10 @@
   flex-wrap: wrap;
 }
 
+.events-header-tabs .filter-pill {
+  min-height: 32px;
+}
+
 .events-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -87,6 +91,7 @@
 
 .event-card__content {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 8px;
   padding: 12px;
@@ -114,10 +119,21 @@
 }
 
 .event-card__actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
-  margin-top: 2px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.event-card__actions .gbtn--gold {
+  grid-column: 1 / -1;
+}
+
+.event-card__actions .gbtn {
+  width: 100%;
+  min-width: 0;
+  padding-inline: 8px;
 }
 
 .events-empty {
@@ -150,6 +166,15 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  background: linear-gradient(180deg, #133568 0%, #071732 100%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: modal-pop 0.18s ease-out;
+}
+
+.event-modal__warn,
+.event-lb-modal .panel__title {
+  padding-right: 40px;
 }
 
 .event-modal .modal__close,
@@ -181,7 +206,8 @@
 }
 
 .event-modal__thumb {
-  width: 96px;
+  width: 112px;
+  height: 63px;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: 10px;

@@ -92,6 +92,7 @@ function RaceAttempt({
         warningBanner={warningBanner}
         isPaused={isPaused}
         raceOver={isRaceEnded}
+        resultsVisible={isRaceEnded && resultsReady}
         officialTime={officialTime}
         playerSkin={art.playerSkin}
         rivalSkins={art.rivalSkins}

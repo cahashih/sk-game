@@ -258,19 +258,33 @@
   }
 
   .meta-hud .pill {
-    height: 28px;
+    height: 30px;
+    min-height: 30px;
     font-size: 13px;
   }
 
   .meta-hud .avatar-btn__frame {
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    min-height: 28px;
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    min-height: 30px;
+  }
+
+  .screen__top .filter-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .screen__top .filter-pills::-webkit-scrollbar {
+    display: none;
   }
 
   .filter-pill {
-    padding: 5px 11px;
+    min-height: 32px;
+    padding: 6px 12px;
     font-size: 12px;
   }
 }

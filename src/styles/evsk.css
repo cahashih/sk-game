@@ -143,6 +143,12 @@
   gap: calc(8 * var(--u));
 }
 
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .evsk-table__rank {
   display: inline-flex;
   align-items: center;
@@ -191,8 +197,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 32px;
   font-size: 12px;
-  padding: 5px 10px;
+  padding: 6px 11px;
 }
 
 .evsk-class-dot {

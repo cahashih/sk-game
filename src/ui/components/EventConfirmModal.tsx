@@ -74,7 +74,7 @@ export function EventConfirmModal({
           <div>
             <div className="event-modal__name">{t(lang, event.nameKey)}</div>
             <div className="event-modal__meta">
-              {t(lang, stadium.cityKey)} • {t(lang, distCfg.nameKey)} • {event.lapLengthM}
+              {t(lang, stadium.cityKey)} • {t(lang, distCfg.nameKey)} • {event.lapLengthM}{' '}
               {t(lang, 'common.metersShort')}
             </div>
           </div>

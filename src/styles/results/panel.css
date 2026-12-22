@@ -7,7 +7,7 @@
   z-index: 45;
   overflow: hidden;
   background: #06121f;
-  animation: results-in 0.45s ease-out both;
+  animation: results-in 0.18s ease-out both;
 }
 
 .results__bg {
@@ -33,9 +33,11 @@
 
 .results__panel {
   position: absolute;
-  top: 7%;
+  top: 50%;
   right: 3.5%;
-  bottom: 4%;
+  bottom: auto;
+  transform: translateY(-50%);
+  max-height: 90dvh;
   width: min(52%, 680px);
   display: flex;
   flex-direction: column;

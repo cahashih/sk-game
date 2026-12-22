@@ -436,6 +436,13 @@ export function useRaceLoop() {
   // The SDK already owns visibility, blur and ad subscriptions. Observe its combined pause state.
   useEffect(() => {
     const unsubPause = platformService.subscribePause((paused, reasons) => {
+      if (raceEndedRef.current) {
+        if (paused) soundEngine.stopSkating();
+        simPausedRef.current = false;
+        pausedRef.current = false;
+        setIsPaused(false);
+        return;
+      }
       const isLiveActive = wasLiveOnlineRaceRef.current && !raceEndedRef.current;
       if (isLiveActive) {
         if (paused) {

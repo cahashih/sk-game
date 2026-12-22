@@ -31,9 +31,9 @@ const REGION_TABS: ReadonlyArray<{ id: RegionFilter; labelKey: string }> = [
   { id: 'world', labelKey: 'stadiums.regionWorld' },
 ];
 
-/** Pin spacing in percent of the map art (1376x768): ~22px at reference size. */
-const PIN_MIN_GAP_X_PCT = 1.9;
-const PIN_MIN_GAP_Y_PCT = 3.1;
+/** Pin spacing in percent of the map art (1376x768): wide enough for distinct clickable pins. */
+const PIN_MIN_GAP_X_PCT = 2.65;
+const PIN_MIN_GAP_Y_PCT = 3.9;
 
 /**
  * Pushes overlapping pins apart along X so crowded clusters (Moscow, the Golden
@@ -43,7 +43,7 @@ export function declutterPinPositions(
   pins: ReadonlyArray<{ id: string; x: number; y: number }>
 ): Record<string, { x: number; y: number }> {
   const pts = pins.map((p) => ({ ...p }));
-  for (let iter = 0; iter < 14; iter += 1) {
+  for (let iter = 0; iter < 22; iter += 1) {
     for (let i = 0; i < pts.length; i += 1) {
       for (let j = i + 1; j < pts.length; j += 1) {
         const a = pts[i];
@@ -55,9 +55,9 @@ export function declutterPinPositions(
         const pushX = (PIN_MIN_GAP_X_PCT - Math.abs(dx)) / 2;
         a.x -= pushX * dirX;
         b.x += pushX * dirX;
-        if (Math.abs(dy) < 0.4) {
+        if (Math.abs(dy) < 0.65) {
           const dirY = dy === 0 ? (a.id < b.id ? -1 : 1) : Math.sign(dy);
-          const pushY = (0.9 - Math.abs(dy)) / 2;
+          const pushY = (1.4 - Math.abs(dy)) / 2;
           a.y -= pushY * dirY;
           b.y += pushY * dirY;
         }
@@ -125,7 +125,7 @@ export function StadiumsMap({ onSelectForRace, onOpenEvents, onBack, onOpenCaree
       onBack={onBack ?? noop}
       onOpenCareer={onOpenCareer ?? noop}
       onOpenEvsk={onOpenEvsk ?? noop}
-      bodyClassName="map-body"
+      bodyClassName={regionFilter === 'fareast' ? 'map-body map-body--fareast' : 'map-body'}
       compactHud
       header={
         <div className="filter-pills" role="tablist" aria-label={t(lang, 'stadiums.regionLabel')}>

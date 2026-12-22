@@ -113,10 +113,10 @@ export function CampusHeader({
                 {code.toUpperCase()}
               </button>
             ))}
-            <LangButton compact />
+            <LangButton compact className="sr-only" />
           </div>
         </div>
-        <div className="hub-settings-row">
+        <div className="hub-settings-row hub-settings-row--sync">
           <span className="hub-sync-label">
             {cloudSyncStatus === 'offline' ? <CloudOff size={14} /> : <Cloud size={14} />}
             {t(

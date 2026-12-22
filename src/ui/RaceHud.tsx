@@ -41,6 +41,8 @@ export interface RaceHudProps {
   isPaused: boolean;
   /** The race is over: controls are locked and the finish banner is up. */
   raceOver?: boolean;
+  /** The results screen is visible above the canvas, so hide HUD layers completely. */
+  resultsVisible?: boolean;
   /** Includes the third finisher in team pursuit. Only valid after the race. */
   officialTime?: number;
   /** Sprite skins of the duel, for the portraits and flags on the VS strip. */
@@ -123,6 +125,7 @@ export function RaceHud({
   warningBanner,
   isPaused,
   raceOver = false,
+  resultsVisible = false,
   officialTime,
   playerSkin = 'player',
   opponentSkin: fallbackSkin = 'rival',
@@ -340,7 +343,12 @@ export function RaceHud({
     lane === 'inner' ? t(lang, 'race.laneInnerShort') : t(lang, 'race.laneOuterShort');
 
   return (
-    <div className="race-hud" data-layout={hud.layout} data-ended={raceOver}>
+    <div
+      className="race-hud"
+      data-layout={hud.layout}
+      data-ended={raceOver}
+      data-results={resultsVisible ? 'true' : undefined}
+    >
       <div className="race-panel">
         <div className="scoreboard">
           <span className="scoreboard__distance">{t(lang, distCfg.nameKey)}</span>
@@ -638,7 +646,7 @@ export function RaceHud({
         </span>
       </div>
 
-      {raceOver && (
+      {raceOver && !resultsVisible && (
         <div
           className={`race-finish-banner${simState.phase === 'dq' ? ' race-finish-banner--dq' : ''}`}
           data-testid="race-finish-banner"
@@ -655,7 +663,7 @@ export function RaceHud({
         </div>
       )}
 
-      {isPaused && (
+      {isPaused && !raceOver && (
         <PauseDialog {...menu} isLiveOnline={isLiveOnline}>
           <HudLayoutPicker {...hud} lang={lang} />
         </PauseDialog>
