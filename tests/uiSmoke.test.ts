@@ -179,15 +179,16 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
       }
       expect(RAW_KEY_RE.test(careerHtml)).toBe(false);
 
-      const stadiumsHtml = renderToStaticMarkup(
-        React.createElement(StadiumsMap, { onSelectForRace: () => {} })
-      );
+      const stadiumsHtml = renderToStaticMarkup(React.createElement(StadiumsMap));
       for (const s of STADIUMS_CONFIG) {
         expect(stadiumsHtml).toContain(`data-testid="stadium-card-${s.id}"`);
         expect(stadiumsHtml).toContain(s.media.localPath);
         expect(stadiumsHtml).toContain(s.media.license);
       }
       expect(stadiumsHtml).toContain('draggable="false"');
+      expect(stadiumsHtml).toContain('data-testid="geo-vector-map"');
+      expect(stadiumsHtml).toContain('data-testid="map-search-input"');
+      expect(stadiumsHtml).not.toContain('data-testid="quick-start-arena"');
       expect(stadiumsHtml).toMatch(lang === 'ru' ? /Ветер:.*м\/с/ : /Wind:.*m\/s/);
       expect(RAW_KEY_RE.test(stadiumsHtml)).toBe(false);
 
@@ -959,9 +960,7 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
     expect(evskHtml).toContain('data-testid="evsk-class-outdoor_lowland"');
     expect(RAW_KEY_RE.test(evskHtml)).toBe(false);
 
-    const stadiumsHtml = renderToStaticMarkup(
-      React.createElement(StadiumsMap, { onSelectForRace: () => {} })
-    );
+    const stadiumsHtml = renderToStaticMarkup(React.createElement(StadiumsMap));
     expect(stadiumsHtml).toContain('data-testid="stadium-card-yard_sshor"');
     expect(stadiumsHtml).toContain('data-testid="arena-evsk-class"');
     expect(stadiumsHtml).toContain('?v=');
@@ -997,9 +996,7 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
         React.createElement(CareerHub, { onOpenWorkshop: () => {}, onOpenCoaches: () => {} })
       )
     ).not.toThrow();
-    expect(() =>
-      renderToStaticMarkup(React.createElement(StadiumsMap, { onSelectForRace: () => {} }))
-    ).not.toThrow();
+    expect(() => renderToStaticMarkup(React.createElement(StadiumsMap))).not.toThrow();
   });
 
   it('verifies Kinetic Sport persistent 5-tab bar order, Shop/Locker split, and playable map controls', () => {
@@ -1030,13 +1027,14 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
     // QuickStartHub renders puppet canvas alongside fallback/SEO hero image
     expect(appHtml).toContain('data-testid="hub-hero-puppet"');
 
-    const mapHtml = renderToStaticMarkup(
-      React.createElement(StadiumsMap, { onSelectForRace: () => {} })
-    );
+    const mapHtml = renderToStaticMarkup(React.createElement(StadiumsMap));
+    expect(mapHtml).toContain('data-testid="geo-vector-map"');
+    expect(mapHtml).toContain('data-testid="map-search-input"');
     expect(mapHtml).toContain('data-testid="map-zoom-in"');
     expect(mapHtml).toContain('data-testid="map-zoom-out"');
     expect(mapHtml).toContain('data-testid="map-zoom-reset"');
     expect(mapHtml).toContain('data-testid="map-view-list"');
+    expect(mapHtml).not.toContain('data-testid="quick-start-arena"');
     for (const s of STADIUMS_CONFIG) {
       expect(mapHtml).toContain(`data-testid="stadium-card-${s.id}"`);
     }

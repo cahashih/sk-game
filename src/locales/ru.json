@@ -497,7 +497,21 @@
     "indoorShort": "Крытый",
     "outdoorShort": "Открытый",
     "electronicTimingShort": "Электронный",
-    "manualTimingShort": "Ручной хронометраж"
+    "manualTimingShort": "Ручной хронометраж",
+    "searchPlaceholder": "Поиск по городу или арене…",
+    "emptySearch": "Ничего не найдено по фильтру",
+    "legendSelected": "Выбран",
+    "legendUnlocked": "Открыт",
+    "legendUnlockable": "Можно открыть",
+    "legendEvent": "Эвент",
+    "selectRink": "Выбрать каток",
+    "selectedForRace": "Выбран для забега",
+    "cityRinksCount": "{count} катка",
+    "windShort": "Ветер",
+    "geoMapAttribution": "Картография: Natural Earth 1:50m (CC0)",
+    "resetFilters": "Сбросить",
+    "worldOverviewHint": "Кликай на мировые арены • колесо / щипок для зума",
+    "russiaOverviewHint": "Перетаскивание • колесо / щипок • двойной клик для зума"
   },
   "stats": {
     "explosiveStart": "Взрывной старт",

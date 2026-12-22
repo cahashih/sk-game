@@ -497,7 +497,21 @@
     "indoorShort": "Kapalı",
     "outdoorShort": "Açık",
     "electronicTimingShort": "Elektronik",
-    "manualTimingShort": "Manüel zamanlama"
+    "manualTimingShort": "Manüel zamanlama",
+    "searchPlaceholder": "Şehir veya arena ara…",
+    "emptySearch": "Filtreye uygun arena yok",
+    "legendSelected": "Seçili",
+    "legendUnlocked": "Açık",
+    "legendUnlockable": "Açılabilir",
+    "legendEvent": "Etkinlik",
+    "selectRink": "Pisti seç",
+    "selectedForRace": "Yarış için seçili",
+    "cityRinksCount": "{count} pist",
+    "windShort": "Rüzgar",
+    "geoMapAttribution": "Harita: Natural Earth 1:50m (CC0)",
+    "resetFilters": "Sıfırla",
+    "worldOverviewHint": "Dünya arenalarını seç • yakınlaştırmak için kaydır / kıstır",
+    "russiaOverviewHint": "Kaydırarak gez • tekerlek / kıstır • çift tıkla yakınlaştır"
   },
   "stats": {
     "explosiveStart": "Patlayıcı Çıkış",

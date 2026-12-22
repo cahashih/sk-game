@@ -219,7 +219,7 @@ export function App() {
     if (!(target instanceof Element)) return false;
     return Boolean(
       target.closest(
-        '.map-viewport, .arena-ribbon__track, .lb-stadiums, .filter-pills, .table-scroll, .lb-table-wrap, .shop-slots, input, select, textarea, [role="dialog"]'
+        '.geo-map-viewport, .arena-directory, .lb-stadiums, .filter-pills, .table-scroll, .lb-table-wrap, .shop-slots, input, select, textarea, [role="dialog"]'
       )
     );
   };
@@ -338,12 +338,6 @@ export function App() {
               />
             ) : activeTab === 'stadiums' ? (
               <StadiumsMap
-                onSelectForRace={goHub}
-                onQuickStartRace={() => {
-                  useGameStore.getState().startRegularRace();
-                  setRaceEnded(false);
-                  setInRace(true);
-                }}
                 onOpenEvents={() => goTab('events')}
                 onBack={goHub}
                 showBack={false}

@@ -103,6 +103,7 @@ export interface StadiumConfig {
   maxEvskRank: EvskRankId;
   unlockCostCoins: number;
   requiredRank: EvskRankId;
+  geo: { lat: number; lon: number };
   mapCoords: { x: number; y: number };
   media: StadiumMediaManifest;
 }

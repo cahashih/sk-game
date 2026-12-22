@@ -22,7 +22,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '3_adult',
     unlockCostCoins: 0,
     requiredRank: 'none',
-    mapCoords: { x: 16.9, y: 54.9 },
+    geo: { lat: 55.730, lon: 37.601 },
+    mapCoords: { x: 12.3, y: 63.9 },
     media: {
       localPath: './arenas/yard_sshor.webp',
       fallbackSvgPath: './arenas/yard_sshor.svg',
@@ -53,7 +54,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '2_adult',
     unlockCostCoins: 100,
     requiredRank: '3_jun',
-    mapCoords: { x: 18, y: 54.3 },
+    geo: { lat: 55.768, lon: 37.614 },
+    mapCoords: { x: 12.3, y: 63.8 },
     media: {
       localPath: './arenas/petrovka_dinamo.webp',
       fallbackSvgPath: './arenas/petrovka_dinamo.svg',
@@ -83,7 +85,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '2_adult',
     unlockCostCoins: 120,
     requiredRank: '3_jun',
-    mapCoords: { x: 20, y: 54.5 },
+    geo: { lat: 55.765, lon: 37.643 },
+    mapCoords: { x: 12.3, y: 63.8 },
     media: {
       localPath: './arenas/chistye_prudy_500.webp',
       fallbackSvgPath: './arenas/chistye_prudy_500.svg',
@@ -114,7 +117,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '2_adult',
     unlockCostCoins: 110,
     requiredRank: '3_jun',
-    mapCoords: { x: 20.9, y: 50.3 },
+    geo: { lat: 57.752, lon: 41.097 },
+    mapCoords: { x: 14.2, y: 60.2 },
     media: {
       localPath: './arenas/kostroma_urozhay.webp',
       fallbackSvgPath: './arenas/kostroma_urozhay.svg',
@@ -144,7 +148,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '2_adult',
     unlockCostCoins: 120,
     requiredRank: '3_jun',
-    mapCoords: { x: 20.1, y: 50.6 },
+    geo: { lat: 57.580, lon: 39.840 },
+    mapCoords: { x: 13.5, y: 60.5 },
     media: {
       localPath: './arenas/yaroslavl_slavneft.webp',
       fallbackSvgPath: './arenas/yaroslavl_slavneft.svg',
@@ -174,7 +179,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '2_adult',
     unlockCostCoins: 130,
     requiredRank: '3_jun',
-    mapCoords: { x: 21, y: 52 },
+    geo: { lat: 56.996, lon: 40.961 },
+    mapCoords: { x: 14.1, y: 61.6 },
     media: {
       localPath: './arenas/ivanovo_tekstilshchik.webp',
       fallbackSvgPath: './arenas/ivanovo_tekstilshchik.svg',
@@ -204,14 +210,15 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '1_adult',
     unlockCostCoins: 0,
     requiredRank: 'none',
-    mapCoords: { x: 20.2, y: 47.6 },
+    geo: { lat: 59.222, lon: 39.858 },
+    mapCoords: { x: 13.5, y: 57.4 },
     media: {
       localPath: './arenas/vologda_lokomotiv.webp',
       fallbackSvgPath: './arenas/vologda_lokomotiv.svg',
       sourceUrl: 'https://sport.rambler.ru/winter/47636925-konkobezhtsy-pristupili-k-trenirovkam-na-otremontirovannoy-ledovoy-dorozhke-na-st-lokomotiv-v-vologde/',
       author: credits.vologda_lokomotiv.author,
-      license: '© 2021',
-      title: 'Lokomotiv, Vologda · 24.11.2021',
+      license: 'Editorial Reference (Retouched)',
+      title: 'Lokomotiv Speed Skating Oval Winter Aerial, Vologda',
     },
   },
   {
@@ -234,7 +241,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '1_adult',
     unlockCostCoins: 160,
     requiredRank: '2_jun',
-    mapCoords: { x: 18.6, y: 47.8 },
+    geo: { lat: 59.124, lon: 37.921 },
+    mapCoords: { x: 12.4, y: 57.6 },
     media: {
       localPath: './arenas/cherepovets_stroitel.webp',
       fallbackSvgPath: './arenas/cherepovets_stroitel.svg',
@@ -264,7 +272,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '1_adult',
     unlockCostCoins: 150,
     requiredRank: '2_jun',
-    mapCoords: { x: 25.4, y: 49.6 },
+    geo: { lat: 58.604, lon: 49.687 },
+    mapCoords: { x: 19, y: 58.6 },
     media: {
       localPath: './arenas/kirov_dinamo.webp',
       fallbackSvgPath: './arenas/kirov_dinamo.svg',
@@ -294,7 +303,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '1_adult',
     unlockCostCoins: 240,
     requiredRank: '3_adult',
-    mapCoords: { x: 16.7, y: 28.3 },
+    geo: { lat: 68.144, lon: 33.279 },
+    mapCoords: { x: 9.8, y: 37 },
     media: {
       localPath: './arenas/olenegorsk_gornyak.webp',
       fallbackSvgPath: './arenas/olenegorsk_gornyak.svg',
@@ -325,7 +335,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '1_adult',
     unlockCostCoins: 260,
     requiredRank: '3_adult',
-    mapCoords: { x: 16.1, y: 28.9 },
+    geo: { lat: 67.937, lon: 32.912 },
+    mapCoords: { x: 9.6, y: 37.5 },
     media: {
       localPath: './arenas/monchegorsk_sever.webp',
       fallbackSvgPath: './arenas/monchegorsk_sever.svg',
@@ -355,7 +366,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '1_adult',
     unlockCostCoins: 290,
     requiredRank: '3_adult',
-    mapCoords: { x: 22.3, y: 35.8 },
+    geo: { lat: 64.544, lon: 40.531 },
+    mapCoords: { x: 13.9, y: 46 },
     media: {
       localPath: './arenas/arkhangelsk_trud.webp',
       fallbackSvgPath: './arenas/arkhangelsk_trud.svg',
@@ -385,7 +397,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 320,
     requiredRank: '3_adult',
-    mapCoords: { x: 26.9, y: 42.9 },
+    geo: { lat: 61.668, lon: 50.822 },
+    mapCoords: { x: 19.7, y: 52.4 },
     media: {
       localPath: './arenas/syktyvkar_respublikansky.webp',
       fallbackSvgPath: './arenas/syktyvkar_respublikansky.svg',
@@ -415,7 +428,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: '1_adult',
     unlockCostCoins: 340,
     requiredRank: '3_adult',
-    mapCoords: { x: 23.2, y: 58.3 },
+    geo: { lat: 54.181, lon: 45.197 },
+    mapCoords: { x: 16.5, y: 66.6 },
     media: {
       localPath: './arenas/saransk_start.webp',
       fallbackSvgPath: './arenas/saransk_start.svg',
@@ -445,7 +459,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 350,
     requiredRank: '3_adult',
-    mapCoords: { x: 31.2, y: 53.2 },
+    geo: { lat: 56.826, lon: 60.606 },
+    mapCoords: { x: 25.2, y: 61.9 },
     media: {
       localPath: './arenas/yekaterinburg_yunost.webp',
       fallbackSvgPath: './arenas/yekaterinburg_yunost.svg',
@@ -476,7 +491,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 360,
     requiredRank: '2_adult',
-    mapCoords: { x: 22.3, y: 53.5 },
+    geo: { lat: 56.342, lon: 43.876 },
+    mapCoords: { x: 15.8, y: 62.8 },
     media: {
       localPath: './arenas/nizhny_novgorod_trud.webp',
       fallbackSvgPath: './arenas/nizhny_novgorod_trud.svg',
@@ -506,7 +522,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 380,
     requiredRank: '2_adult',
-    mapCoords: { x: 16.3, y: 26.6 },
+    geo: { lat: 68.969, lon: 33.081 },
+    mapCoords: { x: 9.7, y: 34.7 },
     media: {
       localPath: './arenas/murmansk_stroitel.webp',
       fallbackSvgPath: './arenas/murmansk_stroitel.svg',
@@ -536,7 +553,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 420,
     requiredRank: '2_adult',
-    mapCoords: { x: 14, y: 45.4 },
+    geo: { lat: 60.022, lon: 30.382 },
+    mapCoords: { x: 8.2, y: 55.8 },
     media: {
       localPath: './arenas/spb_ingria.webp',
       fallbackSvgPath: './arenas/spb_ingria.svg',
@@ -566,7 +584,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 460,
     requiredRank: '2_adult',
-    mapCoords: { x: 28.3, y: 50.7 },
+    geo: { lat: 58.005, lon: 56.245 },
+    mapCoords: { x: 22.7, y: 59.7 },
     media: {
       localPath: './arenas/perm_yunost.webp',
       fallbackSvgPath: './arenas/perm_yunost.svg',
@@ -596,7 +615,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 520,
     requiredRank: '2_adult',
-    mapCoords: { x: 41.2, y: 56.2 },
+    geo: { lat: 54.962, lon: 73.404 },
+    mapCoords: { x: 32.4, y: 65.2 },
     media: {
       localPath: './arenas/omsk_krasnaya_zvezda.webp',
       fallbackSvgPath: './arenas/omsk_krasnaya_zvezda.svg',
@@ -626,7 +646,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 550,
     requiredRank: '1_adult',
-    mapCoords: { x: 50.1, y: 70.1 },
+    geo: { lat: 56.469, lon: 84.950 },
+    mapCoords: { x: 38.9, y: 62.6 },
     media: {
       localPath: './arenas/tomsk_trud.webp',
       fallbackSvgPath: './arenas/tomsk_trud.svg',
@@ -656,7 +677,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 580,
     requiredRank: '1_adult',
-    mapCoords: { x: 49.2, y: 77 },
+    geo: { lat: 53.363, lon: 83.757 },
+    mapCoords: { x: 38.2, y: 68 },
     media: {
       localPath: './arenas/barnaul_klevchenya.webp',
       fallbackSvgPath: './arenas/barnaul_klevchenya.svg',
@@ -686,7 +708,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 600,
     requiredRank: '2_adult',
-    mapCoords: { x: 31.6, y: 56.8 },
+    geo: { lat: 55.167, lon: 61.375 },
+    mapCoords: { x: 25.6, y: 64.9 },
     media: {
       localPath: './arenas/chelyabinsk_molniya.webp',
       fallbackSvgPath: './arenas/chelyabinsk_molniya.svg',
@@ -716,7 +739,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 640,
     requiredRank: '1_adult',
-    mapCoords: { x: 55.6, y: 72 },
+    geo: { lat: 55.961, lon: 92.378 },
+    mapCoords: { x: 43, y: 63.5 },
     media: {
       localPath: './arenas/divnogorsk_sputnik.webp',
       fallbackSvgPath: './arenas/divnogorsk_sputnik.svg',
@@ -746,7 +770,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 780,
     requiredRank: '1_adult',
-    mapCoords: { x: 71.5, y: 72.6 },
+    geo: { lat: 52.106, lon: 113.539 },
+    mapCoords: { x: 54.9, y: 70.1 },
     media: {
       localPath: './arenas/chita_vysokogorye.webp',
       fallbackSvgPath: './arenas/chita_vysokogorye.svg',
@@ -776,7 +801,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'kms',
     unlockCostCoins: 850,
     requiredRank: '1_adult',
-    mapCoords: { x: 87.6, y: 62.3 },
+    geo: { lat: 48.477, lon: 135.060 },
+    mapCoords: { x: 67, y: 75.8 },
     media: {
       localPath: './arenas/khabarovsk_yunost.webp',
       fallbackSvgPath: './arenas/khabarovsk_yunost.svg',
@@ -806,7 +832,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'ms',
     unlockCostCoins: 1200,
     requiredRank: '1_adult',
-    mapCoords: { x: 19.2, y: 55.9 },
+    geo: { lat: 55.103, lon: 38.753 },
+    mapCoords: { x: 12.9, y: 65 },
     media: {
       localPath: './arenas/kolomna_center.webp',
       fallbackSvgPath: './arenas/kolomna_center.svg',
@@ -836,7 +863,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'ms',
     unlockCostCoins: 1500,
     requiredRank: '1_adult',
-    mapCoords: { x: 50.9, y: 73 },
+    geo: { lat: 55.360, lon: 86.125 },
+    mapCoords: { x: 39.5, y: 64.5 },
     media: {
       localPath: './arenas/kemerovo_kuzbass.webp',
       fallbackSvgPath: './arenas/kemerovo_kuzbass.svg',
@@ -866,7 +894,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'ms',
     unlockCostCoins: 1800,
     requiredRank: 'kms',
-    mapCoords: { x: 17.5, y: 54.7 },
+    geo: { lat: 55.759, lon: 37.432 },
+    mapCoords: { x: 12.2, y: 63.8 },
     media: {
       localPath: './arenas/moscow_krylatskoye.webp',
       fallbackSvgPath: './arenas/moscow_krylatskoye.svg',
@@ -897,7 +926,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'ms',
     unlockCostCoins: 2400,
     requiredRank: 'kms',
-    mapCoords: { x: 63.3, y: 79.7 },
+    geo: { lat: 52.248, lon: 104.267 },
+    mapCoords: { x: 49.7, y: 69.8 },
     media: {
       localPath: './arenas/irkutsk_baikal.webp',
       fallbackSvgPath: './arenas/irkutsk_baikal.svg',
@@ -927,7 +957,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'msmk',
     unlockCostCoins: 3200,
     requiredRank: 'ms',
-    mapCoords: { x: 50, y: 96 },
+    geo: { lat: 43.157, lon: 77.059 },
+    mapCoords: { x: 69.8, y: 27.7 },
     media: {
       localPath: './arenas/almaty_medeo.webp',
       fallbackSvgPath: './arenas/almaty_medeo.svg',
@@ -958,7 +989,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'msmk',
     unlockCostCoins: 4500,
     requiredRank: 'ms',
-    mapCoords: { x: -6, y: 58 },
+    geo: { lat: 52.939, lon: 5.943 },
+    mapCoords: { x: 50, y: 20.8 },
     media: {
       localPath: './arenas/heerenveen_thialf.webp',
       fallbackSvgPath: './arenas/heerenveen_thialf.svg',
@@ -988,7 +1020,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'wr',
     unlockCostCoins: 6000,
     requiredRank: 'msmk',
-    mapCoords: { x: -22, y: 44 },
+    geo: { lat: 51.077, lon: -114.136 },
+    mapCoords: { x: 16.4, y: 22.1 },
     media: {
       localPath: './arenas/calgary_oval.webp',
       fallbackSvgPath: './arenas/calgary_oval.svg',
@@ -1019,7 +1052,8 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
     maxEvskRank: 'wr',
     unlockCostCoins: 8000,
     requiredRank: 'msmk',
-    mapCoords: { x: -20, y: 54 },
+    geo: { lat: 40.648, lon: -112.008 },
+    mapCoords: { x: 17, y: 29.5 },
     media: {
       localPath: './arenas/salt_lake_utah.webp',
       fallbackSvgPath: './arenas/salt_lake_utah.svg',

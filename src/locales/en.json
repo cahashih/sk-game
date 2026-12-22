@@ -497,7 +497,21 @@
     "indoorShort": "Indoor",
     "outdoorShort": "Outdoor",
     "electronicTimingShort": "Electronic",
-    "manualTimingShort": "Manual timing"
+    "manualTimingShort": "Manual timing",
+    "searchPlaceholder": "Search city or arena…",
+    "emptySearch": "No arenas match the filter",
+    "legendSelected": "Selected",
+    "legendUnlocked": "Unlocked",
+    "legendUnlockable": "Unlockable",
+    "legendEvent": "Event",
+    "selectRink": "Select rink",
+    "selectedForRace": "Selected for race",
+    "cityRinksCount": "{count} rinks",
+    "windShort": "Wind",
+    "geoMapAttribution": "Cartography: Natural Earth 1:50m (CC0)",
+    "resetFilters": "Reset",
+    "worldOverviewHint": "Click world arenas • scroll / pinch to zoom",
+    "russiaOverviewHint": "Drag to pan • scroll / pinch • double-click to zoom"
   },
   "stats": {
     "explosiveStart": "Explosive Start",

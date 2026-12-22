@@ -1,5 +1,5 @@
 /* ========================================================================
-   Screen 5 — Playable Kinetic Sport Map (Zoom/Pan + Route Lines + Split View)
+   Screen 5 — Natural Earth Vector Atlas (Kinetic Sport Theme)
    ======================================================================== */
 .map-toolbar {
   display: flex;
@@ -32,7 +32,8 @@
 }
 
 .map-progress__track {
-  width: 58px;
+  flex: 0 0 auto;
+  width: 54px;
   height: 7px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
@@ -76,17 +77,14 @@
   color: #06132b;
 }
 
+/* Desktop 2-column atlas layout: map left, inspector + directory right */
 .map-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) min(352px, 31vw);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) min(408px, 36vw);
+  grid-template-rows: minmax(0, 1fr);
   gap: 10px;
   padding: 8px 12px 10px;
   overflow: hidden;
-}
-
-.map-body--list {
-  grid-template-columns: minmax(0, 1fr) min(352px, 31vw);
 }
 
 .map-stage {
@@ -128,185 +126,225 @@
   box-shadow: 0 0 12px rgba(255, 46, 109, 0.4);
 }
 
-.map-viewport {
+/* Crisp SVG vector map viewport */
+.geo-map-viewport {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
   border-radius: 14px;
-  border: 2px solid rgba(0, 240, 255, 0.55);
-  background: radial-gradient(circle at 50% 45%, #162460, #090624);
+  border: 2px solid rgba(0, 240, 255, 0.58);
+  background: #060a24;
   box-shadow:
-    inset 0 0 28px rgba(0, 240, 255, 0.14),
+    inset 0 0 32px rgba(0, 240, 255, 0.14),
     4px 4px 0 rgba(255, 46, 109, 0.32);
   touch-action: none;
+  user-select: none;
 }
 
-.map-viewport.is-draggable {
+.geo-map-viewport.is-draggable {
   cursor: grab;
 }
 
-.map-viewport.is-dragging {
+.geo-map-viewport.is-dragging {
   cursor: grabbing;
 }
 
-.map-scene {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  aspect-ratio: 1376 / 768;
-  min-height: 100%;
-  transform-origin: 0 0;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.map-viewport.is-dragging .map-scene {
-  transition: none;
-}
-
-.map-scene__img {
+.geo-map-svg {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
 
-.map-routes {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.map-routes__line {
+/* Vector cartography layers */
+.geo-graticule {
   fill: none;
+  stroke: rgba(0, 240, 255, 0.085);
+  pointer-events: none;
+}
+
+.geo-neighbors {
+  fill: #132047;
+  stroke: rgba(100, 148, 224, 0.24);
+  stroke-linejoin: round;
+}
+
+.geo-russia {
+  stroke: #00f0ff;
+  stroke-linejoin: round;
+}
+
+.geo-russia--world {
   stroke: rgba(0, 240, 255, 0.72);
-  stroke-width: 0.45;
-  stroke-dasharray: 1.4 1.1;
-  filter: drop-shadow(0 0 3px #00f0ff);
 }
 
-.pin {
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  align-items: flex-end;
-  padding: 0;
-  border: 0;
-  background: none;
-  transform-origin: 50% 100%;
+.geo-oblasts {
+  fill: none;
+  stroke: rgba(147, 213, 255, 0.24);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.geo-rivers {
+  fill: none;
+  stroke: rgba(56, 189, 248, 0.44);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.geo-lakes {
+  fill: #0b4975;
+  stroke: rgba(0, 240, 255, 0.42);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.geo-context-dot {
+  fill: rgba(0, 240, 255, 0.45);
+  pointer-events: none;
+}
+
+.geo-route-line {
+  fill: none;
+  stroke: rgba(57, 255, 20, 0.55);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* Pins & clusters inside SVG */
+.geo-pin-group {
   cursor: pointer;
-  filter: drop-shadow(0 3px 4px rgba(2, 6, 23, 0.75));
-  transition: transform 0.16s ease, filter 0.14s ease;
+  outline: none;
 }
 
-.pin__shape {
-  width: 24px;
-  height: 32px;
+.geo-pin-group:focus-visible .geo-pin-body,
+.geo-pin-group:focus-visible .geo-pin-cluster {
+  stroke: #ffd43b;
+  stroke-width: 2.5;
 }
 
-.pin__body {
-  fill: #0ea5e9;
+.geo-pin-halo {
+  fill: rgba(255, 212, 59, 0.24);
+  stroke: rgba(255, 212, 59, 0.85);
+  stroke-width: 1.8;
+}
+
+.geo-pin-body {
+  fill: #00a8e8;
   stroke: #e0f2fe;
-  stroke-width: 2;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.72));
 }
 
-.pin__dot {
+.geo-pin-core {
   fill: #fff;
 }
 
-.pin--locked .pin__body {
+.geo-pin-group.is-locked .geo-pin-body {
   fill: #475569;
   stroke: #94a3b8;
 }
 
-.pin--unlockable .pin__body {
+.geo-pin-group.is-unlockable .geo-pin-body {
   fill: #f59e0b;
   stroke: #fef08a;
 }
 
-.pin--selected .pin__body {
+.geo-pin-group.is-selected .geo-pin-body {
   fill: #22c55e;
   stroke: #dcfce7;
 }
 
-.pin:hover,
-.pin.is-focused {
-  z-index: 5;
-  filter: drop-shadow(0 0 10px rgba(255, 212, 59, 0.75));
-}
-
-.pin.is-focused .pin__body {
+.geo-pin-group.is-focused .geo-pin-body {
   fill: #ffd43b;
   stroke: #0b0624;
+  stroke-width: 2.1;
 }
 
-.pin.is-focused.pin--selected .pin__body {
+.geo-pin-group.is-focused.is-selected .geo-pin-body {
   fill: #39ff14;
   stroke: #0b0624;
 }
 
-.pin__event-dot,
-.pin__unlock-dot {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 1.5px solid #090624;
+.geo-pin-group:hover .geo-pin-body {
+  stroke: #ffd43b;
 }
 
-.pin__event-dot {
-  background: #ff2e6d;
-  box-shadow: 0 0 8px #ff2e6d;
+.geo-pin-cluster {
+  fill: #0ea5e9;
+  stroke: #ffffff;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 2px 5px rgba(0, 240, 255, 0.55));
 }
 
-.pin__event-dot--upcoming {
-  background: #ffd43b;
-  box-shadow: 0 0 6px #ffd43b;
+.geo-pin-group.is-selected .geo-pin-cluster {
+  fill: #22c55e;
+  stroke: #dcfce7;
 }
 
-.pin__unlock-dot {
-  background: #ffd43b;
-  box-shadow: 0 0 8px #ffd43b;
+.geo-pin-group.is-focused .geo-pin-cluster {
+  fill: #ffd43b;
+  stroke: #0b0624;
 }
 
-.pin__label {
-  position: absolute;
-  left: 100%;
-  bottom: 58%;
-  display: none;
-  margin-left: 3px;
-  padding: 2px 7px;
-  border: 1.5px solid rgba(0, 240, 255, 0.65);
-  border-radius: 7px;
-  background: rgba(9, 8, 34, 0.94);
-  color: #f8fafc;
+.geo-pin-cluster-num {
+  fill: #06132b;
+  font-family: inherit;
   font-size: 11px;
   font-weight: 900;
-  white-space: nowrap;
-  text-shadow: 0 1px 2px #000;
   pointer-events: none;
 }
 
-.pin.has-label .pin__label,
-.pin.is-focused .pin__label,
-.pin:hover .pin__label,
-.pin:focus-visible .pin__label {
-  display: block;
+.geo-pin-event {
+  fill: #ff2e6d;
+  stroke: #060a24;
+  stroke-width: 1.4;
 }
 
-.pin.is-focused .pin__label {
-  border-color: #ffd43b;
-  color: #fef08a;
-  font-size: 12px;
+.geo-pin-event--soon {
+  fill: #ffd43b;
 }
 
-/* Map zoom/pan controls */
+.geo-pin-unlock {
+  fill: #ffd43b;
+  stroke: #060a24;
+  stroke-width: 1.3;
+}
+
+.geo-pin-label {
+  pointer-events: none;
+}
+
+.geo-pin-label-bg {
+  fill: rgba(7, 10, 34, 0.9);
+  stroke: rgba(0, 240, 255, 0.55);
+  stroke-width: 1.1;
+}
+
+.geo-pin-group.is-focused .geo-pin-label-bg {
+  fill: rgba(16, 12, 42, 0.96);
+  stroke: #ffd43b;
+  stroke-width: 1.5;
+}
+
+.geo-pin-group.is-selected .geo-pin-label-bg {
+  stroke: #39ff14;
+}
+
+.geo-pin-label-text {
+  fill: #f1f5f9;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+.geo-pin-group.is-focused .geo-pin-label-text {
+  fill: #fef08a;
+}
+
+/* Map controls */
 .map-controls {
   position: absolute;
   right: 10px;
@@ -341,22 +379,70 @@
   cursor: not-allowed;
 }
 
-.map-drag-hint {
+/* Legend & attribution */
+.geo-legend {
   position: absolute;
   left: 10px;
   bottom: 8px;
   z-index: 7;
-  padding: 3px 9px;
-  border-radius: 7px;
-  background: rgba(9, 8, 34, 0.78);
-  border: 1px solid rgba(0, 240, 255, 0.35);
-  color: #bae6fd;
-  font-size: 10.5px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 240, 255, 0.3);
+  background: rgba(7, 10, 34, 0.84);
+  color: #cbd5e1;
+  font-size: 10px;
   font-weight: 800;
   pointer-events: none;
 }
 
-/* --- world arenas plaque --- */
+.geo-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.geo-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.geo-legend i.is-selected {
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e;
+}
+
+.geo-legend i.is-unlocked {
+  background: #00a8e8;
+}
+
+.geo-legend i.is-unlockable {
+  background: #f59e0b;
+}
+
+.geo-legend i.is-event {
+  background: #ff2e6d;
+}
+
+.geo-attribution {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  z-index: 7;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(6, 10, 30, 0.72);
+  color: rgba(186, 230, 253, 0.72);
+  font-size: 9.5px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+/* World arenas quick-jump strip below Russia map */
 .world-plaque {
   display: flex;
   flex-wrap: wrap;
@@ -393,141 +479,9 @@
   object-fit: cover;
 }
 
-.world-chip--mini.is-focused,
-.world-chip.is-focused {
+.world-chip--mini.is-focused {
   border-color: #ffd43b;
   box-shadow: 0 0 12px rgba(255, 212, 59, 0.55);
-}
-
-.world-plaque--center {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 8;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  width: min(92%, 720px);
-  padding: 14px;
-  transform: translate(-50%, -50%);
-}
-
-.world-plaque--center .world-plaque__list {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.world-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px;
-  border: 2px solid rgba(0, 240, 255, 0.45);
-  border-radius: 12px;
-  background: rgba(12, 16, 52, 0.94);
-  color: #fff;
-  font-family: inherit;
-  text-align: center;
-  cursor: pointer;
-}
-
-.world-chip img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  border-radius: 8px;
-  object-fit: cover;
-}
-
-.world-chip b {
-  display: block;
-  font-size: 13px;
-  line-height: 1.15;
-}
-
-.world-chip small {
-  color: #67e8f9;
-  font-size: 11px;
-}
-
-/* List view of arenas (great on mobile & desktop browsing) */
-.map-list-view {
-  grid-column: 1;
-  grid-row: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  overflow-y: auto;
-  min-height: 0;
-  padding-right: 4px;
-}
-
-.map-list-card {
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-}
-
-.map-list-card.is-selected {
-  border-color: #39ff14;
-}
-
-.map-list-card.is-ready {
-  border-color: #ffd43b;
-}
-
-.map-list-card__img {
-  width: 112px;
-  height: 63px;
-  aspect-ratio: 16 / 9;
-  border-radius: 8px;
-  object-fit: cover;
-}
-
-.map-list-card__info {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.map-list-card__title {
-  font-size: 13px;
-  font-weight: 900;
-  color: #fff;
-  line-height: 1.2;
-}
-
-.map-list-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  color: #a5f3fc;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.map-list-card__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  width: fit-content;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: linear-gradient(90deg, #ffd43b, #ff7b00);
-  color: #1c1000;
-  font-size: 10px;
-  font-weight: 900;
-}
-
-.map-list-card__actions {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
 }
 
 @media (min-width: 960px) {
@@ -536,7 +490,7 @@
     gap: 8px;
   }
   [data-testid='stadiums-screen'] .screen__top .h-title {
-    font-size: calc(22 * var(--u));
+    font-size: calc(21 * var(--u));
   }
   .map-toolbar {
     flex-wrap: nowrap;
@@ -554,9 +508,9 @@
   .map-progress__track {
     width: 40px;
   }
-  .map-view-btn {
-    padding: 3px 8px;
-    font-size: 11px;
+  /* Hide Map|List segmented toggle on desktop since both are visible simultaneously */
+  .map-view-toggle {
+    display: none;
   }
 }
 
@@ -584,7 +538,7 @@
     width: 28px;
   }
   .map-view-btn {
-    padding: 3px 7px;
+    padding: 3px 8px;
     font-size: 10.5px;
     min-height: 28px;
   }
