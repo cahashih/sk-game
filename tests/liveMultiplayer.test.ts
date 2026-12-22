@@ -1,10 +1,34 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
+
+vi.mock('zustand', async () => {
+  const actual = await vi.importActual<typeof import('zustand')>('zustand');
+  return {
+    ...actual,
+    create: ((createState: unknown) => {
+      if (!createState) return actual.create;
+      const store = actual.create(createState as never);
+      const patched = (selector: (s: unknown) => unknown = (s) => s) =>
+        React.useSyncExternalStore(
+          store.subscribe,
+          () => selector(store.getState()),
+          () => selector(store.getState())
+        );
+      Object.assign(patched, store);
+      return patched;
+    }) as typeof actual.create,
+  };
+});
+
 import { createSkatingServer } from '../server/src/index';
 import { getStadiumById } from '../src/config/stadiums';
 import { applyRemotePeerUpdates, buildRemoteHumanSlots } from '../src/engine/remoteSync';
 import { createRaceSimulation, stepRaceSimulation } from '../src/engine/raceSimulation';
-import type { RoomStartMessage } from '../src/sdk/onlineRaceClient';
+import type { RoomResultsMessage, RoomStartMessage } from '../src/sdk/onlineRaceClient';
+import { useGameStore } from '../src/store/gameStore';
+import { ResultsScreen } from '../src/ui/screens/ResultsScreen';
 import type { SkaterProfile } from '../src/types/domain';
 
 function makeProfile(id: string, name: string, category: 'men' | 'women' = 'men'): SkaterProfile {
@@ -166,6 +190,9 @@ describe('live multiplayer sync & matchmaking', () => {
         fallbackMs: 2500,
         tickMs: 40,
         startLeadMs: 150,
+        readyTimeoutMs: 600,
+        goLeadMs: 80,
+        finishGraceMs: 2000,
       },
     });
     baseUrl = `http://127.0.0.1:${ctx.port}`;
@@ -506,5 +533,362 @@ describe('live multiplayer sync & matchmaking', () => {
 
     t1.ws.close();
     t2.ws.close();
+  });
+
+  it('synchronizes start with room_ready -> room_go barrier and falls back on slow peer timeout', async () => {
+    const t1 = await wsOpen(wsUrl);
+    const t2 = await wsOpen(wsUrl);
+
+    t1.ws.send(JSON.stringify({
+      type: 'mm_join',
+      playerId: 'sync_a',
+      name: 'Alpha',
+      rank: '1_jun',
+      stadiumId: 'yard_sshor',
+      distanceId: '500m',
+      lapLengthM: 400,
+      category: 'men',
+    }));
+    t2.ws.send(JSON.stringify({
+      type: 'mm_join',
+      playerId: 'sync_b',
+      name: 'Beta',
+      rank: '1_jun',
+      stadiumId: 'yard_sshor',
+      distanceId: '500m',
+      lapLengthM: 400,
+      category: 'men',
+    }));
+
+    const r1 = (await t1.waitFor('room_start')) as unknown as RoomStartMessage;
+    const r2 = (await t2.waitFor('room_start')) as unknown as RoomStartMessage;
+    expect(r1.awaitReady).toBe(true);
+    expect(r2.awaitReady).toBe(true);
+
+    // Only P1 ready -> must NOT immediately receive room_go
+    t1.ws.send(JSON.stringify({ type: 'room_ready', roomId: r1.roomId }));
+    await new Promise((r) => setTimeout(r, 120));
+    expect(t1.msgs.some((m) => m.type === 'room_go')).toBe(false);
+
+    // P2 ready -> both immediately receive room_go
+    t2.ws.send(JSON.stringify({ type: 'room_ready', roomId: r2.roomId }));
+    const go1 = await t1.waitFor('room_go', 1000);
+    const go2 = await t2.waitFor('room_go', 1000);
+    expect(go1.roomId).toBe(r1.roomId);
+    expect(go2.roomId).toBe(r2.roomId);
+    expect(go1.goAtServerMs).toBe(go2.goAtServerMs);
+
+    t1.ws.close();
+    t2.ws.close();
+
+    // Slow peer timeout fallback
+    const t3 = await wsOpen(wsUrl);
+    const t4 = await wsOpen(wsUrl);
+    t3.ws.send(JSON.stringify({
+      type: 'mm_join', playerId: 'slow_a', name: 'Fast', rank: '1_jun',
+      stadiumId: 'yard_sshor', distanceId: '500m', lapLengthM: 400, category: 'men',
+    }));
+    t4.ws.send(JSON.stringify({
+      type: 'mm_join', playerId: 'slow_b', name: 'Slow', rank: '1_jun',
+      stadiumId: 'yard_sshor', distanceId: '500m', lapLengthM: 400, category: 'men',
+    }));
+    const r3 = (await t3.waitFor('room_start')) as unknown as RoomStartMessage;
+    t3.ws.send(JSON.stringify({ type: 'room_ready', roomId: r3.roomId }));
+    const goTimeout = await t3.waitFor('room_go', 2000);
+    expect(goTimeout.roomId).toBe(r3.roomId);
+    t3.ws.close();
+    t4.ws.close();
+  });
+
+  it('broadcasts authoritative room_results, suppresses peer_disconnected after finish, and handles mid-race disconnects', async () => {
+    const t1 = await wsOpen(wsUrl);
+    const t2 = await wsOpen(wsUrl);
+
+    t1.ws.send(JSON.stringify({
+      type: 'mm_join', playerId: 'fin_a', name: 'Winner', rank: '1_jun',
+      stadiumId: 'yard_sshor', distanceId: '500m', lapLengthM: 400, category: 'men',
+    }));
+    t2.ws.send(JSON.stringify({
+      type: 'mm_join', playerId: 'fin_b', name: 'Chaser', rank: '1_jun',
+      stadiumId: 'yard_sshor', distanceId: '500m', lapLengthM: 400, category: 'men',
+    }));
+    const r1 = (await t1.waitFor('room_start')) as unknown as RoomStartMessage;
+    const r2 = (await t2.waitFor('room_start')) as unknown as RoomStartMessage;
+
+    // P1 finishes first
+    t1.ws.send(JSON.stringify({
+      type: 'race_finish', roomId: r1.roomId, finishTimeSec: 38.50, disqualified: false, sprintPoints: 0,
+    }));
+    const res1 = (await t1.waitFor('room_results')) as unknown as RoomResultsMessage;
+    expect(res1.allFinished).toBe(false);
+    expect(res1.winnerPlayerId).toBe('fin_a');
+    expect(res1.standings.find((s) => s.playerId === 'fin_a')?.finished).toBe(true);
+    expect(res1.standings.find((s) => s.playerId === 'fin_b')?.finished).toBe(false);
+
+    // P1 closes socket AFTER finishing -> P2 must NOT get peer_disconnected
+    t1.ws.close();
+    await new Promise((r) => setTimeout(r, 120));
+    expect(t2.msgs.some((m) => m.type === 'peer_disconnected')).toBe(false);
+
+    // P2 finishes slower -> gets final room_results with exact delta
+    t2.ws.send(JSON.stringify({
+      type: 'race_finish', roomId: r2.roomId, finishTimeSec: 40.12, disqualified: false, sprintPoints: 0,
+    }));
+    await new Promise((r) => setTimeout(r, 80));
+    const finalMsgs = t2.msgs.filter((m) => m.type === 'room_results') as unknown as RoomResultsMessage[];
+    const finalRes = finalMsgs[finalMsgs.length - 1];
+    expect(finalRes.allFinished).toBe(true);
+    expect(finalRes.winnerPlayerId).toBe('fin_a');
+    expect(finalRes.standings[0].playerId).toBe('fin_a');
+    expect(finalRes.standings[0].rank).toBe(1);
+    expect(finalRes.standings[0].deltaSec).toBe(0);
+    expect(finalRes.standings[1].playerId).toBe('fin_b');
+    expect(finalRes.standings[1].rank).toBe(2);
+    expect(finalRes.standings[1].deltaSec).toBe(1.62);
+    t2.ws.close();
+
+    // Disconnect before finish updates room_results for already-finished peer
+    const t3 = await wsOpen(wsUrl);
+    const t4 = await wsOpen(wsUrl);
+    t3.ws.send(JSON.stringify({
+      type: 'mm_join', playerId: 'dc_a', name: 'Finisher', rank: '1_jun',
+      stadiumId: 'yard_sshor', distanceId: '500m', lapLengthM: 400, category: 'men',
+    }));
+    t4.ws.send(JSON.stringify({
+      type: 'mm_join', playerId: 'dc_b', name: 'Dropper', rank: '1_jun',
+      stadiumId: 'yard_sshor', distanceId: '500m', lapLengthM: 400, category: 'men',
+    }));
+    const r3 = (await t3.waitFor('room_start')) as unknown as RoomStartMessage;
+    t3.ws.send(JSON.stringify({
+      type: 'race_finish', roomId: r3.roomId, finishTimeSec: 39.00, disqualified: false, sprintPoints: 0,
+    }));
+    await t3.waitFor('room_results');
+    t4.ws.close();
+    await t3.waitFor('peer_disconnected', 1000);
+    await new Promise((r) => setTimeout(r, 80));
+    const afterDcMsgs = t3.msgs.filter((m) => m.type === 'room_results') as unknown as RoomResultsMessage[];
+    const afterDc = afterDcMsgs[afterDcMsgs.length - 1];
+    expect(afterDc.allFinished).toBe(true);
+    expect(afterDc.standings.find((s) => s.playerId === 'dc_b')?.disconnected).toBe(true);
+    t3.ws.close();
+  });
+
+  it('skips fake finish estimation for remote humans, keeps finished peer on disconnect, and keeps live false-start clock synced', () => {
+    const stadium = getStadiumById('yard_sshor');
+    let sim = createRaceSimulation({
+      distanceId: '500m',
+      stadium,
+      trackLengthOverrideM: 400,
+      playerProfile: makeProfile('p1', 'Me'),
+      opponentProfile: makeProfile('opp', 'Bot'),
+      category: 'men',
+      cameraPref: 'tv_oval',
+      coachId: 'veteran_mentor',
+      playerStartLane: 'inner',
+      remoteHumanSlots: {
+        opponent: { playerId: 'p2', name: 'RivalHuman', lane: 'outer' },
+      },
+      omitBotOpponent: true,
+      seed: 99,
+    });
+
+    // Advance to 'marks'
+    for (let i = 0; i < 20 && sim.phase !== 'marks'; i += 1) {
+      sim = stepRaceSimulation(sim, 0.05, {
+        pushTriggered: false,
+        swapLaneRequested: false,
+        paceMode: 'cruise',
+        steerLateral: 0,
+      });
+    }
+    expect(sim.phase).toBe('marks');
+
+    // 1st false start in live online race must NOT reset phase back to marks or zero out hold clock
+    const prevElapsed = sim.holdElapsedSec;
+    sim = stepRaceSimulation(sim, 0.05, {
+      pushTriggered: true,
+      swapLaneRequested: false,
+      paceMode: 'cruise',
+      steerLateral: 0,
+    });
+    expect(sim.phase).not.toBe('dq');
+    expect(sim.holdElapsedSec).toBeGreaterThan(prevElapsed);
+    expect(sim.events.some((e) => e.type === 'false_start' && e.detail === 'live_warning')).toBe(true);
+
+    // 2nd false start -> DQ
+    sim = stepRaceSimulation(sim, 0.05, {
+      pushTriggered: true,
+      swapLaneRequested: false,
+      paceMode: 'cruise',
+      steerLateral: 0,
+    });
+    expect(sim.phase).toBe('dq');
+
+    // Check finish skips remote human & keeps finished peer intact on peer_disconnected
+    let simFin = createRaceSimulation({
+      distanceId: '500m',
+      stadium,
+      trackLengthOverrideM: 400,
+      playerProfile: makeProfile('p1', 'Me'),
+      opponentProfile: makeProfile('opp', 'Bot'),
+      category: 'men',
+      cameraPref: 'tv_oval',
+      coachId: 'veteran_mentor',
+      playerStartLane: 'inner',
+      remoteHumanSlots: {
+        opponent: { playerId: 'p2', name: 'RivalHuman', lane: 'outer' },
+      },
+      omitBotOpponent: true,
+      seed: 100,
+    });
+    for (let i = 0; i < 80 && simFin.phase !== 'running'; i += 1) {
+      simFin = stepRaceSimulation(simFin, 0.1, {
+        pushTriggered: false, swapLaneRequested: false, paceMode: 'cruise', steerLateral: 0,
+      });
+    }
+    // Put player 1m from finish line with remote human still far behind
+    const rt = (simFin as unknown as { _internal: { skaterRuntime: Record<string, { coveredCanonicalS: number; canonicalTotalS: number; hasLaunched: boolean; mustSwapPass: boolean; inCrossoverNow: boolean; crossoverPasses: number }> } })._internal.skaterRuntime;
+    rt.player.coveredCanonicalS = rt.player.canonicalTotalS - 0.2;
+    rt.player.hasLaunched = true;
+    rt.player.mustSwapPass = false;
+    simFin = {
+      ...simFin,
+      skaters: simFin.skaters.map((s) =>
+        s.isPlayer ? { ...s, distanceM: 499.8, speedMs: 12, sAlongOval: 399.8 } : s
+      ),
+    };
+    simFin = stepRaceSimulation(simFin, 0.1, {
+      pushTriggered: false, swapLaneRequested: false, paceMode: 'spurt', steerLateral: 0,
+    });
+    expect(simFin.phase).toBe('finished');
+    const unfinishedOpp = simFin.skaters.find((s) => s.id === 'opponent')!;
+    expect(unfinishedOpp.isRemoteHuman).toBe(true);
+    expect(unfinishedOpp.finishTimeSec).toBeNull();
+
+    // Apply finish, then simulate stale snap + peer_disconnected -> must stay finished & remote human
+    const now = performance.now();
+    simFin = applyRemotePeerUpdates(simFin, {
+      dtSec: 0.05,
+      nowMs: now,
+      myRoomPlayerId: 'p1',
+      remoteStates: new Map([
+        [
+          'p2',
+          {
+            state: {
+              roomId: 'rm_x',
+              fromPlayerId: 'p2',
+              t: 12,
+              distanceM: 120,
+              sAlongOval: 120,
+              lateralOffsetM: 2,
+              lane: 'outer',
+              speedMs: 10,
+              fallRemaining: 0,
+              finished: false,
+            },
+            receivedAtMs: now,
+          },
+        ],
+      ]),
+      remoteFinishes: new Map([
+        ['p2', { finishTimeSec: 41.25, disqualified: false, sprintPoints: 0 }],
+      ]),
+      disconnectedPeers: new Set(['p2']),
+      pendingKnockdown: null,
+    });
+    const finalOpp = simFin.skaters.find((s) => s.id === 'opponent')!;
+    expect(finalOpp.isRemoteHuman).toBe(true);
+    expect(finalOpp.finishTimeSec).toBe(41.25);
+    expect(finalOpp.distanceM).toBe(500);
+    expect(finalOpp.sAlongOval).toBe(0);
+    expect(finalOpp.splitsSec.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders ResultsScreen online head-to-head standings card in pending and final states across RU/EN/TR', () => {
+    const stadium = getStadiumById('yard_sshor');
+    const baseSim = createRaceSimulation({
+      distanceId: '500m',
+      stadium,
+      trackLengthOverrideM: 400,
+      playerProfile: makeProfile('p1', 'Alice'),
+      opponentProfile: makeProfile('opp', 'Bot'),
+      category: 'men',
+      cameraPref: 'tv_oval',
+      coachId: 'veteran_mentor',
+      playerStartLane: 'inner',
+      remoteHumanSlots: {
+        opponent: { playerId: 'p2', name: 'Bob', lane: 'outer' },
+      },
+      omitBotOpponent: true,
+      seed: 7,
+    });
+    const doneSim = {
+      ...baseSim,
+      phase: 'finished' as const,
+      skaters: baseSim.skaters.map((s) =>
+        s.isPlayer ? { ...s, finishTimeSec: 36.78, distanceM: 500, splitsSec: [11.14, 36.78] } : s
+      ),
+    };
+    const pendingRes: RoomResultsMessage = {
+      roomId: 'rm_ui',
+      allFinished: false,
+      winnerPlayerId: 'p1',
+      standings: [
+        { rank: 1, playerId: 'p1', name: 'Alice', lane: 'inner', finishTimeSec: 36.78, disqualified: false, disqualReason: null, sprintPoints: 0, finished: true, disconnected: false, lastDistanceM: 500, deltaSec: 0 },
+        { rank: 0, playerId: 'p2', name: 'Bob', lane: 'outer', finishTimeSec: null, disqualified: false, disqualReason: null, sprintPoints: 0, finished: false, disconnected: false, lastDistanceM: 310, deltaSec: null },
+      ],
+    };
+    const finalRes: RoomResultsMessage = {
+      roomId: 'rm_ui',
+      allFinished: true,
+      winnerPlayerId: 'p1',
+      standings: [
+        { rank: 1, playerId: 'p1', name: 'Alice', lane: 'inner', finishTimeSec: 36.78, disqualified: false, disqualReason: null, sprintPoints: 0, finished: true, disconnected: false, lastDistanceM: 500, deltaSec: 0 },
+        { rank: 2, playerId: 'p2', name: 'Bob', lane: 'outer', finishTimeSec: 38.20, disqualified: false, disqualReason: null, sprintPoints: 0, finished: true, disconnected: false, lastDistanceM: 500, deltaSec: 1.42 },
+      ],
+    };
+
+    for (const lang of ['ru', 'en', 'tr'] as const) {
+      useGameStore.getState().setLanguage(lang);
+      const pendingHtml = renderToStaticMarkup(
+        React.createElement(ResultsScreen, {
+          simState: doneSim,
+          summary: null,
+          recordedGhost: null,
+          isLiveOnlineRace: true,
+          liveRoomResults: pendingRes,
+          myRoomPlayerId: 'p1',
+          onRetryRewarded: () => {},
+          onRaceAgain: () => {},
+          onBackToHub: () => {},
+        })
+      );
+      expect(pendingHtml).toContain('data-testid="online-results-card"');
+      expect(pendingHtml).toContain('data-all-finished="false"');
+      expect(pendingHtml).toContain('Alice');
+      expect(pendingHtml).toContain('Bob');
+      expect(pendingHtml).toContain('310');
+      expect(pendingHtml).not.toMatch(/\bonline\.[a-zA-Z0-9_]+/);
+
+      const finalHtml = renderToStaticMarkup(
+        React.createElement(ResultsScreen, {
+          simState: doneSim,
+          summary: null,
+          recordedGhost: null,
+          isLiveOnlineRace: true,
+          liveRoomResults: finalRes,
+          myRoomPlayerId: 'p1',
+          onRetryRewarded: () => {},
+          onRaceAgain: () => {},
+          onBackToHub: () => {},
+        })
+      );
+      expect(finalHtml).toContain('data-all-finished="true"');
+      expect(finalHtml).toContain('00:36.78');
+      expect(finalHtml).toContain('00:38.20');
+      expect(finalHtml).toContain('+1.42');
+      expect(finalHtml).not.toMatch(/\bonline\.[a-zA-Z0-9_]+/);
+    }
   });
 });

@@ -1,4 +1,4 @@
-import type { DistanceId, EvskRankId, LaneId, SkaterCategory } from '../types/domain';
+import type { DistanceId, EvskRankId, LaneId, PaceMode, SkaterCategory } from '../types/domain';
 import { backendClient, resolveApiBaseUrl, resolveWsUrl } from './backendClient';
 
 export interface OnlinePeerInfo {
@@ -21,8 +21,37 @@ export interface RoomStartMessage {
   seed: number;
   startAtServerMs: number;
   startInMs?: number;
+  awaitReady?: boolean;
   you: OnlinePeerInfo;
   peers: OnlinePeerInfo[];
+}
+
+export interface RoomGoMessage {
+  roomId: string;
+  goAtServerMs: number;
+  goInMs: number;
+}
+
+export interface RoomStandingEntry {
+  rank: number;
+  playerId: string;
+  name: string;
+  lane: LaneId;
+  finishTimeSec: number | null;
+  disqualified: boolean;
+  disqualReason: string | null;
+  sprintPoints: number;
+  finished: boolean;
+  disconnected: boolean;
+  lastDistanceM: number;
+  deltaSec: number | null;
+}
+
+export interface RoomResultsMessage {
+  roomId: string;
+  allFinished: boolean;
+  winnerPlayerId: string | null;
+  standings: RoomStandingEntry[];
 }
 
 export interface RemoteRaceStateMessage {
@@ -36,6 +65,9 @@ export interface RemoteRaceStateMessage {
   speedMs: number;
   fallRemaining: number;
   finished: boolean;
+  boosting?: boolean;
+  paceMode?: PaceMode;
+  seq?: number;
 }
 
 export interface RemoteKnockdownMessage {
@@ -51,10 +83,18 @@ export interface OnlineRaceCallbacks {
   onSearching?: (queuedCount?: number) => void;
   onTransportReady?: (mode: 'ws' | 'sse') => void;
   onRoomStart: (msg: RoomStartMessage) => void;
+  onRoomGo?: (msg: RoomGoMessage) => void;
+  onRoomResults?: (msg: RoomResultsMessage) => void;
   onFallbackBots: () => void;
   onRaceState?: (msg: RemoteRaceStateMessage) => void;
   onKnockdown?: (msg: RemoteKnockdownMessage) => void;
-  onPeerFinish?: (msg: { fromPlayerId: string; finishTimeSec: number | null; disqualified: boolean; sprintPoints: number }) => void;
+  onPeerFinish?: (msg: {
+    fromPlayerId: string;
+    finishTimeSec: number | null;
+    disqualified: boolean;
+    disqualReason?: string | null;
+    sprintPoints: number;
+  }) => void;
   onPeerDisconnected?: (playerId: string) => void;
 }
 
@@ -89,6 +129,7 @@ export class OnlineRaceClient {
   private closed = false;
   private fellBackToSse = false;
   private lastStateSentMs = 0;
+  private stateSeq = 0;
   private statePostInFlight = false;
   private joinPayload: Record<string, unknown> | null = null;
   private openTimer: number | null = null;
@@ -259,7 +300,7 @@ export class OnlineRaceClient {
   ): Promise<boolean> {
     if (!this.sseClientId || this.closed) return false;
     const isState = message.type === 'race_state';
-    if (isState && this.statePostInFlight) return true;
+    if (isState && !message.finished && this.statePostInFlight) return true;
     if (isState) this.statePostInFlight = true;
     const token = backendClient.getToken();
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -300,6 +341,14 @@ export class OnlineRaceClient {
     } else if (type === 'room_start') {
       this.roomId = String(msg.roomId ?? '');
       this.callbacks.onRoomStart(msg as unknown as RoomStartMessage);
+    } else if (type === 'room_go') {
+      this.callbacks.onRoomGo?.({
+        roomId: String(msg.roomId ?? ''),
+        goAtServerMs: Number(msg.goAtServerMs) || Date.now(),
+        goInMs: Math.max(0, Number(msg.goInMs) || 0),
+      });
+    } else if (type === 'room_results') {
+      this.callbacks.onRoomResults?.(msg as unknown as RoomResultsMessage);
     } else if (type === 'mm_fallback_bots') {
       this.close();
       this.callbacks.onFallbackBots();
@@ -312,10 +361,29 @@ export class OnlineRaceClient {
         fromPlayerId: String(msg.fromPlayerId ?? ''),
         finishTimeSec: typeof msg.finishTimeSec === 'number' ? msg.finishTimeSec : null,
         disqualified: Boolean(msg.disqualified),
+        disqualReason: typeof msg.disqualReason === 'string' ? msg.disqualReason : null,
         sprintPoints: Number(msg.sprintPoints) || 0,
       });
     } else if (type === 'peer_disconnected') {
       this.callbacks.onPeerDisconnected?.(String(msg.playerId ?? ''));
+    }
+  }
+
+  public sendRoomReady(): void {
+    if (!this.roomId || !this.transportMode || this.closed) return;
+    const payload = { type: 'room_ready', roomId: this.roomId };
+    if (this.transportMode === 'ws' && this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(payload));
+    } else if (this.transportMode === 'sse' && this.sseClientId) {
+      void this.postSseMessage(payload).then((ok) => {
+        if (!ok && !this.closed && this.transportMode === 'sse') {
+          window.setTimeout(() => {
+            if (!this.closed && this.transportMode === 'sse') {
+              void this.postSseMessage(payload);
+            }
+          }, 200);
+        }
+      });
     }
   }
 
@@ -328,15 +396,19 @@ export class OnlineRaceClient {
     speedMs: number;
     fallRemaining?: number;
     finished?: boolean;
+    boosting?: boolean;
+    paceMode?: PaceMode;
   }): void {
     if (!this.roomId || !this.transportMode) return;
     const now = performance.now();
     const minIntervalMs = this.transportMode === 'sse' ? 120 : 66;
     if (now - this.lastStateSentMs < minIntervalMs && !state.finished) return;
     this.lastStateSentMs = now;
+    this.stateSeq += 1;
     this.sendPayload({
       type: 'race_state',
       roomId: this.roomId,
+      seq: this.stateSeq,
       ...state,
     });
   }
@@ -358,17 +430,28 @@ export class OnlineRaceClient {
   public sendFinish(payload: {
     finishTimeSec: number | null;
     disqualified: boolean;
+    disqualReason?: string | null;
     sprintPoints?: number;
   }): void {
-    if (!this.roomId || !this.transportMode) return;
-    this.sendPayload(
-      {
-        type: 'race_finish',
-        roomId: this.roomId,
-        ...payload,
-      },
-      true
-    );
+    if (!this.roomId || !this.transportMode || this.closed) return;
+    const body = {
+      type: 'race_finish',
+      roomId: this.roomId,
+      ...payload,
+    };
+    if (this.transportMode === 'ws' && this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(body));
+    } else if (this.transportMode === 'sse' && this.sseClientId) {
+      void this.postSseMessage(body, true).then((ok) => {
+        if (!ok && !this.closed && this.transportMode === 'sse') {
+          window.setTimeout(() => {
+            if (!this.closed && this.transportMode === 'sse') {
+              void this.postSseMessage(body, true);
+            }
+          }, 250);
+        }
+      });
+    }
   }
 
   public cancel(): void {

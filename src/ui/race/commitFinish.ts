@@ -17,9 +17,16 @@ export function commitFinish(curr: RaceSimulationState, buffer: GhostBuffer) {
   let officialFinishTimeSec = p.finishTimeSec;
   if (!isDq) {
     if (curr.distanceId === 'mass_start') {
-      const nonGhosts = curr.skaters.filter((s) => !s.isGhost);
-      const bestPts = Math.max(...nonGhosts.map((s) => s.sprintPoints));
-      wonMatchup = p.sprintPoints >= bestPts;
+      const hasUnfinishedRemote = curr.skaters.some(
+        (s) => s.isRemoteHuman && s.finishTimeSec === null && s.disqualReason === null
+      );
+      if (hasUnfinishedRemote) {
+        wonMatchup = false;
+      } else {
+        const nonGhosts = curr.skaters.filter((s) => !s.isGhost);
+        const bestPts = Math.max(...nonGhosts.map((s) => s.sprintPoints));
+        wonMatchup = p.sprintPoints >= bestPts;
+      }
     } else if (curr.distanceId === 'team_pursuit') {
       const playerTeamTime = Math.max(
         ...curr.skaters
@@ -39,9 +46,15 @@ export function commitFinish(curr: RaceSimulationState, buffer: GhostBuffer) {
       const rival =
         curr.skaters.find((s) => !s.isPlayer && !s.isGhost) ??
         curr.skaters.find((s) => s.isGhost);
-      wonMatchup =
-        (p.finishTimeSec ?? Number.POSITIVE_INFINITY) <=
-        (rival?.finishTimeSec ?? Number.POSITIVE_INFINITY);
+      if (rival?.isRemoteHuman && rival.finishTimeSec === null && rival.disqualReason === null) {
+        wonMatchup = false;
+      } else if (rival?.isRemoteHuman && rival.disqualReason !== null) {
+        wonMatchup = true;
+      } else {
+        wonMatchup =
+          (p.finishTimeSec ?? Number.POSITIVE_INFINITY) <=
+          (rival?.finishTimeSec ?? Number.POSITIVE_INFINITY);
+      }
     }
   }
 

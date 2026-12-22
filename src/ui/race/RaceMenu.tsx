@@ -77,8 +77,9 @@ export function PauseDialog({
   onToggleMute,
   soundMuted,
   onExitRace,
+  isLiveOnline = false,
   children,
-}: Props & { children?: ReactNode }) {
+}: Props & { isLiveOnline?: boolean; children?: ReactNode }) {
   return (
     <div
       className="race-pause"
@@ -89,6 +90,11 @@ export function PauseDialog({
     >
       <div className="race-pause__card">
         <h2 className="race-pause__title">{t(lang, 'common.paused')}</h2>
+        {isLiveOnline && (
+          <p className="race-pause__notice" data-testid="online-pause-notice">
+            {t(lang, 'online.pauseNotice')}
+          </p>
+        )}
         {children}
         <button
           type="button"

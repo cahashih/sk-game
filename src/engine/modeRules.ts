@@ -213,7 +213,14 @@ export function checkFinish(step: RaceStep, phase: RacePhase, score: Score): Rac
     : curPlayer.finishTimeSec !== null;
   if (!finished) return phase;
   for (const s of skaters) {
-    if (s.finishTimeSec !== null || s.isGhost || (!pursuit && s.disqualReason !== null)) continue;
+    if (
+      s.finishTimeSec !== null ||
+      s.isGhost ||
+      s.isRemoteHuman ||
+      (!pursuit && s.disqualReason !== null)
+    ) {
+      continue;
+    }
     const rem = Math.max(0, s.targetDistanceM - s.distanceM);
     s.finishTimeSec = roundToCentisecond(
       exactClockSec + rem / Math.max(FINISH_ESTIMATE_MIN_MS, s.speedMs) + runtime[s.id].penaltyTimeSec

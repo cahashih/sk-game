@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DISTANCES_CONFIG } from '../../config/distances';
+import { getStadiumById } from '../../config/stadiums';
 import { t } from '../../i18n';
 import { FinishViewer } from '../race/FinishViewer';
 import { useRaceLoop } from '../race/useRaceLoop';
@@ -56,9 +57,12 @@ function RaceAttempt({
     matchedLane,
     searchingCount,
     wasLiveOnlineRace,
+    liveRoomResults,
+    myRoomPlayerId,
     skipMatchmaking,
     activeRaceSession,
   } = useRaceLoop();
+  const isLiveOnline = Boolean(simState.hasLiveHumanPeer || wasLiveOnlineRace);
   const officialTime =
     simState.phase === 'finished' ? (lastRaceSummary?.finishTimeSec ?? undefined) : undefined;
   useEffect(() => {
@@ -97,6 +101,7 @@ function RaceAttempt({
         cameraPref={simState.cameraPref}
         isMobileViewport={isMobileViewport}
         sessionKind={activeRaceSession?.kind}
+        isLiveOnline={isLiveOnline}
         {...controls}
         onExitRace={onExitToHub}
       />
@@ -146,7 +151,7 @@ function RaceAttempt({
             <h2 className="panel__title" style={{ marginBottom: 8 }}>
               {t(career.lang, 'online.matchedTitle')}
             </h2>
-            <p style={{ margin: '0 0 10px', fontSize: 14, fontWeight: 700 }}>
+            <p style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 700 }}>
               {t(career.lang, 'online.matchedVs', {
                 name: matchedPeerName ?? 'Skater',
                 lane: t(
@@ -154,6 +159,9 @@ function RaceAttempt({
                   matchedLane === 'outer' ? 'race.laneOuterShort' : 'race.laneInnerShort'
                 ),
               })}
+            </p>
+            <p style={{ margin: '0 0 10px', fontSize: 12, opacity: 0.85 }}>
+              {t(career.lang, getStadiumById(simState.stadiumId).nameKey)} · {t(career.lang, 'online.syncingStart')}
             </p>
             {onlineTransport && (
               <span className="chip chip--green" data-testid="online-matched-transport">
@@ -181,7 +189,9 @@ function RaceAttempt({
           summary={lastRaceSummary}
           recordedGhost={recordedGhost}
           sessionKind={activeRaceSession?.kind}
-          isLiveOnlineRace={Boolean(simState.hasLiveHumanPeer || wasLiveOnlineRace)}
+          isLiveOnlineRace={isLiveOnline}
+          liveRoomResults={liveRoomResults}
+          myRoomPlayerId={myRoomPlayerId}
           eventRank={activeRaceSession?.lastEventRank ?? null}
           eventTotal={activeRaceSession?.lastEventTotal ?? null}
           onRetryRewarded={onRestart}

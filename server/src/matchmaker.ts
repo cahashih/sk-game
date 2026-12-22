@@ -8,6 +8,21 @@ export interface MatchTransport {
   id?: string;
 }
 
+export interface RoomStandingEntry {
+  rank: number;
+  playerId: string;
+  name: string;
+  lane: LaneId;
+  finishTimeSec: number | null;
+  disqualified: boolean;
+  disqualReason: string | null;
+  sprintPoints: number;
+  finished: boolean;
+  disconnected: boolean;
+  lastDistanceM: number;
+  deltaSec: number | null;
+}
+
 export interface MatchmakerOptions {
   rankExpandMs?: number;
   exactMatchMs?: number;
@@ -15,6 +30,9 @@ export interface MatchmakerOptions {
   tickMs?: number;
   cleanupDelayMs?: number;
   startLeadMs?: number;
+  readyTimeoutMs?: number;
+  goLeadMs?: number;
+  finishGraceMs?: number;
   maxStateRatePerSec?: number;
 }
 
@@ -46,7 +64,15 @@ interface RoomPeer {
   startStraight?: 'finish' | 'back';
   teamId?: 'player' | 'opponent';
   connected: boolean;
+  ready: boolean;
   finished: boolean;
+  finishTimeSec: number | null;
+  disqualified: boolean;
+  disqualReason: string | null;
+  sprintPoints: number;
+  finishedAtMs: number | null;
+  disconnectedBeforeFinish: boolean;
+  lastDistanceM: number;
   stateTimestamps: number[];
 }
 
@@ -58,7 +84,11 @@ interface ActiveRoom {
   category: SkaterCategory;
   seed: number;
   startAtServerMs: number;
+  started: boolean;
+  goAtServerMs: number | null;
   peers: Map<string, RoomPeer>;
+  readyTimer: ReturnType<typeof setTimeout> | null;
+  finishGraceTimer: ReturnType<typeof setTimeout> | null;
   cleanupTimer: ReturnType<typeof setTimeout> | null;
 }
 
@@ -94,6 +124,9 @@ export class Matchmaker {
   private readonly fallbackMs: number;
   private readonly cleanupDelayMs: number;
   private readonly startLeadMs: number;
+  private readonly readyTimeoutMs: number;
+  private readonly goLeadMs: number;
+  private readonly finishGraceMs: number;
   private readonly maxStateRatePerSec: number;
   private readonly queues = new Map<string, QueueEntry[]>();
   private readonly socketToQueueKey = new Map<MatchTransport, string>();
@@ -106,6 +139,9 @@ export class Matchmaker {
     this.fallbackMs = opts.fallbackMs ?? 12_000;
     this.cleanupDelayMs = opts.cleanupDelayMs ?? 30_000;
     this.startLeadMs = opts.startLeadMs ?? 1000;
+    this.readyTimeoutMs = opts.readyTimeoutMs ?? 4500;
+    this.goLeadMs = opts.goLeadMs ?? 400;
+    this.finishGraceMs = opts.finishGraceMs ?? 35_000;
     this.maxStateRatePerSec = opts.maxStateRatePerSec ?? 25;
     const tickMs = opts.tickMs ?? 200;
     this.tickTimer = setInterval(() => this.tick(), tickMs);
@@ -148,6 +184,10 @@ export class Matchmaker {
       safeSend(socket, { type: 'mm_cancelled' });
       return;
     }
+    if (type === 'room_ready') {
+      this.handleRoomReady(socket);
+      return;
+    }
     if (type === 'race_state') {
       this.handleRaceState(socket, msg);
       return;
@@ -170,16 +210,27 @@ export class Matchmaker {
     const room = this.rooms.get(membership.roomId);
     if (!room) return;
     const peer = room.peers.get(membership.playerId);
-    if (peer) {
-      peer.connected = false;
-    }
-    for (const other of room.peers.values()) {
-      if (other.playerId !== membership.playerId && other.connected) {
-        safeSend(other.socket, {
-          type: 'peer_disconnected',
-          roomId: room.roomId,
-          playerId: membership.playerId,
-        });
+    if (!peer) return;
+    peer.connected = false;
+    if (!peer.finished) {
+      peer.disconnectedBeforeFinish = true;
+      for (const other of room.peers.values()) {
+        if (other.playerId !== membership.playerId && other.connected) {
+          safeSend(other.socket, {
+            type: 'peer_disconnected',
+            roomId: room.roomId,
+            playerId: membership.playerId,
+          });
+        }
+      }
+      if (!room.started) {
+        const connectedPeers = Array.from(room.peers.values()).filter((p) => p.connected);
+        if (connectedPeers.length > 0 && connectedPeers.every((p) => p.ready)) {
+          this.emitRoomGo(room);
+        }
+      }
+      if (Array.from(room.peers.values()).some((p) => p.finished)) {
+        this.broadcastRoomResults(room);
       }
     }
     const anyConnected = Array.from(room.peers.values()).some((p) => p.connected);
@@ -191,6 +242,8 @@ export class Matchmaker {
   public destroy(): void {
     clearInterval(this.tickTimer);
     for (const room of this.rooms.values()) {
+      if (room.readyTimer) clearTimeout(room.readyTimer);
+      if (room.finishGraceTimer) clearTimeout(room.finishGraceTimer);
       if (room.cleanupTimer) clearTimeout(room.cleanupTimer);
     }
     this.rooms.clear();
@@ -378,7 +431,15 @@ export class Matchmaker {
         startStraight: isTeamPursuit ? straights[idx % 2] : undefined,
         teamId: isTeamPursuit ? (idx % 2 === 0 ? 'player' : 'opponent') : undefined,
         connected: true,
+        ready: false,
         finished: false,
+        finishTimeSec: null,
+        disqualified: false,
+        disqualReason: null,
+        sprintPoints: 0,
+        finishedAtMs: null,
+        disconnectedBeforeFinish: false,
+        lastDistanceM: 0,
         stateTimestamps: [],
       };
       peersMap.set(peer.playerId, peer);
@@ -393,10 +454,18 @@ export class Matchmaker {
       category: first.category,
       seed,
       startAtServerMs,
+      started: false,
+      goAtServerMs: null,
       peers: peersMap,
+      readyTimer: null,
+      finishGraceTimer: null,
       cleanupTimer: null,
     };
     this.rooms.set(roomId, room);
+    room.readyTimer = setTimeout(() => {
+      this.emitRoomGo(room);
+    }, this.readyTimeoutMs);
+    room.readyTimer.unref?.();
 
     const allPeers = Array.from(peersMap.values());
     for (const selfPeer of allPeers) {
@@ -422,6 +491,7 @@ export class Matchmaker {
         seed,
         startAtServerMs,
         startInMs: this.startLeadMs,
+        awaitReady: true,
         you: {
           playerId: selfPeer.playerId,
           name: selfPeer.name,
@@ -432,6 +502,51 @@ export class Matchmaker {
         },
         peers: others,
       });
+    }
+  }
+
+  private handleRoomReady(socket: MatchTransport): void {
+    const membership = this.socketToRoom.get(socket);
+    if (!membership) return;
+    const room = this.rooms.get(membership.roomId);
+    if (!room) return;
+    const peer = room.peers.get(membership.playerId);
+    if (!peer) return;
+    peer.ready = true;
+    if (room.started) {
+      safeSend(socket, {
+        type: 'room_go',
+        roomId: room.roomId,
+        goAtServerMs: room.goAtServerMs ?? Date.now(),
+        goInMs: Math.max(0, (room.goAtServerMs ?? Date.now()) - Date.now()),
+      });
+      return;
+    }
+    const connectedPeers = Array.from(room.peers.values()).filter((p) => p.connected);
+    if (connectedPeers.length > 0 && connectedPeers.every((p) => p.ready)) {
+      this.emitRoomGo(room);
+    }
+  }
+
+  private emitRoomGo(room: ActiveRoom): void {
+    if (room.started) return;
+    room.started = true;
+    if (room.readyTimer) {
+      clearTimeout(room.readyTimer);
+      room.readyTimer = null;
+    }
+    const goAtServerMs = Date.now() + this.goLeadMs;
+    room.goAtServerMs = goAtServerMs;
+    const payload = {
+      type: 'room_go',
+      roomId: room.roomId,
+      goAtServerMs,
+      goInMs: this.goLeadMs,
+    };
+    for (const peer of room.peers.values()) {
+      if (peer.connected) {
+        safeSend(peer.socket, payload);
+      }
     }
   }
 
@@ -448,18 +563,31 @@ export class Matchmaker {
     if (sender.stateTimestamps.length >= this.maxStateRatePerSec) return;
     sender.stateTimestamps.push(now);
 
+    const distanceM = Number(msg.distanceM) || 0;
+    if (Number.isFinite(distanceM) && distanceM > sender.lastDistanceM) {
+      sender.lastDistanceM = distanceM;
+    }
+    const paceMode =
+      msg.paceMode === 'eco' || msg.paceMode === 'cruise' || msg.paceMode === 'spurt'
+        ? msg.paceMode
+        : undefined;
+    const seq = typeof msg.seq === 'number' && Number.isFinite(msg.seq) ? msg.seq : undefined;
+
     const relay = {
       type: 'race_state',
       roomId: room.roomId,
       fromPlayerId: sender.playerId,
       t: Number(msg.t) || 0,
-      distanceM: Number(msg.distanceM) || 0,
+      distanceM,
       sAlongOval: Number(msg.sAlongOval) || 0,
       lateralOffsetM: Number(msg.lateralOffsetM) || 0,
       lane: msg.lane === 'outer' ? 'outer' : 'inner',
       speedMs: Number(msg.speedMs) || 0,
       fallRemaining: Number(msg.fallRemaining) || 0,
       finished: Boolean(msg.finished),
+      boosting: Boolean(msg.boosting),
+      ...(paceMode ? { paceMode } : {}),
+      ...(seq !== undefined ? { seq } : {}),
     };
     for (const peer of room.peers.values()) {
       if (peer.playerId !== sender.playerId && peer.connected) {
@@ -500,14 +628,30 @@ export class Matchmaker {
     const sender = room.peers.get(membership.playerId);
     if (!sender) return;
 
+    if (sender.finished) {
+      safeSend(sender.socket, this.buildRoomResults(room));
+      return;
+    }
+
     sender.finished = true;
+    sender.finishTimeSec =
+      typeof msg.finishTimeSec === 'number' && Number.isFinite(msg.finishTimeSec)
+        ? msg.finishTimeSec
+        : null;
+    sender.disqualified = Boolean(msg.disqualified);
+    sender.disqualReason =
+      typeof msg.disqualReason === 'string' ? msg.disqualReason.slice(0, 64) : null;
+    sender.sprintPoints = Number(msg.sprintPoints) || 0;
+    sender.finishedAtMs = Date.now();
+
     const relay = {
       type: 'race_finish',
       roomId: room.roomId,
       fromPlayerId: sender.playerId,
-      finishTimeSec: typeof msg.finishTimeSec === 'number' ? msg.finishTimeSec : null,
-      disqualified: Boolean(msg.disqualified),
-      sprintPoints: Number(msg.sprintPoints) || 0,
+      finishTimeSec: sender.finishTimeSec,
+      disqualified: sender.disqualified,
+      disqualReason: sender.disqualReason,
+      sprintPoints: sender.sprintPoints,
     };
     for (const peer of room.peers.values()) {
       if (peer.playerId !== sender.playerId && peer.connected) {
@@ -515,13 +659,167 @@ export class Matchmaker {
       }
     }
 
-    const allDone = Array.from(room.peers.values()).every((p) => p.finished || !p.connected);
+    const allDone = this.broadcastRoomResults(room);
     if (allDone) {
+      if (room.finishGraceTimer) {
+        clearTimeout(room.finishGraceTimer);
+        room.finishGraceTimer = null;
+      }
       this.scheduleCleanup(room, this.cleanupDelayMs);
+    } else if (!room.finishGraceTimer) {
+      room.finishGraceTimer = setTimeout(() => {
+        room.finishGraceTimer = null;
+        this.forceFinalizeRoom(room);
+      }, this.finishGraceMs);
+      room.finishGraceTimer.unref?.();
     }
   }
 
+  private buildRoomResults(room: ActiveRoom, forceFinal = false) {
+    const isMassStart = room.distanceId === 'mass_start';
+    const peers = Array.from(room.peers.values());
+
+    const valid = peers
+      .filter((p) => p.finished && !p.disqualified && p.finishTimeSec !== null)
+      .sort((a, b) => {
+        if (isMassStart && b.sprintPoints !== a.sprintPoints) {
+          return b.sprintPoints - a.sprintPoints;
+        }
+        const dt = (a.finishTimeSec ?? Number.POSITIVE_INFINITY) - (b.finishTimeSec ?? Number.POSITIVE_INFINITY);
+        if (Math.abs(dt) > 1e-9) return dt;
+        return (a.finishedAtMs ?? 0) - (b.finishedAtMs ?? 0);
+      });
+
+    const racing = peers
+      .filter((p) => !p.finished && p.connected && !forceFinal)
+      .sort((a, b) => b.lastDistanceM - a.lastDistanceM);
+
+    const dq = peers
+      .filter((p) => p.finished && p.disqualified)
+      .sort((a, b) => (a.finishedAtMs ?? 0) - (b.finishedAtMs ?? 0));
+
+    const dnf = peers
+      .filter((p) => !p.finished && (!p.connected || forceFinal))
+      .sort((a, b) => b.lastDistanceM - a.lastDistanceM);
+
+    const leaderTimeSec = valid[0]?.finishTimeSec ?? null;
+    const standings: RoomStandingEntry[] = [];
+
+    valid.forEach((p, idx) => {
+      const prev = idx > 0 ? valid[idx - 1] : null;
+      const isTie =
+        prev !== null &&
+        prev.finishTimeSec === p.finishTimeSec &&
+        (!isMassStart || prev.sprintPoints === p.sprintPoints);
+      const rank = isTie ? standings[idx - 1].rank : idx + 1;
+      const deltaSec =
+        leaderTimeSec !== null && p.finishTimeSec !== null
+          ? Math.round((p.finishTimeSec - leaderTimeSec) * 100) / 100
+          : null;
+      standings.push({
+        rank,
+        playerId: p.playerId,
+        name: p.name,
+        lane: p.lane,
+        finishTimeSec: p.finishTimeSec,
+        disqualified: false,
+        disqualReason: null,
+        sprintPoints: p.sprintPoints,
+        finished: true,
+        disconnected: false,
+        lastDistanceM: p.lastDistanceM,
+        deltaSec,
+      });
+    });
+
+    for (const p of racing) {
+      standings.push({
+        rank: 0,
+        playerId: p.playerId,
+        name: p.name,
+        lane: p.lane,
+        finishTimeSec: null,
+        disqualified: false,
+        disqualReason: null,
+        sprintPoints: p.sprintPoints,
+        finished: false,
+        disconnected: false,
+        lastDistanceM: p.lastDistanceM,
+        deltaSec: null,
+      });
+    }
+
+    for (const p of dq) {
+      standings.push({
+        rank: 0,
+        playerId: p.playerId,
+        name: p.name,
+        lane: p.lane,
+        finishTimeSec: null,
+        disqualified: true,
+        disqualReason: p.disqualReason,
+        sprintPoints: p.sprintPoints,
+        finished: true,
+        disconnected: false,
+        lastDistanceM: p.lastDistanceM,
+        deltaSec: null,
+      });
+    }
+
+    for (const p of dnf) {
+      standings.push({
+        rank: 0,
+        playerId: p.playerId,
+        name: p.name,
+        lane: p.lane,
+        finishTimeSec: null,
+        disqualified: false,
+        disqualReason: null,
+        sprintPoints: p.sprintPoints,
+        finished: false,
+        disconnected: true,
+        lastDistanceM: p.lastDistanceM,
+        deltaSec: null,
+      });
+    }
+
+    const allFinished = forceFinal || peers.every((p) => p.finished || !p.connected);
+    const winnerPlayerId = valid[0]?.playerId ?? null;
+
+    return {
+      type: 'room_results',
+      roomId: room.roomId,
+      allFinished,
+      winnerPlayerId,
+      standings,
+    };
+  }
+
+  private broadcastRoomResults(room: ActiveRoom, forceFinal = false): boolean {
+    const payload = this.buildRoomResults(room, forceFinal);
+    for (const peer of room.peers.values()) {
+      if (peer.connected) {
+        safeSend(peer.socket, payload);
+      }
+    }
+    return payload.allFinished;
+  }
+
+  private forceFinalizeRoom(room: ActiveRoom): void {
+    if (!this.rooms.has(room.roomId)) return;
+    this.broadcastRoomResults(room, true);
+    this.scheduleCleanup(room, this.cleanupDelayMs);
+  }
+
   private scheduleCleanup(room: ActiveRoom, delayMs: number): void {
+    if (room.readyTimer) {
+      clearTimeout(room.readyTimer);
+      room.readyTimer = null;
+    }
+    if (room.finishGraceTimer) {
+      clearTimeout(room.finishGraceTimer);
+      room.finishGraceTimer = null;
+    }
     if (room.cleanupTimer) return;
     room.cleanupTimer = setTimeout(() => {
       for (const peer of room.peers.values()) {

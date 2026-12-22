@@ -101,16 +101,18 @@ export function advanceCountdown(
     state.phase === 'ready' ||
     state.phase === 'hold'
   ) {
+    let workingState = state;
     if (
       input.pushTriggered &&
       (state.phase === 'marks' || state.phase === 'ready' || state.phase === 'hold')
     ) {
       const fsRes = resolveFalseStartConsequence(player.falseStarts, player.warnings);
+      const isLiveOnline = Boolean(state.hasLiveHumanPeer);
       events.push({
         type: 'false_start',
         skaterId: player.id,
         timeSec: 0,
-        detail: fsRes.isDq ? 'dq' : 'warning',
+        detail: fsRes.isDq ? 'dq' : isLiveOnline ? 'live_warning' : 'warning',
       });
 
       if (fsRes.isDq) {
@@ -138,87 +140,113 @@ export function advanceCountdown(
         };
       }
 
-      // 1st false start warning: reset to marks with fresh hold duration
-      const rngStep = stepSeededRng(meta.rngState);
-      const nextHold = computeHoldDurationSec(() => rngStep.value);
-      const reset = resetSkatersForFalseStart(
-        state.skaters.map((s) =>
+      if (isLiveOnline) {
+        // Keep shared online race clock running; penalize local skater's launch instead of resetting track
+        const nextRuntime = { ...meta.skaterRuntime };
+        const prevRt = nextRuntime[player.id];
+        if (prevRt) {
+          nextRuntime[player.id] = {
+            ...prevRt,
+            liveFalseStartLockSec: 0.35,
+          };
+        }
+        const nextSkaters = state.skaters.map((s) =>
           s.isPlayer ? { ...s, falseStarts: fsRes.falseStarts, warnings: fsRes.warnings } : s
-        ),
-        meta.skaterRuntime,
-        state.geometry,
-        state.distanceId
-      );
-      events.push({ type: 'marks', skaterId: 'race', timeSec: 0 });
-      return {
-        ...state,
-        phase: 'marks',
-        control: undefined,
-        raceClockSec: 0,
-        holdElapsedSec: 0,
-        holdTargetSec: nextHold,
-        timeScale: 1,
-        tacticalReason: 'normal',
-        skaters: reset.skaters,
-        events,
-        _internal: {
-          ...meta,
-          rngState: rngStep.nextState,
-          exactClockSec: 0,
-          skaterRuntime: reset.runtime,
-        },
-      } as InternalRaceSimulationState;
-    }
-
-    const nextElapsed = state.holdElapsedSec + dtSec;
-    if (state.phase === 'hold') {
-      if (nextElapsed >= state.holdTargetSec) {
-        const overshoot = roundToCentisecond(Math.max(0, nextElapsed - state.holdTargetSec));
-        events.push({ type: 'gun', skaterId: 'race', timeSec: 0 });
+        );
+        workingState = {
+          ...state,
+          skaters: nextSkaters,
+          events,
+          _internal: {
+            ...meta,
+            skaterRuntime: nextRuntime,
+          },
+        } as InternalRaceSimulationState;
+      } else {
+        // 1st false start warning: reset to marks with fresh hold duration
+        const rngStep = stepSeededRng(meta.rngState);
+        const nextHold = computeHoldDurationSec(() => rngStep.value);
+        const reset = resetSkatersForFalseStart(
+          state.skaters.map((s) =>
+            s.isPlayer ? { ...s, falseStarts: fsRes.falseStarts, warnings: fsRes.warnings } : s
+          ),
+          meta.skaterRuntime,
+          state.geometry,
+          state.distanceId
+        );
+        events.push({ type: 'marks', skaterId: 'race', timeSec: 0 });
         return {
           ...state,
+          phase: 'marks',
+          control: undefined,
+          raceClockSec: 0,
+          holdElapsedSec: 0,
+          holdTargetSec: nextHold,
+          timeScale: 1,
+          tacticalReason: 'normal',
+          skaters: reset.skaters,
+          events,
+          _internal: {
+            ...meta,
+            rngState: rngStep.nextState,
+            exactClockSec: 0,
+            skaterRuntime: reset.runtime,
+          },
+        } as InternalRaceSimulationState;
+      }
+    }
+
+    const activeMeta = workingState._internal;
+    const activePlayer = workingState.skaters.find((s) => s.isPlayer) ?? player;
+    const nextElapsed = workingState.holdElapsedSec + dtSec;
+    if (workingState.phase === 'hold') {
+      if (nextElapsed >= workingState.holdTargetSec) {
+        const overshoot = roundToCentisecond(Math.max(0, nextElapsed - workingState.holdTargetSec));
+        events.push({ type: 'gun', skaterId: 'race', timeSec: 0 });
+        return {
+          ...workingState,
           phase: 'running',
           control:
             input.powerPct === undefined
               ? undefined
               : readControl(
-                  state.geometry,
-                  player,
-                  meta.skaterRuntime[player.id],
+                  workingState.geometry,
+                  activePlayer,
+                  activeMeta.skaterRuntime[activePlayer.id],
                   overshoot,
                   0,
                   normalizePower(input.powerPct)
                 ),
-          holdElapsedSec: state.holdTargetSec,
+          holdElapsedSec: workingState.holdTargetSec,
           raceClockSec: overshoot,
           events,
           _internal: {
-            ...meta,
+            ...activeMeta,
             exactClockSec: overshoot,
           },
         } as InternalRaceSimulationState;
       }
       return {
-        ...state,
+        ...workingState,
         holdElapsedSec: nextElapsed,
         events,
       };
     }
 
-    const dur = getPreGunPhaseDurationSec(state.phase);
+    const dur = getPreGunPhaseDurationSec(workingState.phase);
     if (nextElapsed >= dur) {
       let nextPhase: RacePhase = 'marks';
-      if (state.phase === 'countdown') {
+      if (workingState.phase === 'countdown') {
         nextPhase = 'marks';
         events.push({ type: 'marks', skaterId: 'race', timeSec: 0 });
-      } else if (state.phase === 'marks') {
+      } else if (workingState.phase === 'marks') {
         nextPhase = 'ready';
         events.push({ type: 'ready', skaterId: 'race', timeSec: 0 });
-      } else if (state.phase === 'ready') {
+      } else if (workingState.phase === 'ready') {
         nextPhase = 'hold';
       }
       return {
-        ...state,
+        ...workingState,
         phase: nextPhase,
         holdElapsedSec: 0,
         events,
@@ -226,7 +254,7 @@ export function advanceCountdown(
     }
 
     return {
-      ...state,
+      ...workingState,
       holdElapsedSec: nextElapsed,
       events,
     };
@@ -249,9 +277,80 @@ export function launchSkaters(
 
   // Check post-gun reaction (including < 0.100s false start check)
   // Reaction timestamp includes the current step duration dtSec when push is pressed during this step.
+  const isLiveOnline = Boolean(state.hasLiveHumanPeer);
   if (!playerRt.hasLaunched) {
-    if (input.pushTriggered) {
-      const reactionClockSec = exactClockSec + dtSec;
+    const lockSec = playerRt.liveFalseStartLockSec ?? 0;
+    const reactionClockSec = exactClockSec + dtSec;
+    if (lockSec > 0) {
+      if (input.pushTriggered && reactionClockSec < lockSec) {
+        const fsRes = resolveFalseStartConsequence(
+          skaters[playerIdx].falseStarts,
+          skaters[playerIdx].warnings
+        );
+        events.push({
+          type: 'false_start',
+          skaterId: player.id,
+          timeSec: roundToCentisecond(reactionClockSec),
+          detail: 'dq',
+        });
+        events.push({
+          type: 'dq',
+          skaterId: player.id,
+          timeSec: roundToCentisecond(reactionClockSec),
+          detail: 'race.dqFalseStart',
+        });
+        skaters[playerIdx] = {
+          ...skaters[playerIdx],
+          falseStarts: fsRes.falseStarts,
+          warnings: fsRes.warnings,
+          disqualReason: fsRes.disqualReason ?? 'race.dqFalseStart',
+        };
+        return {
+          ...state,
+          phase: 'dq' as const,
+          lastReactionSec: roundToCentisecond(reactionClockSec),
+          skaters,
+          events,
+        };
+      }
+      if (input.pushTriggered) {
+        const startEval = evaluateStartAction(
+          'running',
+          reactionClockSec,
+          playerModifiers.startWindowBonusSec,
+          playerModifiers.effectiveStats.composure
+        );
+        const launchQuality = Math.min(startEval.launchQuality, 0.72);
+        playerRt.liveFalseStartLockSec = 0;
+        playerRt.hasLaunched = true;
+        playerRt.launchQuality = launchQuality;
+        if (input.powerPct !== undefined) playerRt.launchTaps = 1;
+        lastReactionSec = roundToCentisecond(startEval.reactionSec ?? reactionClockSec);
+        const catMult = state.category === 'women' ? START.womenMultiplier : 1.0;
+        skaters[playerIdx].speedMs =
+          (START.speed + playerModifiers.statBonuses.explosiveStart * START.explosive) *
+          launchQuality *
+          catMult;
+        playerRt.lastPushClockSec = reactionClockSec;
+        playerRt.lastPushImpulseMult = RHYTHM_PERFECT_MULT;
+        playerRt.lastPushImpulseTimerSec = START.impulseSec;
+        justLaunchedThisStep = true;
+      } else if (reactionClockSec >= Math.max(lockSec, AUTO_START_DELAY_SEC)) {
+        const launchQuality = Math.min(START.autoQuality, 0.72);
+        playerRt.liveFalseStartLockSec = 0;
+        playerRt.hasLaunched = true;
+        playerRt.launchQuality = launchQuality;
+        lastReactionSec = roundToCentisecond(reactionClockSec);
+        const catMult = state.category === 'women' ? START.womenMultiplier : 1.0;
+        skaters[playerIdx].speedMs =
+          (START.speed + playerModifiers.statBonuses.explosiveStart * START.explosive) *
+          launchQuality *
+          catMult;
+        playerRt.lastPushClockSec = reactionClockSec;
+        playerRt.lastPushImpulseMult = PASSIVE_RHYTHM_MULT;
+        playerRt.lastPushImpulseTimerSec = START.autoImpulseSec;
+      }
+    } else if (input.pushTriggered) {
       const startEval = evaluateStartAction(
         'running',
         reactionClockSec,
@@ -267,7 +366,7 @@ export function launchSkaters(
           type: 'false_start',
           skaterId: player.id,
           timeSec: roundToCentisecond(reactionClockSec),
-          detail: fsRes.isDq ? 'dq' : 'warning',
+          detail: fsRes.isDq ? 'dq' : isLiveOnline ? 'live_warning' : 'warning',
         });
 
         if (fsRes.isDq) {
@@ -292,63 +391,72 @@ export function launchSkaters(
           };
         }
 
-        const rngStep = stepSeededRng(rngState);
-        const nextHold = computeHoldDurationSec(() => rngStep.value);
-        const reset = resetSkatersForFalseStart(
-          skaters.map((s) =>
-            s.isPlayer ? { ...s, falseStarts: fsRes.falseStarts, warnings: fsRes.warnings } : s
-          ),
-          runtime,
-          state.geometry,
-          state.distanceId
-        );
-        events.push({ type: 'marks', skaterId: 'race', timeSec: 0 });
-        return {
-          ...state,
-          phase: 'marks',
-          control: undefined,
-          raceClockSec: 0,
-          holdElapsedSec: 0,
-          holdTargetSec: nextHold,
-          timeScale: 1,
-          tacticalReason: 'normal',
-          lastReactionSec: roundToCentisecond(reactionClockSec),
-          skaters: reset.skaters,
-          events,
-          _internal: {
-            ...meta,
-            rngState: rngStep.nextState,
-            exactClockSec: 0,
-            skaterRuntime: reset.runtime,
-          },
-        } as InternalRaceSimulationState;
+        if (isLiveOnline) {
+          skaters[playerIdx] = {
+            ...skaters[playerIdx],
+            falseStarts: fsRes.falseStarts,
+            warnings: fsRes.warnings,
+          };
+          playerRt.liveFalseStartLockSec = 0.35;
+          lastReactionSec = roundToCentisecond(reactionClockSec);
+        } else {
+          const rngStep = stepSeededRng(rngState);
+          const nextHold = computeHoldDurationSec(() => rngStep.value);
+          const reset = resetSkatersForFalseStart(
+            skaters.map((s) =>
+              s.isPlayer ? { ...s, falseStarts: fsRes.falseStarts, warnings: fsRes.warnings } : s
+            ),
+            runtime,
+            state.geometry,
+            state.distanceId
+          );
+          events.push({ type: 'marks', skaterId: 'race', timeSec: 0 });
+          return {
+            ...state,
+            phase: 'marks',
+            control: undefined,
+            raceClockSec: 0,
+            holdElapsedSec: 0,
+            holdTargetSec: nextHold,
+            timeScale: 1,
+            tacticalReason: 'normal',
+            lastReactionSec: roundToCentisecond(reactionClockSec),
+            skaters: reset.skaters,
+            events,
+            _internal: {
+              ...meta,
+              rngState: rngStep.nextState,
+              exactClockSec: 0,
+              skaterRuntime: reset.runtime,
+            },
+          } as InternalRaceSimulationState;
+        }
+      } else {
+        // Legal launch!
+        playerRt.hasLaunched = true;
+        playerRt.launchQuality = startEval.launchQuality;
+        if (input.powerPct !== undefined) playerRt.launchTaps = 1;
+        lastReactionSec = roundToCentisecond(startEval.reactionSec ?? reactionClockSec);
+        const catMult = state.category === 'women' ? START.womenMultiplier : 1.0;
+        skaters[playerIdx].speedMs =
+          (START.speed + playerModifiers.statBonuses.explosiveStart * START.explosive) *
+          startEval.launchQuality *
+          catMult;
+        playerRt.lastPushClockSec = reactionClockSec;
+        playerRt.lastPushImpulseMult = RHYTHM_PERFECT_MULT;
+        playerRt.lastPushImpulseTimerSec = START.impulseSec;
+        justLaunchedThisStep = true;
       }
-
-      // Legal launch!
-      playerRt.hasLaunched = true;
-      playerRt.launchQuality = startEval.launchQuality;
-      if (input.powerPct !== undefined) playerRt.launchTaps = 1;
-      lastReactionSec = roundToCentisecond(startEval.reactionSec ?? reactionClockSec);
-      const catMult = state.category === 'women' ? START.womenMultiplier : 1.0;
-      skaters[playerIdx].speedMs =
-        (START.speed + playerModifiers.statBonuses.explosiveStart * START.explosive) *
-        startEval.launchQuality *
-        catMult;
-      playerRt.lastPushClockSec = reactionClockSec;
-      playerRt.lastPushImpulseMult = RHYTHM_PERFECT_MULT;
-      playerRt.lastPushImpulseTimerSec = START.impulseSec;
-      justLaunchedThisStep = true;
-    } else if (exactClockSec + dtSec >= AUTO_START_DELAY_SEC) {
-      const autoClockSec = exactClockSec + dtSec;
+    } else if (reactionClockSec >= AUTO_START_DELAY_SEC) {
       playerRt.hasLaunched = true;
       playerRt.launchQuality = START.autoQuality;
-      lastReactionSec = roundToCentisecond(autoClockSec);
+      lastReactionSec = roundToCentisecond(reactionClockSec);
       const catMult = state.category === 'women' ? START.womenMultiplier : 1.0;
       skaters[playerIdx].speedMs =
         (START.speed + playerModifiers.statBonuses.explosiveStart * START.explosive) *
         START.autoQuality *
         catMult;
-      playerRt.lastPushClockSec = autoClockSec;
+      playerRt.lastPushClockSec = reactionClockSec;
       playerRt.lastPushImpulseMult = PASSIVE_RHYTHM_MULT;
       playerRt.lastPushImpulseTimerSec = START.autoImpulseSec;
     }

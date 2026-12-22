@@ -12,6 +12,7 @@ import {
 import { getStadiumById } from '../../config/stadiums';
 import { t } from '../../i18n';
 import { encodeGhostRun } from '../../sdk/ghostShare';
+import type { RoomResultsMessage, RoomStandingEntry } from '../../sdk/onlineRaceClient';
 import { platformService } from '../../sdk/platform';
 import { useGameStore, type LastRaceSummary } from '../../store/gameStore';
 import type { EvskRankId, GhostRun, RaceSimulationState } from '../../types/domain';
@@ -27,6 +28,8 @@ export interface ResultsScreenProps {
   recordedGhost: GhostRun | null;
   sessionKind?: 'regular' | 'event_warmup' | 'event_official';
   isLiveOnlineRace?: boolean;
+  liveRoomResults?: RoomResultsMessage | null;
+  myRoomPlayerId?: string | null;
   eventRank?: number | null;
   eventTotal?: number | null;
   onRetryRewarded: () => void;
@@ -48,6 +51,8 @@ export function ResultsScreen({
   recordedGhost,
   sessionKind,
   isLiveOnlineRace = false,
+  liveRoomResults = null,
+  myRoomPlayerId = null,
   eventRank,
   eventTotal,
   onRetryRewarded,
@@ -82,6 +87,46 @@ export function ResultsScreen({
       : player?.finishTimeSec ?? null;
   const finishTimeSec = summary?.finishTimeSec ?? fallbackFinishSec;
 
+  // Derive authoritative live online standings (from server room_results, with local fallback while awaiting first broadcast)
+  const fallbackOnlineStandings: RoomStandingEntry[] = isLiveOnlineRace
+    ? simState.skaters
+        .filter((s) => !s.isGhost && (s.isPlayer || s.isRemoteHuman || s.isHuman))
+        .map((s) => ({
+          rank: 0,
+          playerId: s.isPlayer ? (myRoomPlayerId ?? 'player') : (s.remotePlayerId ?? s.id),
+          name: s.name,
+          lane: s.lane,
+          finishTimeSec: s.disqualReason ? null : s.finishTimeSec,
+          disqualified: Boolean(s.disqualReason),
+          disqualReason: s.disqualReason,
+          sprintPoints: s.sprintPoints,
+          finished: Boolean(s.finishTimeSec !== null || s.disqualReason),
+          disconnected: false,
+          lastDistanceM: s.distanceM,
+          deltaSec: null,
+        }))
+    : [];
+  const onlineStandings: RoomStandingEntry[] = isLiveOnlineRace
+    ? liveRoomResults?.standings?.length
+      ? liveRoomResults.standings
+      : fallbackOnlineStandings
+    : [];
+  const onlineAllFinished = isLiveOnlineRace
+    ? liveRoomResults
+      ? liveRoomResults.allFinished
+      : onlineStandings.length > 0 && onlineStandings.every((r) => r.finished || r.disconnected)
+    : false;
+  const selfOnlineRow = isLiveOnlineRace
+    ? onlineStandings.find((r) => (myRoomPlayerId ? r.playerId === myRoomPlayerId : r.playerId === 'player')) ??
+      onlineStandings.find((r) => r.name === player?.name && r.lane === player?.lane) ??
+      onlineStandings[0] ??
+      null
+    : null;
+  const rivalOnlineRows = isLiveOnlineRace
+    ? onlineStandings.filter((r) => r !== selfOnlineRow)
+    : [];
+  const primaryRival = rivalOnlineRows[0] ?? null;
+
   // Finishing place among the live skaters: mass start counts sprint points, the
   // other distances count who got to the line first.
   const rivalsAhead = (simState.skaters ?? []).filter((s) => {
@@ -89,9 +134,91 @@ export function ResultsScreen({
     if (simState.distanceId === 'mass_start') return s.sprintPoints > (player?.sprintPoints ?? 0);
     return s.finishTimeSec != null && (player?.finishTimeSec ?? Number.POSITIVE_INFINITY) > s.finishTimeSec;
   }).length;
-  const place = isDq ? 0 : 1 + rivalsAhead;
-  const won = !isDq && (summary?.wonMatchup ?? place === 1);
-  const medal = isDq ? null : place === 1 ? 'gold' : place === 2 ? 'silver' : place === 3 ? 'bronze' : null;
+  const basePlace = isDq ? 0 : 1 + rivalsAhead;
+  const place = isLiveOnlineRace
+    ? onlineAllFinished
+      ? isDq
+        ? 0
+        : selfOnlineRow && selfOnlineRow.rank > 0
+          ? selfOnlineRow.rank
+          : basePlace
+      : 0
+    : basePlace;
+  const won = isLiveOnlineRace
+    ? !isDq &&
+      onlineAllFinished &&
+      (liveRoomResults?.winnerPlayerId != null
+        ? liveRoomResults.winnerPlayerId === selfOnlineRow?.playerId
+        : place === 1)
+    : !isDq && (summary?.wonMatchup ?? basePlace === 1);
+  const medal = isDq || (isLiveOnlineRace && !onlineAllFinished)
+    ? null
+    : place === 1
+      ? 'gold'
+      : place === 2
+        ? 'silver'
+        : place === 3
+          ? 'bronze'
+          : null;
+
+  let onlineVerdictText = '';
+  let onlineVerdictTone: 'pending' | 'win' | 'loss' | 'draw' = 'pending';
+  if (isLiveOnlineRace) {
+    if (!onlineAllFinished) {
+      onlineVerdictText = t(lang, 'online.waitingRival');
+      onlineVerdictTone = 'pending';
+    } else if (simState.distanceId === 'mass_start' && onlineStandings.length > 2) {
+      if (isDq) {
+        onlineVerdictText = t(lang, 'online.verdictLossDq');
+        onlineVerdictTone = 'loss';
+      } else if (place === 1) {
+        onlineVerdictText = t(lang, 'online.verdictPlaceWin', { place });
+        onlineVerdictTone = 'win';
+      } else {
+        onlineVerdictText = t(lang, 'online.verdictPlace', { place });
+        onlineVerdictTone = 'loss';
+      }
+    } else if (isDq && primaryRival?.disqualified) {
+      onlineVerdictText = t(lang, 'online.verdictBothDq');
+      onlineVerdictTone = 'draw';
+    } else if (isDq) {
+      onlineVerdictText = t(lang, 'online.verdictLossDq', { name: primaryRival?.name ?? '—' });
+      onlineVerdictTone = 'loss';
+    } else if (primaryRival?.disqualified) {
+      onlineVerdictText = t(lang, 'online.verdictWinRivalDq', { name: primaryRival.name });
+      onlineVerdictTone = 'win';
+    } else if (primaryRival?.disconnected) {
+      onlineVerdictText = t(lang, 'online.verdictWinRivalLeft', { name: primaryRival.name });
+      onlineVerdictTone = 'win';
+    } else if (
+      selfOnlineRow?.finishTimeSec != null &&
+      primaryRival?.finishTimeSec != null
+    ) {
+      const diff = Math.round((selfOnlineRow.finishTimeSec - primaryRival.finishTimeSec) * 100) / 100;
+      if (Math.abs(diff) < 0.005) {
+        onlineVerdictText = t(lang, 'online.verdictDraw', { name: primaryRival.name });
+        onlineVerdictTone = 'draw';
+      } else if (diff < 0) {
+        onlineVerdictText = t(lang, 'online.verdictWinLead', {
+          name: primaryRival.name,
+          sec: Math.abs(diff).toFixed(2),
+        });
+        onlineVerdictTone = 'win';
+      } else {
+        onlineVerdictText = t(lang, 'online.verdictLoss', {
+          name: primaryRival.name,
+          sec: diff.toFixed(2),
+        });
+        onlineVerdictTone = 'loss';
+      }
+    } else if (won) {
+      onlineVerdictText = t(lang, 'online.verdictWinRivalLeft', { name: primaryRival?.name ?? '—' });
+      onlineVerdictTone = 'win';
+    } else {
+      onlineVerdictText = t(lang, 'online.raceResultLive');
+      onlineVerdictTone = 'draw';
+    }
+  }
 
   const evsk = summary?.evsk;
   const venueClassMeta = EVSK_VENUE_CLASS_META[evsk?.venueClass ?? getStadiumEvskClass(stadium)];
@@ -263,6 +390,85 @@ export function ResultsScreen({
             </span>
           )}
         </div>
+
+        {isLiveOnlineRace && onlineStandings.length > 0 && (
+          <div
+            className={`results__online results__online--${onlineVerdictTone}`}
+            data-testid="online-results-card"
+            data-all-finished={String(onlineAllFinished)}
+          >
+            <div className="results__online-verdict" data-testid="online-results-verdict">
+              {!onlineAllFinished && <i className="results__online-pulse" aria-hidden="true" />}
+              <span>{onlineVerdictText}</span>
+            </div>
+            <div className="results__online-table" data-testid="online-standings-table">
+              {onlineStandings.map((row) => {
+                const isMe = row === selfOnlineRow;
+                const rankBadge = row.disqualified
+                  ? 'DQ'
+                  : !row.finished && !row.disconnected
+                    ? '…'
+                    : row.rank > 0
+                      ? `#${row.rank}`
+                      : '—';
+                const statusText = row.disqualified
+                  ? t(lang, 'online.statusDq')
+                  : row.disconnected
+                    ? t(lang, 'online.statusLeft')
+                    : row.finishTimeSec != null
+                      ? formatRaceTime(row.finishTimeSec)
+                      : row.lastDistanceM > 0
+                        ? t(lang, 'online.statusRacingDist', {
+                            dist: Math.min(
+                              Math.round(player?.targetDistanceM ?? row.lastDistanceM),
+                              Math.round(row.lastDistanceM)
+                            ),
+                            total: Math.round(player?.targetDistanceM ?? 500),
+                          })
+                        : t(lang, 'online.statusRacing');
+                const deltaText =
+                  row.disqualified || row.disconnected || !row.finished || row.finishTimeSec == null
+                    ? '—'
+                    : row.rank === 1 && (row.deltaSec ?? 0) === 0
+                      ? t(lang, 'online.deltaLeader')
+                      : `+${(row.deltaSec ?? 0).toFixed(2)}${t(lang, 'common.secondsShort')}`;
+                const armbandClass = row.lane === 'outer' ? 'red' : 'white';
+                return (
+                  <div
+                    key={row.playerId}
+                    className={`results__online-row${isMe ? ' is-me' : ''}${row.rank === 1 ? ' is-leader' : ''}`}
+                    data-testid="online-standing-row"
+                    data-player-id={row.playerId}
+                    data-rank={String(row.rank)}
+                  >
+                    <span
+                      className={`results__online-rank${
+                        row.disqualified
+                          ? ' is-dq'
+                          : row.rank === 1
+                            ? ' is-gold'
+                            : row.rank === 2
+                              ? ' is-silver'
+                              : row.rank === 3
+                                ? ' is-bronze'
+                                : ''
+                      }`}
+                    >
+                      {rankBadge}
+                    </span>
+                    <span className="results__online-name">
+                      <i className={`draw-dot draw-dot--${armbandClass}`} aria-hidden="true" />
+                      <span className="results__online-name-text">{row.name}</span>
+                      {isMe && <em className="results__online-you">{t(lang, 'online.youTag')}</em>}
+                    </span>
+                    <span className="results__online-time tabular-nums">{statusText}</span>
+                    <span className="results__online-delta tabular-nums">{deltaText}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {isDq ? (
           <>

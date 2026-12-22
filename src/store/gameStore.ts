@@ -9,6 +9,7 @@ import {
 } from '@yandex-sdk';
 import { create } from 'zustand';
 import { soundEngine } from '../audio/SoundEngine';
+import { DISTANCES_CONFIG } from '../config/distances';
 import { HOME_RINK } from '../config/stadiums';
 import { createHomeCareer, INFINITE_COINS, INFINITE_COINS_AMOUNT } from '../config/athlete';
 import {
@@ -93,6 +94,7 @@ export interface LastRaceSummary {
   ratingEarned: number;
   evsk: EvskEvaluationResult;
   doubleCoinsClaimed: boolean;
+  matchupBonusGranted?: boolean;
 }
 
 export interface ActiveRaceSession {
@@ -184,6 +186,7 @@ export interface GameStoreState {
   syncGhostFromLocation: () => GhostRun | null;
 
   recordRaceResult: (outcome: RaceOutcomeInput) => MetaActionResult<RaceOutcomeExtra>;
+  reconcileLiveOnlineOutcome: (wonMatchup: boolean) => void;
   claimRewarded: (placement: RewardedPlacementId) => Promise<boolean>;
   purchaseIap: (productId: IapProductId) => Promise<PurchaseResult>;
   resetCareer: () => void;
@@ -644,6 +647,7 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
             ratingEarned: extra.ratingEarned,
             evsk: extra.evsk,
             doubleCoinsClaimed: false,
+            matchupBonusGranted: !outcome.disqualified && outcome.wonMatchup,
           },
         });
         void get().persist();
@@ -658,6 +662,42 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
             .catch(() => {});
         }
         return res;
+      },
+
+      reconcileLiveOnlineOutcome: (wonMatchup) => {
+        const summary = get().lastRaceSummary;
+        if (!summary || summary.disqualified) return;
+        if (wonMatchup && !summary.matchupBonusGranted) {
+          const distCfg = DISTANCES_CONFIG[summary.distanceId];
+          const bonusCoins = Math.round(distCfg.baseCoinReward * 0.35);
+          const bonusRating = 10;
+          const nextCoins = get().career.coins + bonusCoins;
+          set((state) => ({
+            career: {
+              ...state.career,
+              coins: INFINITE_COINS ? Math.max(nextCoins, INFINITE_COINS_AMOUNT) : nextCoins,
+              ratingPoints: state.career.ratingPoints + bonusRating,
+            },
+            lastRaceSummary: state.lastRaceSummary
+              ? {
+                  ...state.lastRaceSummary,
+                  wonMatchup: true,
+                  coinsEarned: state.lastRaceSummary.coinsEarned + bonusCoins,
+                  ratingEarned: state.lastRaceSummary.ratingEarned + bonusRating,
+                  matchupBonusGranted: true,
+                }
+              : null,
+          }));
+          void get().persist(true);
+          return;
+        }
+        if (summary.wonMatchup !== wonMatchup) {
+          set((state) => ({
+            lastRaceSummary: state.lastRaceSummary
+              ? { ...state.lastRaceSummary, wonMatchup }
+              : null,
+          }));
+        }
       },
 
       claimRewarded: async (placement) => {

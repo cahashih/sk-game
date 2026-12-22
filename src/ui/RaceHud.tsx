@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { AlertTriangle, ArrowLeftRight, Wind } from 'lucide-react';
 import { HUD_HINT } from '../config/animation';
 import { POWER, TURN } from '../config/raceControl';
@@ -50,6 +51,7 @@ export interface RaceHudProps {
   cameraPref: CameraPreference;
   isMobileViewport: boolean;
   sessionKind?: 'regular' | 'event_warmup' | 'event_official';
+  isLiveOnline?: boolean;
   rivalSkins?: Readonly<Record<string, SkaterSkinId>>;
   nextFootSide?: FootSide;
   onPush: (side?: FootSide) => void;
@@ -131,6 +133,7 @@ export function RaceHud({
   cameraPref,
   isMobileViewport,
   sessionKind,
+  isLiveOnline = false,
   onPush,
   onSwapLane,
   onPaceChange,
@@ -259,6 +262,55 @@ export function RaceHud({
     ghostSkater && activeGhost
       ? computeGhostDeltaSec(activeGhost, player.distanceM, simState.raceClockSec, player.speedMs)
       : null;
+
+  const liveRival =
+    simState.hasLiveHumanPeer && duelRival?.isRemoteHuman && racing ? duelRival : null;
+  let liveRivalGapNode: ReactNode = null;
+  if (liveRival) {
+    if (liveRival.disqualReason) {
+      liveRivalGapNode = (
+        <span
+          className="scoreboard__delta scoreboard__delta--live is-ahead"
+          data-testid="live-rival-gap"
+          data-ahead="true"
+        >
+          {t(lang, 'online.rivalDqHud', { name: liveRival.name })}
+        </span>
+      );
+    } else if (liveRival.finishTimeSec != null) {
+      liveRivalGapNode = (
+        <span
+          className="scoreboard__delta scoreboard__delta--live tabular-nums"
+          data-testid="live-rival-gap"
+          data-ahead="false"
+        >
+          {t(lang, 'online.rivalFinishedHud', {
+            name: liveRival.name,
+            time: formatClock(liveRival.finishTimeSec),
+          })}
+        </span>
+      );
+    } else {
+      const distDeltaM = player.distanceM - liveRival.distanceM;
+      if (Math.abs(distDeltaM) >= 0.3) {
+        const refSpeed = Math.max(6, player.speedMs, liveRival.speedMs);
+        const secDelta = -(distDeltaM / refSpeed);
+        const ahead = distDeltaM >= 0;
+        const signed = `${secDelta > 0 ? '+' : secDelta < 0 ? '−' : ''}${Math.abs(secDelta).toFixed(2)}`;
+        liveRivalGapNode = (
+          <span
+            className={`scoreboard__delta scoreboard__delta--live tabular-nums${
+              ahead ? ' is-ahead' : ' is-behind'
+            }`}
+            data-testid="live-rival-gap"
+            data-ahead={String(ahead)}
+          >
+            {liveRival.name}: {signed} {t(lang, 'common.secondsShort')}
+          </span>
+        );
+      }
+    }
+  }
 
   const scaleRounded = Math.round(simState.timeScale * 10) / 10;
   const lactateVal = Math.round(player.lactatePct);
@@ -397,13 +449,14 @@ export function RaceHud({
         </div>
 
         <div className="race-splits">
+          {liveRivalGapNode}
           {simState.coachSplitDeltaSec !== null && (
             <span
               className="scoreboard__delta tabular-nums"
               data-testid="coach-split-board"
               title={t(lang, 'race.coachBoard')}
             >
-              {formatSignedDelta(simState.coachSplitDeltaSec)}
+              {formatSignedDelta(simState.coachSplitDeltaSec).replace(/s$/, '')}
               {t(lang, 'common.secondsShort')}
             </span>
           )}
@@ -412,7 +465,7 @@ export function RaceHud({
               className="scoreboard__delta scoreboard__delta--ghost tabular-nums"
               data-testid="ghost-delta-badge"
             >
-              {formatSignedDelta(ghostDeltaSec)}
+              {formatSignedDelta(ghostDeltaSec).replace(/s$/, '')}
               {t(lang, 'common.secondsShort')}
             </span>
           )}
@@ -603,7 +656,7 @@ export function RaceHud({
       )}
 
       {isPaused && (
-        <PauseDialog {...menu}>
+        <PauseDialog {...menu} isLiveOnline={isLiveOnline}>
           <HudLayoutPicker {...hud} lang={lang} />
         </PauseDialog>
       )}

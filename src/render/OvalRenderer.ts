@@ -73,6 +73,7 @@ import {
   drawIceSpray,
   drawSkater,
   drawGhostPin,
+  drawLiveRivalPin,
   drawSlipstreamRibbon,
   type BladeContact,
   type IceSprayParticle,
@@ -519,6 +520,11 @@ export class OvalRenderer {
           ctx.translate(item.x, item.y);
           drawGhostPin(ctx, item.skater.name, item.heightPx, ghostDeltaSec);
           ctx.restore();
+        } else if (!options.replay && item.skater.isRemoteHuman) {
+          ctx.save();
+          ctx.translate(item.x, item.y);
+          drawLiveRivalPin(ctx, item.skater.name, item.heightPx);
+          ctx.restore();
         }
         item.blade = unifiedBlade;
       } else {
@@ -532,6 +538,11 @@ export class OvalRenderer {
           ctx.save();
           ctx.translate(item.x, item.y);
           drawGhostPin(ctx, item.skater.name, item.heightPx, ghostDeltaSec);
+          ctx.restore();
+        } else if (modelBlade && !options.replay && item.skater.isRemoteHuman) {
+          ctx.save();
+          ctx.translate(item.x, item.y);
+          drawLiveRivalPin(ctx, item.skater.name, item.heightPx);
           ctx.restore();
         }
         item.blade =

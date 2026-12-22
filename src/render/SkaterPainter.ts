@@ -409,3 +409,41 @@ export function drawGhostPin(
     ctx.fillText(label, 0, pillY + pillH * 0.5 + 0.5);
   }
 }
+
+export function drawLiveRivalPin(
+  ctx: CanvasRenderingContext2D,
+  name: string,
+  pixelHeight: number
+) {
+  const ui = Math.max(0.7, Math.min(1.8, pixelHeight / 54));
+  const cleanName = (name || 'Rival').trim().slice(0, 14);
+  const pinY = -pixelHeight * 1.16 - 10 * ui;
+  ctx.save();
+  ctx.globalAlpha = 0.96;
+  ctx.font = `800 ${Math.round(10.5 * ui)}px Montserrat, "Segoe UI", sans-serif`;
+  const textW = ctx.measureText ? ctx.measureText(cleanName).width : cleanName.length * 6.5 * ui;
+  const dotR = 3 * ui;
+  const padX = 7 * ui;
+  const gap = 5 * ui;
+  const pillW = padX * 2 + dotR * 2 + gap + textW;
+  const pillH = 18 * ui;
+
+  ctx.fillStyle = 'rgba(7, 22, 46, 0.88)';
+  ctx.strokeStyle = 'rgba(254, 202, 202, 0.8)';
+  ctx.lineWidth = 1.4 * ui;
+  drawRoundedRectPath(ctx, -pillW * 0.5, pinY - pillH * 0.5, pillW, pillH, 9 * ui);
+  ctx.fill();
+  ctx.stroke();
+
+  const dotX = -pillW * 0.5 + padX + dotR;
+  ctx.fillStyle = '#ef4444';
+  ctx.beginPath();
+  ctx.arc(dotX, pinY, dotR, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(cleanName, dotX + dotR + gap, pinY + 0.5);
+  ctx.restore();
+}

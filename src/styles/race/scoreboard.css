@@ -331,6 +331,15 @@
 .scoreboard__delta--ghost {
   color: #82eaff;
 }
+.scoreboard__delta--live {
+  color: #e2f1ff;
+}
+.scoreboard__delta--live.is-ahead {
+  color: #6bffb5;
+}
+.scoreboard__delta--live.is-behind {
+  color: #fca5a5;
+}
 .race-hud__status {
   position: absolute;
   top: var(--t);
@@ -506,6 +515,17 @@
   }
   .duel__band {
     width: 9px;
+  }
+  .hud-live-pill {
+    margin-left: 2px;
+    padding: 2px 5px;
+    font-size: 8.5px;
+    max-width: 92px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .duel__live-tag {
+    display: none;
   }
   [data-layout='tv'] .race-hud__status,
   .race-hud__status,

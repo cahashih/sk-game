@@ -4,7 +4,11 @@ import type {
   RoomStartMessage,
 } from '../sdk/onlineRaceClient';
 import type { RaceSimulationState, RemoteHumanSlotConfig } from '../types/domain';
-import type { InternalRaceSimulationState, SkaterRuntimeMeta } from './raceRuntime';
+import {
+  roundToCentisecond,
+  type InternalRaceSimulationState,
+  type SkaterRuntimeMeta,
+} from './raceRuntime';
 
 export interface RemotePeerSnapshot {
   state: RemoteRaceStateMessage;
@@ -14,6 +18,7 @@ export interface RemotePeerSnapshot {
 export interface RemotePeerFinish {
   finishTimeSec: number | null;
   disqualified: boolean;
+  disqualReason?: string | null;
   sprintPoints: number;
 }
 
@@ -123,7 +128,15 @@ export function applyRemotePeerUpdates(
 
     if (!sk.isRemoteHuman || !sk.remotePlayerId) return sk;
 
-    if (opts.disconnectedPeers.has(sk.remotePlayerId)) {
+    const fin = opts.remoteFinishes.get(sk.remotePlayerId);
+    const snap = opts.remoteStates.get(sk.remotePlayerId);
+
+    if (
+      opts.disconnectedPeers.has(sk.remotePlayerId) &&
+      !fin &&
+      sk.finishTimeSec === null &&
+      sk.disqualReason === null
+    ) {
       changed = true;
       const prevRt = nextRuntime[sk.id];
       if (prevRt) {
@@ -138,8 +151,6 @@ export function applyRemotePeerUpdates(
       return { ...sk, isRemoteHuman: false };
     }
 
-    const fin = opts.remoteFinishes.get(sk.remotePlayerId);
-    const snap = opts.remoteStates.get(sk.remotePlayerId);
     if (!fin && !snap) return sk;
 
     let nextSk = sk;
@@ -151,24 +162,35 @@ export function applyRemotePeerUpdates(
       if (fin.disqualified) {
         nextSk = {
           ...nextSk,
-          disqualReason: nextSk.disqualReason ?? 'race.dqFalseStart',
+          disqualReason: fin.disqualReason ?? nextSk.disqualReason ?? 'race.dqFalseStart',
           sprintPoints: fin.sprintPoints,
           speedMs: 0,
           cadenceRpm: 0,
           fallRemaining: 0,
+          boosting: false,
         };
         if (rtUpdate) rtUpdate.fallRemaining = 0;
       } else {
+        const finalTime = fin.finishTimeSec ?? nextSk.finishTimeSec;
+        const nextSplits = [...nextSk.splitsSec];
+        if (finalTime !== null) {
+          while (nextSplits.length < nextSk.totalLaps) {
+            nextSplits.push(finalTime);
+          }
+        }
         nextSk = {
           ...nextSk,
-          finishTimeSec: fin.finishTimeSec ?? nextSk.finishTimeSec,
+          finishTimeSec: finalTime,
+          splitsSec: nextSplits,
           sprintPoints: fin.sprintPoints,
           distanceM: nextSk.targetDistanceM,
+          sAlongOval: rtUpdate?.finishLineS ?? 0,
           currentLap: nextSk.totalLaps,
           lapProgress: 1,
           speedMs: 0,
           cadenceRpm: 0,
           fallRemaining: 0,
+          boosting: false,
         };
         if (rtUpdate) {
           rtUpdate.hasLaunched = true;
@@ -178,19 +200,21 @@ export function applyRemotePeerUpdates(
       }
     }
 
-    if (snap && (!fin || fin.disqualified === false)) {
+    if (snap && !fin && sk.finishTimeSec === null && sk.disqualReason === null) {
       const st = snap.state;
-      const peerDone = Boolean(st.finished || nextSk.finishTimeSec !== null || fin);
+      const peerDone = Boolean(st.finished);
       const ageSec = peerDone ? 0 : Math.min(0.35, Math.max(0, (opts.nowMs - snap.receivedAtMs) / 1000));
       const targetDist = peerDone
         ? nextSk.targetDistanceM
         : Math.min(nextSk.targetDistanceM, Math.max(0, st.distanceM + st.speedMs * ageSec));
-      const targetS = wrapOvalS(st.sAlongOval + (peerDone ? 0 : st.speedMs * ageSec), lapL);
+      const targetS = peerDone
+        ? (rtUpdate?.finishLineS ?? 0)
+        : wrapOvalS(st.sAlongOval + st.speedMs * ageSec, lapL);
 
       let ds = targetS - nextSk.sAlongOval;
       if (ds > lapL / 2) ds -= lapL;
       if (ds < -lapL / 2) ds += lapL;
-      const nextS = wrapOvalS(nextSk.sAlongOval + ds * alpha, lapL);
+      const nextS = peerDone ? targetS : wrapOvalS(nextSk.sAlongOval + ds * alpha, lapL);
       const nextDist = peerDone
         ? nextSk.targetDistanceM
         : nextSk.distanceM + (targetDist - nextSk.distanceM) * alpha;
@@ -198,10 +222,21 @@ export function applyRemotePeerUpdates(
       const nextFall = st.fallRemaining > 0 && !peerDone ? Math.max(0, st.fallRemaining - ageSec) : 0;
       const nextSpeed = peerDone ? 0 : Math.max(0, st.speedMs);
       const nextCadence = nextSpeed > 0.5 && nextFall <= 0 ? Math.min(115, 38 + nextSpeed * 4.5) : 0;
+      const remainingM = Math.max(0, nextSk.targetDistanceM - nextDist);
       const nextLap = peerDone
         ? nextSk.totalLaps
-        : Math.min(nextSk.totalLaps, Math.max(1, Math.floor(nextDist / lapL) + 1));
+        : Math.min(
+            nextSk.totalLaps,
+            Math.max(1, nextSk.totalLaps - Math.floor(Math.max(0, remainingM - 1e-6) / lapL))
+          );
       const nextLapProgress = peerDone ? 1 : nextS / lapL;
+      const nextSplits = nextLap > nextSk.currentLap ? [...nextSk.splitsSec] : nextSk.splitsSec;
+      if (nextLap > nextSk.currentLap) {
+        const splitTime = roundToCentisecond(st.t);
+        while (nextSplits.length < nextLap - 1) {
+          nextSplits.push(splitTime);
+        }
+      }
 
       changed = true;
       nextSk = {
@@ -214,7 +249,10 @@ export function applyRemotePeerUpdates(
         cadenceRpm: nextCadence,
         currentLap: nextLap,
         lapProgress: nextLapProgress,
+        splitsSec: nextSplits,
         fallRemaining: nextFall,
+        boosting: peerDone ? false : Boolean(st.boosting),
+        paceMode: st.paceMode ?? nextSk.paceMode,
       };
       if (rtUpdate) {
         rtUpdate.hasLaunched = nextDist > 0.05 || nextSpeed > 0.1 || peerDone;
