@@ -66,7 +66,6 @@ export function Shop({
 }: ShopProps) {
   const career = useGameStore((s) => s.career);
   const buyEquipment = useGameStore((s) => s.buyEquipment);
-  const equipEquipment = useGameStore((s) => s.equipEquipment);
   const claimRewarded = useGameStore((s) => s.claimRewarded);
   const purchaseIap = useGameStore((s) => s.purchaseIap);
 
@@ -100,18 +99,13 @@ export function Shop({
     const filtered = EQUIPMENT_CATALOG.filter(
       (item) => item.tier > 1 && (slotFilter === 'all' || item.slot === slotFilter)
     );
+    // Keep strictly stable ordering so cards never jump or swap places after purchase.
     return [...filtered].sort((a, b) => {
-      const aOwned = career.ownedGearIds.includes(a.id);
-      const bOwned = career.ownedGearIds.includes(b.id);
-      const aLock = compareEvskRanks(career.currentRank, a.requiredRank) < 0 && !a.isPremiumCosmetic;
-      const bLock = compareEvskRanks(career.currentRank, b.requiredRank) < 0 && !b.isPremiumCosmetic;
-      const rankBucket = (owned: boolean, locked: boolean) => (owned ? 2 : locked ? 1 : 0);
-      const diff = rankBucket(aOwned, aLock) - rankBucket(bOwned, bLock);
-      if (diff !== 0) return diff;
       if (a.tier !== b.tier) return a.tier - b.tier;
-      return a.costCoins - b.costCoins;
+      if (a.costCoins !== b.costCoins) return a.costCoins - b.costCoins;
+      return a.id.localeCompare(b.id);
     });
-  }, [career.currentRank, career.ownedGearIds, slotFilter]);
+  }, [slotFilter]);
 
   const totalUnownedGear = EQUIPMENT_CATALOG.filter(
     (item) => item.tier > 1 && !career.ownedGearIds.includes(item.id)
@@ -289,39 +283,26 @@ export function Shop({
                     </div>
                   )}
                   <div className="shop-card__actions">
-                    {equipped ? (
-                      <button
-                        type="button"
-                        className="gbtn gbtn--green gbtn--sm shop-card__action"
-                        disabled
-                      >
-                        <Check strokeWidth={3.2} />
-                        {t(lang, 'common.equipped')}
-                      </button>
-                    ) : owned ? (
-                      <>
+                    {owned ? (
+                      onOpenWorkshop ? (
                         <button
                           type="button"
-                          data-testid={`equip-gear-${item.id}`}
-                          className="gbtn gbtn--sm shop-card__action"
-                          onClick={() => {
-                            soundEngine.unlock();
-                            soundEngine.playUiClick();
-                            equipEquipment(item.id);
-                          }}
+                          className="gbtn gbtn--glass gbtn--sm shop-card__action"
+                          onClick={click(() => onOpenWorkshop(item.slot))}
                         >
-                          {t(lang, 'common.equip')}
+                          {t(lang, 'shop.openInStorage')}
+                          <ArrowRight size={14} />
                         </button>
-                        {onOpenWorkshop && (
-                          <button
-                            type="button"
-                            className="gbtn gbtn--glass gbtn--sm shop-card__action"
-                            onClick={click(() => onOpenWorkshop(item.slot))}
-                          >
-                            {t(lang, 'shop.openInStorage')}
-                          </button>
-                        )}
-                      </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="gbtn gbtn--green gbtn--sm shop-card__action"
+                          disabled
+                        >
+                          <Check strokeWidth={3.2} />
+                          {t(lang, equipped ? 'common.equipped' : 'shop.purchased')}
+                        </button>
+                      )
                     ) : item.isPremiumCosmetic && iapId ? (
                       <button
                         type="button"
@@ -329,7 +310,7 @@ export function Shop({
                         className="gbtn gbtn--gold gbtn--sm shop-card__action"
                         onClick={() => {
                           soundEngine.unlock();
-                          void purchaseIap(iapId);
+                          void purchaseIap(iapId, { autoEquip: false });
                         }}
                       >
                         <Lock strokeWidth={3} />
@@ -344,7 +325,7 @@ export function Shop({
                         disabled={needsRank || career.coins < item.costCoins}
                         onClick={() => {
                           soundEngine.unlock();
-                          const res = buyEquipment(item.id);
+                          const res = buyEquipment(item.id, { autoEquip: false });
                           if (res.ok) soundEngine.playUiConfirm();
                         }}
                       >
@@ -387,7 +368,7 @@ export function Shop({
                       disabled={owned}
                       onClick={() => {
                         soundEngine.unlock();
-                        void purchaseIap(prod.id);
+                        void purchaseIap(prod.id, { autoEquip: false });
                       }}
                     >
                       {owned && <Check strokeWidth={3.4} />}

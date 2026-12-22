@@ -1,5 +1,6 @@
 import { heroPath, portraitPath } from '../../config/appearance';
 import { useEquippedHeroSrc } from '../components/HeroPortrait';
+import { HeroPuppetStage } from '../components/HeroPuppetStage';
 import { Clock, Flame, Play, SlidersHorizontal, Sparkles, Trophy, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
@@ -252,19 +253,7 @@ export function QuickStartHub({
           draggable={false}
           decoding="async"
         />
-        <img
-          className="hub-hero__img"
-          data-testid="hub-hero-img"
-          data-gear-suit={career.equippedGear.suit}
-          data-gear-boots={career.equippedGear.boots}
-          data-gear-blades={career.equippedGear.blades}
-          data-gear-visor={career.equippedGear.visor}
-          data-gear-tinted={String(heroTinted)}
-          src={hero}
-          alt=""
-          draggable={false}
-          decoding="async"
-        />
+        <HeroPuppetStage src={hero} equippedGear={career.equippedGear} tinted={heroTinted} />
       </div>
 
       {/* 4 equipped gear slots along left edge of hero stage */}

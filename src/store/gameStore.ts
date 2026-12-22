@@ -156,7 +156,10 @@ export interface GameStoreState {
     highFatigueWarning: boolean;
   }>;
   restRecovery: () => MetaActionResult<{ fatigueDropped: number; highFatigueWarning: boolean }>;
-  buyEquipment: (itemId: string) => MetaActionResult<{ itemId: string; costCoins: number }>;
+  buyEquipment: (
+    itemId: string,
+    options?: { autoEquip?: boolean }
+  ) => MetaActionResult<{ itemId: string; costCoins: number }>;
   equipEquipment: (itemId: string) => MetaActionResult<{ itemId: string }>;
   sharpenBlades: () => MetaActionResult<{ costCoins: number }>;
   tuneBladeBend: (
@@ -188,7 +191,10 @@ export interface GameStoreState {
   recordRaceResult: (outcome: RaceOutcomeInput) => MetaActionResult<RaceOutcomeExtra>;
   reconcileLiveOnlineOutcome: (wonMatchup: boolean) => void;
   claimRewarded: (placement: RewardedPlacementId) => Promise<boolean>;
-  purchaseIap: (productId: IapProductId) => Promise<PurchaseResult>;
+  purchaseIap: (
+    productId: IapProductId,
+    options?: { autoEquip?: boolean }
+  ) => Promise<PurchaseResult>;
   resetCareer: () => void;
   clearError: () => void;
 }
@@ -201,6 +207,9 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
   let cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
   let onlineListenerBound = false;
   let lastLocalSaveAt = 0;
+  let localMutationSeq = 0;
+  let cloudSyncInFlight = false;
+  let cloudSyncPending = false;
 
   return create<GameStoreState>((set, get) => {
     const scheduleCloudSync = (flush = false) => {
@@ -232,6 +241,7 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
           highFatigueWarning: isHighFatigue(nextCareer.fatigue),
           lastErrorKey: null,
         });
+        localMutationSeq += 1;
         void get().persist();
       } else {
         set({
@@ -333,13 +343,17 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
             }
             set({ cloudUserId: session.userId, cloudSyncStatus: 'syncing' });
 
+            const seqBeforeCloud = localMutationSeq;
             const remote = await backendClient.loadCloudSave();
             if (remote.ok && remote.state) {
+              const localChangedDuringLoad = localMutationSeq > seqBeforeCloud;
               const merged = mergeCareerStates(
                 remote.state,
                 get().career,
                 remote.updatedAt,
-                lastLocalSaveAt || Date.now()
+                localChangedDuringLoad
+                  ? Math.max(remote.updatedAt + 1, lastLocalSaveAt || Date.now())
+                  : lastLocalSaveAt
               );
               const nextCareer: CareerState = {
                 ...merged,
@@ -365,6 +379,7 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
       },
 
       persist: async (flush = false) => {
+        localMutationSeq += 1;
         lastLocalSaveAt = Date.now();
         const saved = await activePlatform.saveCareer(get().career, flush);
         scheduleCloudSync(flush);
@@ -373,35 +388,60 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
 
       syncCloudNow: async () => {
         if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return false;
-        if (!get().cloudUserId) {
-          const sp = new URLSearchParams(window.location.search || '');
-          const session = await backendClient.initSession({
-            displayName: get().career.playerName,
-            devUser: sp.get('devUser'),
-          });
-          if (!session.ok || !session.userId) {
+        if (cloudSyncInFlight) {
+          cloudSyncPending = true;
+          return true;
+        }
+        cloudSyncInFlight = true;
+        try {
+          if (!get().cloudUserId) {
+            const sp = new URLSearchParams(window.location.search || '');
+            const session = await backendClient.initSession({
+              displayName: get().career.playerName,
+              devUser: sp.get('devUser'),
+            });
+            if (!session.ok || !session.userId) {
+              set({ cloudSyncStatus: 'offline' });
+              return false;
+            }
+            set({ cloudUserId: session.userId });
+          }
+          set({ cloudSyncStatus: 'syncing' });
+          const seqAtSend = localMutationSeq;
+          const res = await backendClient.putCloudSave(get().career, lastLocalSaveAt || Date.now());
+          if (!res.ok || !res.state) {
             set({ cloudSyncStatus: 'offline' });
             return false;
           }
-          set({ cloudUserId: session.userId });
+          // If the player edited gear or selections while this PUT was in flight,
+          // keep current local selections and queue a follow-up PUT instead of clobbering.
+          const resolvedState =
+            localMutationSeq !== seqAtSend
+              ? mergeCareerStates(res.state, get().career, 0, 1)
+              : res.state;
+          if (localMutationSeq !== seqAtSend) {
+            cloudSyncPending = true;
+          }
+          const nextCareer: CareerState = {
+            ...resolvedState,
+            coins: INFINITE_COINS
+              ? Math.max(resolvedState.coins, INFINITE_COINS_AMOUNT)
+              : resolvedState.coins,
+          };
+          set({
+            career: nextCareer,
+            cloudSaveRev: res.rev,
+            cloudSyncStatus: 'saved',
+            highFatigueWarning: isHighFatigue(nextCareer.fatigue),
+          });
+          return true;
+        } finally {
+          cloudSyncInFlight = false;
+          if (cloudSyncPending) {
+            cloudSyncPending = false;
+            scheduleCloudSync(false);
+          }
         }
-        set({ cloudSyncStatus: 'syncing' });
-        const res = await backendClient.putCloudSave(get().career, lastLocalSaveAt || Date.now());
-        if (!res.ok || !res.state) {
-          set({ cloudSyncStatus: 'offline' });
-          return false;
-        }
-        const nextCareer: CareerState = {
-          ...res.state,
-          coins: INFINITE_COINS ? Math.max(res.state.coins, INFINITE_COINS_AMOUNT) : res.state.coins,
-        };
-        set({
-          career: nextCareer,
-          cloudSaveRev: res.rev,
-          cloudSyncStatus: 'saved',
-          highFatigueWarning: isHighFatigue(nextCareer.fatigue),
-        });
-        return true;
       },
 
       refreshEvents: async () => {
@@ -537,7 +577,8 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
       upgradeStat: (stat) => applyResult(upgradeAthleteStat(get().career, stat)),
       runTrainingCamp: (campId) => applyResult(applyTrainingCamp(get().career, campId)),
       restRecovery: () => applyResult(applyRestRecovery(get().career)),
-      buyEquipment: (itemId) => applyResult(purchaseGearWithCoins(get().career, itemId)),
+      buyEquipment: (itemId, options) =>
+        applyResult(purchaseGearWithCoins(get().career, itemId, options)),
       equipEquipment: (itemId) => applyResult(equipGear(get().career, itemId)),
       sharpenBlades: () => applyResult(sharpenBlades(get().career)),
       tuneBladeBend: (bend) => applyResult(tuneBladeBend(get().career, bend)),
@@ -756,11 +797,11 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
         return false;
       },
 
-      purchaseIap: async (productId) => {
+      purchaseIap: async (productId, options) => {
         const res = await activePlatform.purchase(productId, get().career.lang);
         if (!res.ok) return res;
 
-        const applied = applyIapEntitlement(get().career, productId);
+        const applied = applyIapEntitlement(get().career, productId, options);
         if (applied.ok) {
           activePlatform.setNoAds(applied.state.noAdsOwned);
           set({ career: applied.state });

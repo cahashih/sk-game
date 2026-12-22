@@ -65,11 +65,16 @@
     max-height: calc(100% - 42px);
     opacity: 0.24;
   }
-  .hub-hero__img {
+  .hub-hero__figure {
     height: 100%;
     max-height: 100%;
     width: auto;
     max-width: 72%;
+  }
+  .hub-hero__img {
+    height: 100%;
+    max-height: 100%;
+    width: 100%;
     object-fit: contain;
     object-position: center bottom;
     filter: drop-shadow(0 8px 14px rgba(4, 18, 46, 0.52));

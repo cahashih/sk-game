@@ -1019,12 +1019,16 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
     expect(shopHtml).toContain('data-testid="buy-gear-boots_t2_arc"');
     expect(shopHtml).toContain('data-testid="shop-iap-no_ads"');
     expect(shopHtml).toContain('data-testid="shop-rew-emergency_sharpen"');
+    expect(shopHtml).not.toContain('data-testid="equip-gear-');
 
     const workshopHtml = renderToStaticMarkup(
       React.createElement(Workshop, { onOpenShop: () => {} })
     );
     expect(workshopHtml).toContain('data-testid="workshop-goto-shop"');
     expect(workshopHtml).not.toContain('data-testid="buy-gear-');
+
+    // QuickStartHub renders puppet canvas alongside fallback/SEO hero image
+    expect(appHtml).toContain('data-testid="hub-hero-puppet"');
 
     const mapHtml = renderToStaticMarkup(
       React.createElement(StadiumsMap, { onSelectForRace: () => {} })

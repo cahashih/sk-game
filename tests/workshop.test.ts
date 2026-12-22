@@ -9,6 +9,7 @@ import {
 } from '../src/config/equipment';
 import { resolveEquipmentLook, resolveHeroEquipmentLook } from '../src/config/equipmentLook';
 import { needsHeroTint, recolorHeroPixels } from '../src/render/heroEquipmentTint';
+import { deformPuppetVertex } from '../src/render/heroPuppetMesh';
 import { getTotalGearBonuses, purchaseGearWithCoins, equipGear } from '../src/meta/careerLogic';
 import { ART } from '../src/ui/art';
 import { gearPercent } from '../src/ui/components/GearComparison';
@@ -167,5 +168,104 @@ describe('workshop catalogue', () => {
     expect(pixels[86 * 4 + 2]).toBeGreaterThan(pixels[86 * 4] + 40);
     // Skate blade tinted gold (R > B)
     expect(pixels[93 * 4]).toBeGreaterThan(pixels[93 * 4 + 2] + 40);
+  });
+
+  it('supports Shop buy-only without auto-equipping and protects steel blades from boot bleed', () => {
+    const base: CareerState = { ...createHomeCareer(), currentRank: 'kms', coins: 1500 };
+    const bought = purchaseGearWithCoins(base, 'boots_t2_thermo', { autoEquip: false });
+    expect(bought.ok).toBe(true);
+    expect(bought.state.ownedGearIds).toContain('boots_t2_thermo');
+    expect(bought.state.equippedGear.boots).toBe(base.equippedGear.boots);
+
+    // Real-resolution silhouette (16x200): dark boot above steel blade (bottom at y=189 -> yn=0.945).
+    const w = 16;
+    const h = 200;
+    const img = new Uint8ClampedArray(w * h * 4);
+    const fillRow = (y: number, r: number, g: number, b: number) => {
+      for (let x = 0; x < w; x += 1) {
+        const i = (y * w + x) * 4;
+        img[i] = r;
+        img[i + 1] = g;
+        img[i + 2] = b;
+        img[i + 3] = 255;
+      }
+    };
+    for (let y = 172; y <= 183; y += 1) fillRow(y, 50, 52, 58); // boot leather (distFromBottom > 0.025)
+    for (let y = 184; y <= 189; y += 1) fillRow(y, 68, 72, 78); // steel blade dark edge/runner
+    fillRow(176, 225, 228, 232); // crisp laces
+    fillRow(178, 195, 32, 38); // boot heel red stripe
+
+    // Equip crimson boots + starter silver steel blade: blade MUST have zero red bleed!
+    const crimsonLook = resolveHeroEquipmentLook({
+      suit: 'suit_t1_basic',
+      boots: 'boots_t3_drive',
+      blades: 'blades_t1_steel',
+      visor: 'visor_t1_clear',
+    });
+    recolorHeroPixels(img, w, h, crimsonLook);
+    // Boot leather shifted crimson (R > B + 40)
+    expect(img[(180 * w + 8) * 4]).toBeGreaterThan(img[(180 * w + 8) * 4 + 2] + 40);
+    // Blade edge/runner (y=185..189) completely untouched neutral grey!
+    for (let y = 185; y <= 189; y += 1) {
+      const i = (y * w + 8) * 4;
+      expect([img[i], img[i + 1], img[i + 2]]).toEqual([68, 72, 78]);
+    }
+
+    // Gold boot (boots_t2_thermo) has gold heel stripe + gold laces
+    const goldBoot = resolveHeroEquipmentLook({
+      suit: 'suit_t1_basic',
+      boots: 'boots_t2_thermo',
+      blades: 'blades_t1_steel',
+      visor: 'visor_t1_clear',
+    });
+    const goldImg = new Uint8ClampedArray(w * h * 4);
+    for (let y = 172; y <= 183; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const i = (y * w + x) * 4;
+        goldImg[i] = 48;
+        goldImg[i + 1] = 50;
+        goldImg[i + 2] = 56;
+        goldImg[i + 3] = 255;
+      }
+    }
+    for (let x = 0; x < w; x += 1) {
+      const lace = (174 * w + x) * 4;
+      goldImg[lace] = 225;
+      goldImg[lace + 1] = 228;
+      goldImg[lace + 2] = 232;
+      const stripe = (178 * w + x) * 4;
+      goldImg[stripe] = 200;
+      goldImg[stripe + 1] = 32;
+      goldImg[stripe + 2] = 38;
+    }
+    recolorHeroPixels(goldImg, w, h, goldBoot);
+    // Laces turned gold (R > B + 50, G > B + 30)
+    expect(goldImg[(174 * w + 8) * 4]).toBeGreaterThan(goldImg[(174 * w + 8) * 4 + 2] + 50);
+    expect(goldImg[(174 * w + 8) * 4 + 1]).toBeGreaterThan(goldImg[(174 * w + 8) * 4 + 2] + 30);
+    // Heel stripe turned gold
+    expect(goldImg[(178 * w + 8) * 4]).toBeGreaterThan(goldImg[(178 * w + 8) * 4 + 2] + 50);
+
+    // Royal blue arc boot & crisp white windshell palette checks
+    expect(resolveHeroEquipmentLook({ ...base.equippedGear, boots: 'boots_t2_arc' }).boot?.vividShell).toBe(true);
+    expect(resolveHeroEquipmentLook({ ...base.equippedGear, suit: 'suit_t2_windshell' }).suitKit?.suit).toBe('#e8f1fb');
+  });
+
+  it('pins feet strictly and deforms torso/head smoothly in hero puppet rig', () => {
+    for (const tSec of [0, 0.7, 1.9, 3.3, 5.1]) {
+      expect(deformPuppetVertex(0.4, 0.84, tSec)).toEqual([0.4, 0.84]);
+      expect(deformPuppetVertex(0.65, 0.94, tSec)).toEqual([0.65, 0.94]);
+      const [cx, cy] = deformPuppetVertex(0.62, 0.27, tSec);
+      expect(Math.abs(cx - 0.62)).toBeLessThan(0.03);
+      expect(Math.abs(cy - 0.27)).toBeLessThan(0.02);
+    }
+    // Chest expands between rest (t=0) and inhale (breath peak ~1.9s)
+    const [restR] = deformPuppetVertex(0.64, 0.27, 0);
+    const [inhaleR] = deformPuppetVertex(0.64, 0.27, Math.PI / 1.65);
+    expect(inhaleR).not.toBeCloseTo(restR, 4);
+    // Head remains rigid (distance between two head vertices preserved)
+    const [h1x0, h1y0] = deformPuppetVertex(0.47, 0.06, 2.2);
+    const [h2x0, h2y0] = deformPuppetVertex(0.55, 0.06, 2.2);
+    const d0 = Math.hypot(h2x0 - h1x0, h2y0 - h1y0);
+    expect(d0).toBeCloseTo(0.08, 4);
   });
 });

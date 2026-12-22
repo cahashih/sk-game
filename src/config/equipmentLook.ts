@@ -19,16 +19,16 @@ const SUITS: Readonly<Partial<Record<string, Kit>>> = {
     boot: '#143444',
   },
   suit_t2_windshell: {
-    suit: '#183764',
-    shade: '#111f3b',
-    shine: '#8aceff',
-    yoke: '#82dcff',
-    trim: '#ffffff',
-    boot: '#073259',
+    suit: '#e8f1fb',
+    shade: '#8ea8c9',
+    shine: '#ffffff',
+    yoke: '#f5fbff',
+    trim: '#1967c2',
+    boot: '#143059',
   },
   suit_t3_national_aero: {
     suit: '#f1f3fc',
-    shade: '#395eae',
+    shade: '#889ec4',
     shine: '#ffffff',
     yoke: '#c71539',
     trim: '#1849b5',
@@ -50,24 +50,53 @@ export interface HeroBootPalette {
   shell: string;
   highlight: string;
   stripe: string;
+  laces?: string;
   lightShell?: boolean;
+  vividShell?: boolean;
 }
 
 const HERO_BOOTS: Readonly<Partial<Record<string, HeroBootPalette>>> = {
-  boots_t2_thermo: { shell: '#143059', highlight: '#4d9dff', stripe: '#38d9ff' },
-  boots_t3_carbon_custom: { shell: '#181c28', highlight: '#76849d', stripe: '#f4bc3b' },
-  boots_t2_arc: { shell: '#1b2030', highlight: '#52617d', stripe: '#ff7e29' },
-  boots_t3_drive: { shell: '#281322', highlight: '#823257', stripe: '#ff3658' },
-  boots_t3_flow: { shell: '#d5e7f8', highlight: '#ffffff', stripe: '#22c8ff', lightShell: true },
+  boots_t2_thermo: {
+    shell: '#16171d',
+    highlight: '#494d5c',
+    stripe: '#f2c33d',
+    laces: '#e8b948',
+  },
+  boots_t3_carbon_custom: {
+    shell: '#142654',
+    highlight: '#3b5fa8',
+    stripe: '#98c4eb',
+    laces: '#d62839',
+    vividShell: true,
+  },
+  boots_t2_arc: {
+    shell: '#12389c',
+    highlight: '#3b7cff',
+    stripe: '#eef4ff',
+    vividShell: true,
+  },
+  boots_t3_drive: {
+    shell: '#7e0f1c',
+    highlight: '#d92838',
+    stripe: '#222630',
+    laces: '#1c1f28',
+    vividShell: true,
+  },
+  boots_t3_flow: {
+    shell: '#d6e2ec',
+    highlight: '#ffffff',
+    stripe: '#0fa08e',
+    lightShell: true,
+  },
 };
 
 const BLADE_COLORS: Readonly<Partial<Record<string, number>>> = {
   blades_t1_steel: 0xcd892d,
-  blades_t2_viking: 0x151626,
-  blades_t3_carbon_clap: 0x162f5a,
-  blades_t4_gold_clap: 0xecaa31,
-  blades_t2_glide: 0x38afa9,
-  blades_t3_turn: 0x783cce,
+  blades_t2_viking: 0xc82636,
+  blades_t3_carbon_clap: 0x2176d2,
+  blades_t4_gold_clap: 0xf2b730,
+  blades_t2_glide: 0x28c7b8,
+  blades_t3_turn: 0x8e44ef,
 };
 const LENS_COLORS: Readonly<Partial<Record<string, number>>> = {
   visor_t2_amber: 0xff9f14,

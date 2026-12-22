@@ -220,6 +220,22 @@ describe('backendServer (REST, SQLite, Events, Anti-Cheat, Live WS Matchmaking)'
     expect(putB.state.stats.pushPower).toBe(4);
     expect(putB.state.stats.curveTech).toBe(5);
     expect(putB.state.personalBests['500m'].timeSec).toBe(41.1);
+
+    // Clock-skew protection: explicit client PUT with clientUpdatedAt < server updated_at
+    // must keep the newly equipped boots while unioning owned gear monotonically.
+    const skewedEquip = {
+      ...putB.state,
+      ownedGearIds: Array.from(new Set([...putB.state.ownedGearIds, 'boots_t2_thermo'])),
+      equippedGear: { ...putB.state.equippedGear, boots: 'boots_t2_thermo' },
+    };
+    const putSkew = await fetch(`${baseUrl}/api/save`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ state: skewedEquip, clientUpdatedAt: 1 }),
+    }).then((r) => r.json());
+    expect(putSkew.ok).toBe(true);
+    expect(putSkew.state.ownedGearIds).toContain('boots_t2_thermo');
+    expect(putSkew.state.equippedGear.boots).toBe('boots_t2_thermo');
   });
 
   it('enforces strict 1 official attempt (409 lock), free warmup, anti-cheat checks, finalization & single-claim reward (409)', async () => {

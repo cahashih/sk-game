@@ -367,7 +367,8 @@ export function applyInstantRecoveryReward(
 
 export function purchaseGearWithCoins(
   state: CareerState,
-  itemId: string
+  itemId: string,
+  options?: { autoEquip?: boolean }
 ): MetaActionResult<{ itemId: string; costCoins: number }> {
   const item = getEquipmentById(itemId);
   if (!item) {
@@ -386,16 +387,19 @@ export function purchaseGearWithCoins(
     return { ok: false, reason: 'insufficient_coins', state };
   }
 
+  const autoEquip = options?.autoEquip !== false;
   return {
     ok: true,
     state: {
       ...state,
       coins: state.coins - item.costCoins,
       ownedGearIds: [...state.ownedGearIds, itemId],
-      equippedGear: {
-        ...state.equippedGear,
-        [item.slot]: itemId,
-      },
+      equippedGear: autoEquip
+        ? {
+            ...state.equippedGear,
+            [item.slot]: itemId,
+          }
+        : state.equippedGear,
     },
     extra: {
       itemId,
@@ -875,7 +879,8 @@ export function applyRaceResult(
 
 export function applyIapEntitlement(
   state: CareerState,
-  productId: IapProductId
+  productId: IapProductId,
+  options?: { autoEquip?: boolean }
 ): MetaActionResult<{ productId: IapProductId; coinsGranted: number; gearGranted: string[] }> {
   const product = IAP_PRODUCTS[productId];
   if (!product) {
@@ -887,6 +892,7 @@ export function applyIapEntitlement(
   const nextOwned = [...state.ownedGearIds];
   const nextEquipped = { ...state.equippedGear };
   const gearGranted: string[] = [];
+  const autoEquip = options?.autoEquip !== false;
 
   if (product.grantsGearIds && product.grantsGearIds.length > 0) {
     const alreadyOwnedAll = product.grantsGearIds.every((id) => nextOwned.includes(id));
@@ -901,7 +907,7 @@ export function applyIapEntitlement(
         gearGranted.push(gearId);
       }
       const item = getEquipmentById(gearId);
-      if (item && (item.isPremiumCosmetic || product.grantsGearIds.length === 1)) {
+      if (autoEquip && item && (item.isPremiumCosmetic || product.grantsGearIds.length === 1)) {
         nextEquipped[item.slot] = gearId;
       }
     }

@@ -83,6 +83,9 @@ export function recolorHeroPixels(
   const suitShade = look.suitKit ? parseHexColor(look.suitKit.shade) : null;
   const suitMid = look.suitKit ? parseHexColor(look.suitKit.suit) : null;
   const suitShine = look.suitKit ? parseHexColor(look.suitKit.shine) : null;
+  const suitIsLight = Boolean(
+    suitMid && (0.299 * suitMid[0] + 0.587 * suitMid[1] + 0.114 * suitMid[2]) / 255 > 0.72
+  );
   const yokeColor = look.suitKit ? parseHexColor(look.suitKit.yoke) : null;
   const tintYoke = Boolean(yokeColor && !isNearWhite(yokeColor));
   const yokeShade = yokeColor ? scaleRgb(yokeColor, 0.54) : null;
@@ -96,11 +99,16 @@ export function recolorHeroPixels(
   const lensShine = lensMid ? mixRgb(lensMid, [255, 255, 255], 0.62) : null;
 
   const bootShell = look.boot ? parseHexColor(look.boot.shell) : null;
+  const bootShellShade = bootShell ? scaleRgb(bootShell, 0.45) : null;
   const bootHighlight = look.boot ? parseHexColor(look.boot.highlight) : null;
   const bootStripe = look.boot ? parseHexColor(look.boot.stripe) : null;
   const bootStripeShade = bootStripe ? scaleRgb(bootStripe, 0.5) : null;
   const bootStripeShine = bootStripe ? mixRgb(bootStripe, [255, 255, 255], 0.35) : null;
+  const bootLaces = look.boot?.laces ? parseHexColor(look.boot.laces) : null;
+  const bootLacesShade = bootLaces ? scaleRgb(bootLaces, 0.52) : null;
+  const bootLacesShine = bootLaces ? mixRgb(bootLaces, [255, 255, 255], 0.38) : null;
   const bootLight = Boolean(look.boot?.lightShell);
+  const bootVivid = Boolean(look.boot?.vividShell);
 
   const railMid = look.rail !== null ? numToRgb(look.rail) : null;
   const railShade = railMid ? scaleRgb(railMid, 0.4) : null;
@@ -108,13 +116,29 @@ export function recolorHeroPixels(
 
   const invH = 1 / Math.max(1, height);
 
+  // Per-column skate blade silhouette detection prevents boot dye bleeding onto steel blades.
+  const useSilhouette = width >= 8;
+  const bottomY = useSilhouette ? new Int32Array(width).fill(-1) : null;
+  if (bottomY) {
+    const scanTop = Math.floor(height * 0.78);
+    for (let x = 0; x < width; x += 1) {
+      for (let y = height - 1; y >= scanTop; y -= 1) {
+        if (data[(y * width + x) * 4 + 3] >= 80) {
+          bottomY[x] = y;
+          break;
+        }
+      }
+    }
+  }
+
   for (let y = 0; y < height; y += 1) {
     const yn = y * invH;
     const rowOff = y * width * 4;
     const inVisorBand = lensMid !== null && yn >= 0.044 && yn <= 0.102;
     const inSuitBand = suitMid !== null && yn >= 0.154 && yn <= 0.878;
     const inYokeBand = tintYoke && yn >= 0.176 && yn <= 0.368;
-    const inBootBand = bootShell !== null && yn >= 0.816 && yn <= 0.946;
+    const inBootBand =
+      bootShell !== null && yn >= (useSilhouette ? 0.842 : 0.816) && yn <= 0.946;
     const inBladeBand = railMid !== null && yn >= 0.888 && yn <= 0.99;
 
     if (!inVisorBand && !inSuitBand && !inBootBand && !inBladeBand) continue;
@@ -159,8 +183,23 @@ export function recolorHeroPixels(
         }
       }
 
-      // 2. Boots (heel accent stripe + shell finish)
-      if (inBootBand && bootShell && bootHighlight && bootStripe && bootStripeShade && bootStripeShine) {
+      const distFromBladeBottom =
+        bottomY && bottomY[x] >= 0 ? (bottomY[x] - y) * invH : 1;
+      const isAboveBlade = !useSilhouette || distFromBladeBottom > 0.025;
+      const isOnBladeBridge =
+        !useSilhouette || (distFromBladeBottom >= 0.011 && distFromBladeBottom <= 0.027);
+
+      // 2. Boots (heel accent stripe, laces & shell finish — strictly above skate blade)
+      if (
+        inBootBand &&
+        isAboveBlade &&
+        bootShell &&
+        bootShellShade &&
+        bootHighlight &&
+        bootStripe &&
+        bootStripeShade &&
+        bootStripeShine
+      ) {
         const isRedStripe =
           yn <= 0.916 && (hue <= 18 || hue >= 330) && sat > 0.28 && r > g * 1.25;
         if (isRedStripe) {
@@ -171,15 +210,50 @@ export function recolorHeroPixels(
           data[i + 2] = Math.round(b + (target[2] - b) * w);
           continue;
         }
+        // Colored shoelaces / zip accent
+        if (
+          bootLaces &&
+          bootLacesShade &&
+          bootLacesShine &&
+          yn >= 0.840 &&
+          yn <= 0.898 &&
+          (!useSilhouette || distFromBladeBottom > 0.032) &&
+          sat < 0.16 &&
+          max >= 0.48
+        ) {
+          const w = (1 - smoothstep(0.10, 0.16, sat)) * smoothstep(0.46, 0.62, max);
+          const target = sampleThreeStop(
+            bootLacesShade,
+            bootLaces,
+            bootLacesShine,
+            clamp01(0.24 + (lum - 0.46) * 1.1)
+          );
+          data[i] = Math.round(r + (target[0] - r) * w);
+          data[i + 1] = Math.round(g + (target[1] - g) * w);
+          data[i + 2] = Math.round(b + (target[2] - b) * w);
+          continue;
+        }
         // Boot shell (dark charcoal leather/carbon, skipping bright white laces & blade metal)
-        if (yn <= 0.934 && sat < 0.28 && max > 0.04 && max < 0.44) {
+        if (yn <= 0.928 && sat < 0.28 && max > 0.04 && max < 0.46) {
           if (bootLight) {
             const mapped = clamp01(0.48 + lum * 1.35);
             const target = mixRgb(bootShell, bootHighlight, mapped);
-            const w = smoothstep(0.04, 0.14, max) * (1 - smoothstep(0.36, 0.44, max));
+            const w = smoothstep(0.04, 0.14, max) * (1 - smoothstep(0.36, 0.46, max));
             data[i] = Math.round(r + (target[0] - r) * w * 0.92);
             data[i + 1] = Math.round(g + (target[1] - g) * w * 0.92);
             data[i + 2] = Math.round(b + (target[2] - b) * w * 0.92);
+            continue;
+          } else if (bootVivid) {
+            const target = sampleThreeStop(
+              bootShellShade,
+              bootShell,
+              bootHighlight,
+              clamp01(lum * 2.2)
+            );
+            const w = 0.88 * smoothstep(0.05, 0.13, max) * (1 - smoothstep(0.40, 0.48, max));
+            data[i] = Math.round(r + (target[0] - r) * w);
+            data[i + 1] = Math.round(g + (target[1] - g) * w);
+            data[i + 2] = Math.round(b + (target[2] - b) * w);
             continue;
           } else {
             const spec = smoothstep(0.12, 0.38, max);
@@ -193,13 +267,11 @@ export function recolorHeroPixels(
         }
       }
 
-      // 3. Clap skate blade bridge & runner sheen
-      if (inBladeBand && railShade && railMid && railShine) {
-        if (sat < 0.27 && max >= 0.30) {
-          // Stronger anodized color on upper clap tube/bridge, metallic sheen along the lower runner.
-          const isUpperTube = yn <= 0.945 ? 0.86 : 0.62;
+      // 3. Clap skate anodized upper bridge (leaving lower steel runner gleaming silver)
+      if (inBladeBand && isOnBladeBridge && railShade && railMid && railShine) {
+        if (sat < 0.27 && max >= 0.26) {
           const target = sampleThreeStop(railShade, railMid, railShine, clamp01(lum * 1.05));
-          const w = smoothstep(0.28, 0.44, max) * isUpperTube;
+          const w = 0.85 * smoothstep(0.24, 0.40, max);
           data[i] = Math.round(r + (target[0] - r) * w);
           data[i + 1] = Math.round(g + (target[1] - g) * w);
           data[i + 2] = Math.round(b + (target[2] - b) * w);
@@ -213,13 +285,17 @@ export function recolorHeroPixels(
         const redHue = hue <= 12 || hue >= 334;
         const collarGuard = yn >= 0.172 ? 1.24 : 1.48;
         const deepRedShadow =
-          yn >= 0.176 && (hue <= 15 || hue >= 330) && r > g * 1.35 && r > b * 1.24;
+          yn >= 0.176 && (hue <= 16 || hue >= 330) && r > g * 1.25 && r > b * 1.18;
+        const bodyRedEdge =
+          yn >= 0.19 && (hue <= 22 || hue >= 330) && sat >= 0.20 && r > g * 1.16 && r > b * 1.12;
         if (
           (redHue && sat >= 0.30 && r > g * collarGuard && r > b * 1.18) ||
-          (deepRedShadow && sat >= 0.24)
+          (deepRedShadow && sat >= 0.22) ||
+          bodyRedEdge
         ) {
-          const w = smoothstep(0.22, 0.42, sat);
-          const target = sampleThreeStop(suitShade, suitMid, suitShine, lum);
+          const w = smoothstep(0.18, 0.38, sat);
+          const suitLum = suitIsLight ? 0.22 + clamp01((lum - 0.12) / 0.64) * 0.72 : lum;
+          const target = sampleThreeStop(suitShade, suitMid, suitShine, suitLum);
           data[i] = Math.round(r + (target[0] - r) * w);
           data[i + 1] = Math.round(g + (target[1] - g) * w);
           data[i + 2] = Math.round(b + (target[2] - b) * w);

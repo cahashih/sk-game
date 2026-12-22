@@ -550,7 +550,14 @@ export async function createSkatingServer(opts: ServerOptions = {}) {
           if (existing) {
             const serverState = safeParseJson<CareerState>(existing.payload_json);
             if (serverState) {
-              finalState = mergeCareerStates(serverState, clientState, existing.updated_at, clientUpdatedAt);
+              // Active PUT represents an explicit client edit; clamp timestamp so
+              // client clock lag cannot revert equippedGear or user selections.
+              finalState = mergeCareerStates(
+                serverState,
+                clientState,
+                existing.updated_at,
+                Math.max(existing.updated_at, clientUpdatedAt)
+              );
               merged = true;
             }
             nextRev = existing.rev + 1;

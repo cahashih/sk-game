@@ -202,7 +202,9 @@ export function sanitizeCareerState(raw: unknown, fallback: CareerState): Career
       )
     : [];
   const ownedGearIds =
-    rawOwnedGear.length > 0 ? Array.from(new Set(rawOwnedGear)) : [...fallback.ownedGearIds];
+    rawOwnedGear.length > 0
+      ? Array.from(new Set([...fallback.ownedGearIds, ...rawOwnedGear]))
+      : [...fallback.ownedGearIds];
 
   const currentRank: EvskRankId =
     typeof candidate.currentRank === 'string' && hasOwn(EVSK_RANKS, candidate.currentRank)
