@@ -22,7 +22,7 @@ interface HeaderProps {
   onOpenCareer?: () => void;
   onOpenEvsk?: () => void;
   onOpenLeaderboards: () => void;
-  onOpenShop: () => void;
+  onOpenCoaches: () => void;
 }
 
 const LANG_OPTIONS: readonly SupportedLang[] = ['ru', 'en', 'tr'];
@@ -33,7 +33,7 @@ export function CampusHeader({
   onOpenCareer,
   onOpenEvsk,
   onOpenLeaderboards,
-  onOpenShop,
+  onOpenCoaches,
 }: HeaderProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const setLanguage = useGameStore((s) => s.setLanguage);
@@ -44,21 +44,21 @@ export function CampusHeader({
     <header className="hub-top">
       <div className="res-strip">
         <AvatarButton portrait={portrait} caption={t(lang, 'nav.career')} onOpen={onOpenCareer} />
-        <RankShieldButton testId="hub-rank-shield" onOpen={onOpenEvsk} />
+        <RankShieldButton testId="nav-evsk" onOpen={onOpenEvsk} />
         <CoinsPill />
         <EnergyPill />
       </div>
       <div className="hub-rounds">
         <button
           type="button"
-          className="round-btn round-btn--shop"
-          data-testid="nav-shop"
-          aria-label={t(lang, 'nav.shop')}
-          title={t(lang, 'nav.shop')}
-          onClick={click(onOpenShop)}
+          className="round-btn round-btn--coaches"
+          data-testid="nav-coaches"
+          aria-label={t(lang, 'nav.coaches')}
+          title={t(lang, 'nav.coaches')}
+          onClick={click(onOpenCoaches)}
         >
-          <ArtIcon src={ART.icon('shop')} alt="" className="round-btn__art" />
-          <span className="round-btn__text">{t(lang, 'nav.shop')}</span>
+          <ArtIcon src={ART.icon('coaches')} alt="" className="round-btn__art" />
+          <span className="round-btn__text">{t(lang, 'nav.coaches')}</span>
         </button>
         <button
           type="button"

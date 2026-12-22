@@ -20,6 +20,7 @@ import { formatRaceTime } from '../format';
 export interface EventsScreenProps {
   onStartRace: () => void;
   onBack?: () => void;
+  showBack?: boolean;
   onOpenCareer?: () => void;
   onOpenEvsk?: () => void;
 }
@@ -59,7 +60,13 @@ function rhythmLabelKey(rhythm: EventDto['rhythm']): string {
   }
 }
 
-export function EventsScreen({ onStartRace, onBack, onOpenCareer, onOpenEvsk }: EventsScreenProps) {
+export function EventsScreen({
+  onStartRace,
+  onBack,
+  showBack = true,
+  onOpenCareer,
+  onOpenEvsk,
+}: EventsScreenProps) {
   const career = useGameStore((s) => s.career);
   const eventsCatalog = useGameStore((s) => s.eventsCatalog);
   const refreshEvents = useGameStore((s) => s.refreshEvents);
@@ -138,6 +145,7 @@ export function EventsScreen({ onStartRace, onBack, onOpenCareer, onOpenEvsk }: 
     <ScreenFrame
       testId="events-screen"
       background={ART.backgrounds.hubDesktop}
+      showBack={showBack}
       backgroundPosition="center"
       title={t(lang, 'events.title')}
       onBack={onBack ?? (() => {})}

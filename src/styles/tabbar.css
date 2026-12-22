@@ -1,0 +1,276 @@
+/* ========================================================================
+   Persistent Kinetic Sport Bottom Tab Bar (База centered & elevated)
+   ======================================================================== */
+.app-shell--with-tabs {
+  --tabbar-h: 62px;
+}
+
+.app-shell--with-tabs .screen-stage {
+  bottom: calc(var(--tabbar-h) + var(--safe-b));
+}
+
+.app-shell--with-tabs .screen__body--scroll {
+  padding-bottom: calc(28px + var(--safe-b));
+}
+
+.app-shell--with-tabs .camp-ribbon {
+  margin-bottom: 0;
+  padding-bottom: calc(18px + var(--safe-b));
+}
+
+.app-shell:has(.modal-layer:not([hidden])) .screen-stage {
+  z-index: 130;
+}
+
+.app-shell:has(.modal-layer:not([hidden])) .app-tabbar {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.app-tabbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 35;
+  height: calc(var(--tabbar-h) + var(--safe-b));
+  padding-bottom: var(--safe-b);
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  background: linear-gradient(180deg, rgba(16, 12, 54, 0.98) 0%, rgba(7, 5, 28, 0.99) 100%);
+  border-top: 2px solid transparent;
+  border-image: linear-gradient(90deg, #ff2e6d 0%, #00f0ff 38%, #ffd43b 62%, #39ff14 100%) 1;
+  box-shadow:
+    0 -8px 24px rgba(2, 4, 24, 0.72),
+    0 -2px 18px rgba(0, 240, 255, 0.22);
+  overflow: visible;
+}
+
+.app-tabbar__inner {
+  width: 100%;
+  max-width: 760px;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 2px;
+  padding: 0 6px;
+  overflow: visible;
+}
+
+.app-tabbar__btn {
+  --tab-accent: #00f0ff;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 4px 2px 5px;
+  border: 0;
+  border-radius: 10px 10px 0 0;
+  background: transparent;
+  color: #a9b8e8;
+  font-family: var(--font-ui);
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    transform 180ms cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.app-tabbar__btn::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--tab-accent);
+  box-shadow: 0 0 10px var(--tab-accent);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition:
+    opacity 160ms ease,
+    transform 180ms ease;
+}
+
+.app-tabbar__btn:hover:not(.app-tabbar__btn--center) {
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent);
+}
+
+.app-tabbar__btn.is-active:not(.app-tabbar__btn--center) {
+  color: #ffffff;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tab-accent) 26%, transparent) 0%,
+    rgba(12, 10, 42, 0.08) 100%
+  );
+  transform: translateY(-2px);
+}
+
+.app-tabbar__btn.is-active:not(.app-tabbar__btn--center)::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.app-tabbar__btn.is-active:not(.app-tabbar__btn--center) .app-tabbar__label {
+  color: var(--tab-accent);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--tab-accent) 55%, transparent);
+}
+
+.app-tabbar__btn.is-active:not(.app-tabbar__btn--center) .app-tabbar__art-wrap {
+  transform: translateY(-2px) scale(1.12);
+  filter: drop-shadow(0 0 8px var(--tab-accent));
+}
+
+.app-tabbar__art-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  transition: transform 180ms cubic-bezier(0.22, 1.4, 0.36, 1), filter 160ms ease;
+}
+
+.app-tabbar__art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+
+.app-tabbar__badge {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ff2e6d;
+  border: 2px solid #090624;
+  box-shadow: 0 0 8px #ff2e6d;
+}
+
+.app-tabbar__label {
+  font-size: 10px;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Elevated center hero tab (База) */
+.app-tabbar__btn--center {
+  justify-content: flex-end;
+  padding-bottom: 5px;
+  overflow: visible;
+}
+
+.app-tabbar__center-shell {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 46px;
+  border-radius: 12px;
+  border: 2px solid #e0f2fe;
+  background: linear-gradient(135deg, #00f0ff 0%, #00a2ff 55%, #7c3aed 100%);
+  color: #050d26;
+  transform: translateX(-50%) skewX(-6deg);
+  box-shadow:
+    0 4px 0 #ff2e6d,
+    0 0 18px rgba(0, 240, 255, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.6);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1.4, 0.36, 1),
+    box-shadow 160ms ease,
+    filter 140ms ease;
+}
+
+.app-tabbar__center-icon {
+  width: 24px;
+  height: 24px;
+  transform: skewX(6deg);
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.35));
+}
+
+.app-tabbar__btn--center .app-tabbar__label {
+  position: relative;
+  z-index: 1;
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-style: italic;
+}
+
+.app-tabbar__btn--center.is-active .app-tabbar__center-shell {
+  transform: translateX(-50%) skewX(-6deg) translateY(-4px) scale(1.06);
+  background: linear-gradient(135deg, #39ff14 0%, #00f0ff 55%, #0ea5e9 100%);
+  box-shadow:
+    0 5px 0 #ff2e6d,
+    0 0 24px rgba(0, 240, 255, 0.72),
+    inset 0 2px 0 rgba(255, 255, 255, 0.75);
+}
+
+.app-tabbar__btn--center.is-active .app-tabbar__label {
+  color: #00f0ff;
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
+}
+
+.app-tabbar__btn--center:hover .app-tabbar__center-shell {
+  filter: brightness(1.1);
+}
+
+.app-tabbar__btn--center:active .app-tabbar__center-shell {
+  transform: translateX(-50%) skewX(-6deg) translateY(0px) scale(0.96);
+}
+
+.app-tabbar__btn:active:not(.app-tabbar__btn--center) .app-tabbar__art-wrap {
+  transform: scale(0.9);
+}
+
+@media (max-height: 680px) {
+  .app-shell--with-tabs {
+    --tabbar-h: 56px;
+  }
+  .app-tabbar__center-shell {
+    top: -10px;
+    width: 50px;
+    height: 41px;
+  }
+  .app-tabbar__art-wrap {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-tabbar__inner {
+    padding: 0 2px;
+    gap: 1px;
+  }
+  .app-tabbar__label {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  .app-tabbar__btn--center .app-tabbar__label {
+    font-size: 9.5px;
+  }
+  .app-tabbar__center-shell {
+    width: 48px;
+    height: 40px;
+  }
+}

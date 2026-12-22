@@ -1,14 +1,14 @@
 /* Desktop, on the same 1679 x 937 plane as the illustrated buildings. */
 .hub {
   --edge: clamp(12px, 2vw, 46px);
-  --inset: clamp(10px, 2.8dvh, 38px);
-  --rim: 1px solid #a6deff70;
-  --surface: linear-gradient(170deg, #12355be8, #07182eef 75%);
-  --lift: inset 0 1px #e2fbff18, 0 6px 24px #020e254d;
-  --panel-radius: clamp(16px, 1.65vw, 30px);
+  --inset: clamp(8px, 2dvh, 22px);
+  --rim: 1.5px solid #00f0ff99;
+  --surface: linear-gradient(135deg, rgba(16, 22, 68, 0.92), rgba(40, 14, 74, 0.92));
+  --lift: inset 0 1.5px rgba(0, 240, 255, 0.25), 0 8px 24px rgba(3, 2, 22, 0.58);
+  --panel-radius: clamp(10px, 1.1vw, 14px);
   --foot: max(95px, calc(128 * var(--u)));
   --pad: max(6px, calc(9 * var(--u)));
-  --row: max(48px, calc(64 * var(--u)));
+  --row: max(46px, calc(58 * var(--u)));
   position: absolute;
   inset: 0;
   isolation: isolate;
@@ -37,9 +37,9 @@
 .hub-hero {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--inset) + var(--safe-b) + 44px);
+  bottom: calc(var(--inset) + 42px);
   transform: translateX(-50%);
-  height: clamp(190px, calc(100dvh - var(--row) - var(--inset) * 2 - 58px), 540px);
+  height: clamp(185px, calc(100% - var(--row) - var(--inset) * 2 - 54px), 520px);
   aspect-ratio: 2 / 3;
   display: flex;
   align-items: flex-end;
@@ -48,7 +48,7 @@
   z-index: 0;
 }
 .hub:has(.ghost-banner) .hub-hero {
-  height: clamp(165px, calc(100dvh - var(--row) - var(--inset) * 2 - 96px), 490px);
+  height: clamp(160px, calc(100% - var(--row) - var(--inset) * 2 - 90px), 470px);
 }
 .hub-hero::before {
   content: '';
@@ -407,8 +407,10 @@
   width: 52px;
   height: 52px;
   padding: 5px;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   border-radius: 12px;
   background: linear-gradient(160deg, rgba(16, 48, 86, 0.88), rgba(7, 22, 44, 0.94));
   border: 1.5px solid rgba(148, 210, 255, 0.45);
@@ -426,8 +428,10 @@
   border-color: rgba(250, 204, 21, 0.88);
 }
 .hub-gear-slot__art {
-  width: 100%;
-  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
   object-fit: contain;
 }
 .hub-event-chip {

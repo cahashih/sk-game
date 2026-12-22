@@ -1,5 +1,5 @@
 import { click } from '../click';
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { GearComparison } from '../components/GearComparison';
 import { GearGrid } from '../components/GearGrid';
 import { Snowflake } from 'lucide-react';
@@ -22,7 +22,10 @@ import { ArtIcon } from '../components/ArtIcon';
 import { ScreenFrame } from '../components/ScreenFrame';
 
 export interface WorkshopProps {
+  initialSlot?: GearSlot | null;
+  onOpenShop?: (slot?: GearSlot) => void;
   onBack?: () => void;
+  showBack?: boolean;
   onOpenCareer?: () => void;
   onOpenEvsk?: () => void;
 }
@@ -47,16 +50,30 @@ function bendLabelKey(bend: BladeBendPreset): string {
   return `workshop.bend${bend[0].toUpperCase()}${bend.slice(1)}`;
 }
 
-/** Screen 6 — Workshop: neon podium, tuning meters and the gear tabs (VISUAL_SPEC §4). */
-export function Workshop({ onBack, onOpenCareer, onOpenEvsk }: WorkshopProps) {
+/** Screen 6 — Locker & Workshop: owned gear equipping, podium, sharpening & bend tuning. */
+export function Workshop({
+  initialSlot,
+  onOpenShop,
+  onBack,
+  showBack = true,
+  onOpenCareer,
+  onOpenEvsk,
+}: WorkshopProps) {
   const career = useGameStore((s) => s.career);
   const sharpenBlades = useGameStore((s) => s.sharpenBlades);
   const toggleStarterHeel = useGameStore((s) => s.toggleStarterHeel);
   const tuneBladeBend = useGameStore((s) => s.tuneBladeBend);
   const claimRewarded = useGameStore((s) => s.claimRewarded);
 
-  const [activeSlot, setActiveSlot] = useState<GearSlot>('boots');
+  const [activeSlot, setActiveSlot] = useState<GearSlot>(initialSlot ?? 'boots');
   const [previewId, setPreviewId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialSlot) {
+      setActiveSlot(initialSlot);
+      setPreviewId(null);
+    }
+  }, [initialSlot]);
 
   const lang = career.lang;
   const stadium = getStadiumById(career.selectedStadiumId);
@@ -66,10 +83,13 @@ export function Workshop({ onBack, onOpenCareer, onOpenEvsk }: WorkshopProps) {
 
   const previewRef = useRef<HTMLDivElement>(null);
   const slotItems = EQUIPMENT_CATALOG.filter((item) => item.slot === activeSlot);
+  const ownedSlotItems = slotItems.filter((item) => career.ownedGearIds.includes(item.id));
+  const lockerItems = ownedSlotItems.length > 0 ? ownedSlotItems : [slotItems[0]];
+  const moreInShopCount = Math.max(0, slotItems.length - ownedSlotItems.length);
   const current =
-    slotItems.find((item) => item.id === career.equippedGear[activeSlot]) ?? slotItems[0];
-  const previewItem = slotItems.find((item) => item.id === previewId) ?? current;
-  const next = slotItems[(slotItems.indexOf(previewItem) + 1) % slotItems.length];
+    lockerItems.find((item) => item.id === career.equippedGear[activeSlot]) ?? lockerItems[0];
+  const previewItem = lockerItems.find((item) => item.id === previewId) ?? current;
+  const next = lockerItems[(lockerItems.indexOf(previewItem) + 1) % lockerItems.length];
   const advance = () => setPreviewId(next.id);
 
   const revealPreview = () => {
@@ -86,8 +106,9 @@ export function Workshop({ onBack, onOpenCareer, onOpenEvsk }: WorkshopProps) {
     <ScreenFrame
       testId="workshop-screen"
       background={ART.backgrounds.workshop}
-      title={t(lang, 'workshop.shortTitle')}
+      title={t(lang, 'workshop.storageTitle')}
       onBack={onBack ?? noop}
+      showBack={showBack}
       onOpenCareer={onOpenCareer ?? noop}
       onOpenEvsk={onOpenEvsk ?? noop}
       bodyClassName="work-body"
@@ -117,7 +138,7 @@ export function Workshop({ onBack, onOpenCareer, onOpenEvsk }: WorkshopProps) {
                 draggable={false}
               />
               <span>
-                {slotItems.indexOf(previewItem) + 1} / {slotItems.length} ›
+                {lockerItems.indexOf(previewItem) + 1} / {lockerItems.length} ›
               </span>
             </button>
           </section>
@@ -128,6 +149,8 @@ export function Workshop({ onBack, onOpenCareer, onOpenEvsk }: WorkshopProps) {
             next={next}
             onCompare={advance}
             lang={lang}
+            hasAlternatives={lockerItems.length > 1}
+            onOpenShop={onOpenShop ? () => onOpenShop(activeSlot) : undefined}
           />
         </div>
         <section className="panel work-stats">
@@ -265,6 +288,10 @@ export function Workshop({ onBack, onOpenCareer, onOpenEvsk }: WorkshopProps) {
         <div className="work-tabs" role="tablist" aria-label={t(lang, 'workshop.title')}>
           {GEAR_SLOTS.map((slot) => {
             const active = activeSlot === slot;
+            const totalForSlot = EQUIPMENT_CATALOG.filter((item) => item.slot === slot).length;
+            const ownedForSlot = EQUIPMENT_CATALOG.filter(
+              (item) => item.slot === slot && career.ownedGearIds.includes(item.id)
+            ).length;
             return (
               <button
                 key={slot}
@@ -277,6 +304,9 @@ export function Workshop({ onBack, onOpenCareer, onOpenEvsk }: WorkshopProps) {
               >
                 <ArtIcon src={GEAR_SLOT_ICON_PATH[slot]} alt="" className="work-tab__art" />
                 <span>{t(lang, SLOT_TAB_KEY[slot])}</span>
+                <small className="work-tab__count tabular-nums">
+                  {t(lang, 'workshop.ownedCount', { owned: ownedForSlot, total: totalForSlot })}
+                </small>
               </button>
             );
           })}
@@ -309,9 +339,12 @@ export function Workshop({ onBack, onOpenCareer, onOpenEvsk }: WorkshopProps) {
         </div>
 
         <GearGrid
-          slotItems={slotItems}
+          slotItems={ownedSlotItems.length > 0 ? ownedSlotItems : lockerItems}
           activeSlot={activeSlot}
           previewId={previewItem.id}
+          mode="inventory"
+          moreInShopCount={moreInShopCount}
+          onOpenShop={onOpenShop}
           onPreview={(id) => {
             setPreviewId(id);
             revealPreview();

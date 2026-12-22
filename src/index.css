@@ -20,6 +20,8 @@
 @import './styles/events.css';
 @import './styles/shop.css';
 @import './styles/meta-responsive.css';
+@import './styles/tabbar.css';
+@import './styles/kinetic.css';
 @import './styles/race/scoreboard.css';
 @import './styles/race/controls.css';
 @import './styles/race/overlays.css';

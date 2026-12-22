@@ -44,6 +44,8 @@ export interface ScreenFrameProps extends MetaHudProps {
   compactHud?: boolean;
   title: ReactNode;
   onBack: () => void;
+  /** Root tabs omit the back arrow because switching happens through the bottom tab bar. */
+  showBack?: boolean;
   /** Extra controls rendered inside the top bar (filters, tabs…). */
   header?: ReactNode;
   /** Long content scrolls inside the frame; the app shell itself never scrolls. */
@@ -60,6 +62,7 @@ export function ScreenFrame({
   backgroundFlip = false,
   title,
   onBack,
+  showBack = true,
   onOpenCareer,
   onOpenEvsk,
   compactHud = false,
@@ -83,28 +86,30 @@ export function ScreenFrame({
       <div className="screen__tint" aria-hidden="true" />
 
       <header className="screen__top">
-        <button
-          type="button"
-          className="round-btn round-btn--square back-btn"
-          data-testid="btn-back-hub"
-          aria-label={t(career.lang, 'common.back')}
-          onClick={() => {
-            soundEngine.unlock();
-            soundEngine.playUiClick();
-            onBack();
-          }}
-        >
-          <svg viewBox="0 0 32 32" aria-hidden="true" className="back-btn__arrow">
-            <path
-              d="M20 6 L9 16 L20 26"
-              fill="none"
-              stroke="#fff"
-              strokeWidth={6}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
+        {showBack && (
+          <button
+            type="button"
+            className="round-btn round-btn--square back-btn"
+            data-testid="btn-back-hub"
+            aria-label={t(career.lang, 'common.back')}
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.playUiClick();
+              onBack();
+            }}
+          >
+            <svg viewBox="0 0 32 32" aria-hidden="true" className="back-btn__arrow">
+              <path
+                d="M20 6 L9 16 L20 26"
+                fill="none"
+                stroke="#fff"
+                strokeWidth={6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        )}
         <h1 className="h-title">{title}</h1>
         {header}
         <MetaHud onOpenCareer={onOpenCareer} onOpenEvsk={onOpenEvsk} compact={compactHud} />

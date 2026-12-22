@@ -1,13 +1,15 @@
-import { Lock, Trophy } from 'lucide-react';
+import { Lock, Play, Sparkles, Trophy } from 'lucide-react';
 import { soundEngine } from '../../audio/SoundEngine';
 import { EVENTS_CATALOG } from '../../config/eventsCatalog';
 import {
+  compareEvskRanks,
   EVSK_RANKS,
   EVSK_VENUE_CLASS_META,
   getEvskNormsForStadium,
   getStadiumEffectiveMaxRank,
   getStadiumEvskClass,
 } from '../../config/evsk';
+import { MAP_STADIUMS } from '../../config/stadiums';
 import { formatRaceTime } from '../format';
 import { t } from '../../i18n';
 import { useGameStore } from '../../store/gameStore';
@@ -21,13 +23,23 @@ interface Props {
   src: string;
   onFailed: (id: string) => void;
   onSelectForRace: () => void;
+  onQuickStartRace?: () => void;
+  onFocusStadium?: (stadium: StadiumConfig) => void;
   onOpenEvents?: () => void;
 }
 function iceLabelKey(stadium: StadiumConfig): string {
   return `workshop.bend${stadium.iceHardness[0].toUpperCase()}${stadium.iceHardness.slice(1)}`;
 }
 
-export function ArenaCard({ stadium, src, onFailed, onSelectForRace, onOpenEvents }: Props) {
+export function ArenaCard({
+  stadium,
+  src,
+  onFailed,
+  onSelectForRace,
+  onQuickStartRace,
+  onFocusStadium,
+  onOpenEvents,
+}: Props) {
   const career = useGameStore((s) => s.career);
   const selectStadium = useGameStore((s) => s.selectStadium);
   const unlockStadium = useGameStore((s) => s.unlockStadium);
@@ -35,6 +47,12 @@ export function ArenaCard({ stadium, src, onFailed, onSelectForRace, onOpenEvent
   const lang = career.lang;
   const unlocked = career.unlockedStadiumIds.includes(stadium.id);
   const selected = career.selectedStadiumId === stadium.id;
+  const canUnlockNow =
+    !unlocked &&
+    compareEvskRanks(career.currentRank, stadium.requiredRank) >= 0 &&
+    career.coins >= stadium.unlockCostCoins;
+  const cityLabel = t(lang, stadium.cityKey);
+  const sameCityArenas = MAP_STADIUMS.filter((s) => t(lang, s.cityKey) === cityLabel);
   const maxRank = getStadiumEffectiveMaxRank(stadium);
   const venueClass = getStadiumEvskClass(stadium);
   const venueClassMeta = EVSK_VENUE_CLASS_META[venueClass];
@@ -59,10 +77,32 @@ export function ArenaCard({ stadium, src, onFailed, onSelectForRace, onOpenEvent
           onError={() => onFailed(stadium.id)}
         />
         <span className="chip chip--rank">{t(lang, EVSK_RANKS[maxRank].shortKey)}</span>
+        {canUnlockNow && (
+          <span className="arena-card__ready-badge">
+            <Sparkles size={11} />
+            {t(lang, 'stadiums.canUnlockNow')}
+          </span>
+        )}
       </div>
       <div className="arena-card__title">
-        {t(lang, stadium.cityKey)} • {t(lang, stadium.nameKey)}
+        {cityLabel} • {t(lang, stadium.nameKey)}
       </div>
+      {sameCityArenas.length > 1 && onFocusStadium && (
+        <div className="arena-cluster" role="group" aria-label={t(lang, 'stadiums.moscowCluster')}>
+          {sameCityArenas.map((rink) => (
+            <button
+              key={rink.id}
+              type="button"
+              className={`arena-cluster__pill${rink.id === stadium.id ? ' is-active' : ''}`}
+              aria-pressed={rink.id === stadium.id}
+              onClick={click(() => onFocusStadium(rink))}
+            >
+              <span>{t(lang, rink.nameKey).replace(/^(Каток |ЛД |Овал на )/, '')}</span>
+              <small className="tabular-nums">{rink.lapLengthM}м</small>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="arena-card__stars" aria-label={`${stadium.iceQualityStars}/5`}>
         {Array.from({ length: stadium.iceQualityStars }, (_, idx) => (
           <svg key={idx} viewBox="0 0 24 24" className="star" aria-hidden="true">
@@ -162,27 +202,44 @@ export function ArenaCard({ stadium, src, onFailed, onSelectForRace, onOpenEvent
       )}
 
       {unlocked ? (
-        <button
-          type="button"
-          className={`gbtn gbtn--lg arena-card__cta${selected ? ' gbtn--glass' : ' gbtn--green'}`}
-          data-testid="select-arena-current"
-          onClick={() => {
-            soundEngine.unlock();
-            soundEngine.playUiConfirm();
-            selectStadium(stadium.id);
-            onSelectForRace();
-          }}
-        >
-          <svg viewBox="0 0 24 24" className="ico" aria-hidden="true">
-            <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
-          </svg>
-          <ArtIcon src={ART.icon('workshop')} alt="" className="gbtn__art" />
-          {t(lang, 'stadiums.select')}
-        </button>
+        <div className="arena-card__cta-row">
+          <button
+            type="button"
+            className={`gbtn gbtn--md arena-card__cta${selected ? ' gbtn--glass' : ' gbtn--teal'}`}
+            data-testid="select-arena-current"
+            onClick={() => {
+              soundEngine.unlock();
+              soundEngine.playUiConfirm();
+              selectStadium(stadium.id);
+              onSelectForRace();
+            }}
+          >
+            <ArtIcon src={ART.icon('workshop')} alt="" className="gbtn__art" />
+            <span>{selected ? t(lang, 'stadiums.selected') : t(lang, 'stadiums.select')}</span>
+          </button>
+          {onQuickStartRace && (
+            <button
+              type="button"
+              className="gbtn gbtn--green gbtn--md arena-card__cta arena-card__cta--race"
+              data-testid="quick-start-arena"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playUiConfirm();
+                selectStadium(stadium.id);
+                onQuickStartRace();
+              }}
+            >
+              <Play size={16} fill="currentColor" />
+              <span>{t(lang, 'stadiums.raceNow')}</span>
+            </button>
+          )}
+        </div>
       ) : (
         <button
           type="button"
-          className="gbtn gbtn--gold gbtn--lg arena-card__cta arena-card__cta--locked"
+          className={`gbtn gbtn--gold gbtn--lg arena-card__cta arena-card__cta--locked${
+            canUnlockNow ? ' is-ready' : ''
+          }`}
           data-testid="unlock-arena-current"
           onClick={click(() => {
             const res = unlockStadium(stadium.id);

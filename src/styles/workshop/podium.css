@@ -324,3 +324,12 @@
   color: #06264d;
   box-shadow: 0 0 16px rgba(103, 232, 249, 0.9);
 }
+
+@media (max-width: 420px) {
+  .work-stats__actions .gbtn {
+    font-size: 10.5px;
+    padding-inline: 5px;
+    white-space: normal;
+    line-height: 1.1;
+  }
+}

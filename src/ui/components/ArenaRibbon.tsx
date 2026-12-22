@@ -13,13 +13,15 @@ interface Props {
   focusArena: (stadium: StadiumConfig) => void;
   mediaSrc: (stadium: StadiumConfig) => string;
   onFailed: (id: string) => void;
+  filterIds?: ReadonlySet<string> | null;
 }
-export function ArenaRibbon({ focusedId, focusArena, mediaSrc, onFailed }: Props) {
+export function ArenaRibbon({ focusedId, focusArena, mediaSrc, onFailed, filterIds }: Props) {
   const career = useGameStore((s) => s.career);
   const unlockStadium = useGameStore((s) => s.unlockStadium);
   const ribbonRef = useRef<HTMLDivElement | null>(null);
 
   const lang = career.lang;
+  const items = filterIds ? MAP_STADIUMS.filter((s) => filterIds.has(s.id)) : MAP_STADIUMS;
 
   // Keep the selected arena's mini card in view horizontally without scrolling parent containers.
   useEffect(() => {
@@ -48,7 +50,7 @@ export function ArenaRibbon({ focusedId, focusArena, mediaSrc, onFailed }: Props
         <ChevronLeft strokeWidth={3} />
       </button>
       <div className="arena-ribbon__track" ref={ribbonRef}>
-        {MAP_STADIUMS.map((stadium) => {
+        {items.map((stadium) => {
           const unlocked = career.unlockedStadiumIds.includes(stadium.id);
           const selected = career.selectedStadiumId === stadium.id;
           const focused = focusedId === stadium.id;

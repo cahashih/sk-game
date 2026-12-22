@@ -1,5 +1,5 @@
 import type { SupportedLang } from '@yandex-sdk';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ShoppingBag } from 'lucide-react';
 import { ART } from '../art';
 import { click } from '../click';
 import { t } from '../../i18n';
@@ -33,14 +33,19 @@ export function GearComparison({
   next,
   onCompare,
   lang,
+  hasAlternatives = true,
+  onOpenShop,
 }: {
   current: EquipmentItemConfig;
   model: EquipmentItemConfig;
   next: EquipmentItemConfig;
   onCompare: () => void;
   lang: SupportedLang;
+  hasAlternatives?: boolean;
+  onOpenShop?: () => void;
 }) {
   const trying = model.id !== current.id;
+  const canCompareOwned = hasAlternatives && next.id !== current.id;
   return (
     <section className="gear-comparison" data-testid="gear-comparison" aria-live="polite">
       <header>
@@ -64,20 +69,44 @@ export function GearComparison({
       </header>
       <p>{t(lang, model.descKey)}</p>
       {!trying ? (
-        <button
-          type="button"
-          className="gear-suggest"
-          data-testid="gear-compare-next"
-          onClick={click(onCompare)}
-        >
-          <img src={ART.gear(next.id)} alt="" draggable={false} />
-          <span>
-            <small>{t(lang, 'workshop.compare')}</small>
-            <strong>{t(lang, next.nameKey)}</strong>
-            <span>{mainBenefit(next, lang)}</span>
-          </span>
-          <ArrowRight size={19} />
-        </button>
+        canCompareOwned ? (
+          <button
+            type="button"
+            className="gear-suggest"
+            data-testid="gear-compare-next"
+            onClick={click(onCompare)}
+          >
+            <img src={ART.gear(next.id)} alt="" draggable={false} />
+            <span>
+              <small>{t(lang, 'workshop.compare')}</small>
+              <strong>{t(lang, next.nameKey)}</strong>
+              <span>{mainBenefit(next, lang)}</span>
+            </span>
+            <ArrowRight size={19} />
+          </button>
+        ) : (
+          <div className="gear-solo-summary">
+            <div className="gear-compare-grid">
+              {stats.map(([key, label]) => (
+                <div key={key} className="gear-compare-row gear-compare-row--solo" data-stat={key}>
+                  <span>{t(lang, 'workshop.' + label)}</span>
+                  <b className="tabular-nums">{gearPercent(current[key], lang)}</b>
+                </div>
+              ))}
+            </div>
+            {onOpenShop && (
+              <button
+                type="button"
+                className="gbtn gbtn--gold gbtn--sm gear-solo-cta"
+                onClick={click(onOpenShop)}
+              >
+                <ShoppingBag size={15} />
+                {t(lang, 'workshop.openShopForSlot')}
+                <ArrowRight size={15} />
+              </button>
+            )}
+          </div>
+        )
       ) : (
         <div className="gear-compare-grid">
           <div className="gear-compare-row gear-compare-head">

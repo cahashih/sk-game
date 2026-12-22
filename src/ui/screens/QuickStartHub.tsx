@@ -16,7 +16,7 @@ import { applyArenaFallback, ART, arenaMediaUrl, heroMediaUrl } from '../art';
 import { click } from '../click';
 import { ArtIcon } from '../components/ArtIcon';
 import { AthleteRatings, CampusHeader } from '../components/CampusHeader';
-import { CampusDock, CampusScene, type DockKey } from '../components/CampusNavigation';
+import { CampusScene } from '../components/CampusNavigation';
 import { EventConfirmModal } from '../components/EventConfirmModal';
 import { RaceSetupModal } from '../components/RaceSetupModal';
 import { SetupMirrors } from '../components/SetupMirrors';
@@ -52,7 +52,6 @@ export function QuickStartHub({
   onOpenEvsk,
   onOpenCareer,
   onOpenLeaderboards,
-  onOpenShop,
   initialCustomTrackInput,
 }: QuickStartHubProps) {
   const career = useGameStore((s) => s.career);
@@ -219,14 +218,6 @@ export function QuickStartHub({
     onOpenStadiums();
   };
 
-  const dockTargets: Record<DockKey, () => void> = {
-    events: onOpenEvents ?? onOpenLeaderboards ?? onOpenStadiums,
-    gear: onOpenWorkshop,
-    map: onOpenStadiums,
-    coach: onOpenCoaches ?? onOpenTraining ?? onOpenStadiums,
-    awards: onOpenEvsk ?? onOpenStadiums,
-  };
-
   const summaryText = t(lang, 'hub.setupSummary', {
     city: t(lang, stadium.cityKey),
     stadium: t(lang, stadium.nameKey),
@@ -340,7 +331,7 @@ export function QuickStartHub({
       <CampusHeader
         {...{ lang, portrait, onOpenCareer, onOpenEvsk }}
         onOpenLeaderboards={onOpenLeaderboards ?? onOpenStadiums}
-        onOpenShop={onOpenShop ?? onOpenStadiums}
+        onOpenCoaches={onOpenCoaches ?? onOpenTraining ?? onOpenStadiums}
       />
 
       {activeGhost && (
@@ -376,8 +367,6 @@ export function QuickStartHub({
           </span>
         )}
       </div>
-
-      <CampusDock lang={lang} dockTargets={dockTargets} hasEventBadge={hasAvailableEventAttempt} />
 
       <section className="hub-entry" aria-label={t(lang, 'nav.quick')}>
         <div className="hub-tabs" role="tablist">

@@ -1,4 +1,4 @@
-import { Lock } from 'lucide-react';
+import { ArrowRight, Lock, ShoppingBag } from 'lucide-react';
 import { soundEngine } from '../../audio/SoundEngine';
 import { compareEvskRanks, EVSK_RANKS } from '../../config/evsk';
 import { t } from '../../i18n';
@@ -15,21 +15,34 @@ export function GearGrid({
   previewId,
   onPreview,
   setPreviewId,
+  mode = 'inventory',
+  moreInShopCount = 0,
+  onOpenShop,
+  onOpenWorkshop,
 }: {
   slotItems: readonly EquipmentItemConfig[];
   activeSlot: GearSlot;
   previewId: string;
   onPreview: (id: string) => void;
   setPreviewId: (id: string) => void;
+  mode?: 'inventory' | 'shop';
+  moreInShopCount?: number;
+  onOpenShop?: (slot: GearSlot) => void;
+  onOpenWorkshop?: (slot: GearSlot) => void;
 }) {
   const career = useGameStore((s) => s.career);
   const buyEquipment = useGameStore((s) => s.buyEquipment);
   const equipEquipment = useGameStore((s) => s.equipEquipment);
   const purchaseIap = useGameStore((s) => s.purchaseIap);
   const lang = career.lang;
+  const visibleItems =
+    mode === 'inventory'
+      ? slotItems.filter((item) => career.ownedGearIds.includes(item.id))
+      : slotItems;
+
   return (
     <div className="gear-grid">
-      {slotItems.map((item) => {
+      {visibleItems.map((item) => {
         const owned = career.ownedGearIds.includes(item.id);
         const equipped = career.equippedGear[item.slot] === item.id;
         const needsRank = compareEvskRanks(career.currentRank, item.requiredRank) < 0;
@@ -45,7 +58,9 @@ export function GearGrid({
             key={item.id}
             id={`gear-${item.id}`}
             data-testid={`gear-item-${item.id}`}
-            className={`gear-card${equipped ? ' is-equipped' : ''}${selected ? ' is-selected' : ''}`}
+            className={`gear-card gear-card--t${item.tier}${equipped ? ' is-equipped' : ''}${
+              selected ? ' is-selected' : ''
+            }`}
           >
             <button
               type="button"
@@ -81,7 +96,7 @@ export function GearGrid({
 
             <div className="gear-card__mods tabular-nums">{mainBenefit(item, lang)}</div>
 
-            {needsRank && !owned && !iapId && (
+            {mode === 'shop' && needsRank && !owned && !iapId && (
               <div className="gear-card__rank">
                 {t(lang, 'workshop.requiredRank', {
                   rank: t(lang, EVSK_RANKS[item.requiredRank].shortKey),
@@ -98,19 +113,30 @@ export function GearGrid({
                 {t(lang, 'common.equipped')}
               </button>
             ) : owned ? (
-              <button
-                type="button"
-                data-testid={`equip-gear-${item.id}`}
-                className="gbtn gbtn--sm gear-card__action"
-                onClick={() => {
-                  soundEngine.unlock();
-                  soundEngine.playUiClick();
-                  equipEquipment(item.id);
-                  setPreviewId(item.id);
-                }}
-              >
-                {t(lang, 'common.equip')}
-              </button>
+              <div className="gear-card__action-row">
+                <button
+                  type="button"
+                  data-testid={`equip-gear-${item.id}`}
+                  className="gbtn gbtn--sm gear-card__action"
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.playUiClick();
+                    equipEquipment(item.id);
+                    setPreviewId(item.id);
+                  }}
+                >
+                  {t(lang, 'common.equip')}
+                </button>
+                {mode === 'shop' && onOpenWorkshop && (
+                  <button
+                    type="button"
+                    className="gbtn gbtn--glass gbtn--sm gear-card__mini-link"
+                    onClick={click(() => onOpenWorkshop(item.slot))}
+                  >
+                    {t(lang, 'shop.openInStorage')}
+                  </button>
+                )}
+              </div>
             ) : item.isPremiumCosmetic && iapId ? (
               <button
                 type="button"
@@ -148,6 +174,29 @@ export function GearGrid({
           </article>
         );
       })}
+
+      {mode === 'inventory' && moreInShopCount > 0 && onOpenShop && (
+        <article
+          className="gear-card gear-card--shop-cta"
+          data-testid="workshop-goto-shop"
+        >
+          <div className="gear-card__shop-icon" aria-hidden="true">
+            <ShoppingBag size={30} strokeWidth={2.4} />
+          </div>
+          <div className="gear-card__name">
+            {t(lang, 'workshop.moreInShop', { count: moreInShopCount })}
+          </div>
+          <div className="gear-card__mods">{t(lang, 'workshop.onlyOwnedHint')}</div>
+          <button
+            type="button"
+            className="gbtn gbtn--gold gbtn--sm gear-card__action"
+            onClick={click(() => onOpenShop(activeSlot))}
+          >
+            {t(lang, 'workshop.openShopForSlot')}
+            <ArrowRight size={14} />
+          </button>
+        </article>
+      )}
     </div>
   );
 }

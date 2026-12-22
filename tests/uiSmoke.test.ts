@@ -1001,4 +1001,40 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
       renderToStaticMarkup(React.createElement(StadiumsMap, { onSelectForRace: () => {} }))
     ).not.toThrow();
   });
+
+  it('verifies Kinetic Sport persistent 5-tab bar order, Shop/Locker split, and playable map controls', () => {
+    const appHtml = renderToStaticMarkup(React.createElement(App));
+    expect(appHtml).toContain('data-testid="app-tabbar"');
+    const tabOrder = ['nav-shop', 'nav-workshop', 'nav-quick', 'nav-stadiums', 'nav-events'];
+    const indices = tabOrder.map((id) => appHtml.indexOf(`data-testid="${id}"`));
+    for (let i = 0; i < indices.length; i += 1) {
+      expect(indices[i]).toBeGreaterThan(-1);
+      if (i > 0) {
+        expect(indices[i]).toBeGreaterThan(indices[i - 1]);
+      }
+    }
+
+    const shopHtml = renderToStaticMarkup(React.createElement(Shop));
+    expect(shopHtml).toContain('data-testid="shop-gear-section"');
+    expect(shopHtml).toContain('data-testid="buy-gear-boots_t2_arc"');
+    expect(shopHtml).toContain('data-testid="shop-iap-no_ads"');
+    expect(shopHtml).toContain('data-testid="shop-rew-emergency_sharpen"');
+
+    const workshopHtml = renderToStaticMarkup(
+      React.createElement(Workshop, { onOpenShop: () => {} })
+    );
+    expect(workshopHtml).toContain('data-testid="workshop-goto-shop"');
+    expect(workshopHtml).not.toContain('data-testid="buy-gear-');
+
+    const mapHtml = renderToStaticMarkup(
+      React.createElement(StadiumsMap, { onSelectForRace: () => {} })
+    );
+    expect(mapHtml).toContain('data-testid="map-zoom-in"');
+    expect(mapHtml).toContain('data-testid="map-zoom-out"');
+    expect(mapHtml).toContain('data-testid="map-zoom-reset"');
+    expect(mapHtml).toContain('data-testid="map-view-list"');
+    for (const s of STADIUMS_CONFIG) {
+      expect(mapHtml).toContain(`data-testid="stadium-card-${s.id}"`);
+    }
+  });
 });

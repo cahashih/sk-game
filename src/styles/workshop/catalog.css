@@ -45,6 +45,26 @@
   filter: drop-shadow(0 3px 3px rgba(2, 6, 23, 0.5));
 }
 
+.work-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(9, 6, 36, 0.72);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  color: #cffafe;
+  font-size: max(9px, calc(10 * var(--u)));
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.work-tab.is-active .work-tab__count {
+  background: rgba(9, 6, 36, 0.85);
+  border-color: rgba(255, 255, 255, 0.75);
+  color: #fff;
+}
+
 .work-tab.is-active {
   border-color: #d6f6ff;
   background: linear-gradient(180deg, #9af2ff 0%, #3cc4f5 45%, #1596e0 100%);
@@ -240,6 +260,89 @@
   min-height: calc(40 * var(--u));
   margin-top: auto;
   font-size: calc(14 * var(--u));
+}
+
+.gear-card__action-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: auto;
+}
+
+.gear-card__action-row .gear-card__action {
+  margin-top: 0;
+}
+
+.gear-card__mini-link {
+  width: 100%;
+  min-height: 30px;
+  font-size: max(10px, calc(11 * var(--u)));
+  padding: 3px 6px;
+}
+
+.gear-card--shop-cta {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 14px 10px;
+  border: 2px dashed rgba(255, 212, 59, 0.72);
+  background: linear-gradient(155deg, rgba(46, 16, 78, 0.92), rgba(20, 12, 58, 0.96));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 212, 59, 0.25),
+    4px 4px 0 rgba(255, 46, 109, 0.28);
+}
+
+.gear-card__shop-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 212, 59, 0.78);
+  background: linear-gradient(135deg, rgba(255, 46, 109, 0.35), rgba(255, 212, 59, 0.25));
+  color: #ffd43b;
+  box-shadow: 0 0 18px rgba(255, 212, 59, 0.28);
+}
+
+.gear-card--shop-cta .gear-card__mods {
+  color: #fde68a;
+  font-size: max(10px, calc(11 * var(--u)));
+  min-height: 0;
+}
+
+.gear-solo-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gear-solo-summary .gear-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 8px;
+}
+
+.gear-compare-row--solo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 240, 255, 0.28);
+  background: rgba(9, 6, 36, 0.56);
+  font-size: max(11px, calc(12 * var(--u)));
+}
+
+.gear-compare-row--solo b {
+  color: #00f0ff;
+}
+
+.gear-solo-cta {
+  width: 100%;
+  min-height: 38px;
+  font-size: max(12px, calc(13 * var(--u)));
 }
 
 .gear-card__art--suit {
