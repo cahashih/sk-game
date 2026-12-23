@@ -544,21 +544,24 @@ export async function createSkatingServer(opts: ServerOptions = {}) {
             .get(auth.userId) as { rev: number; updated_at: number; payload_json: string } | undefined;
 
           ensureUserRow(auth.userId, auth.platform, 'Skater', null);
+          const forceReplace = body.forceReplace === true;
           let finalState: CareerState = clientState;
           let nextRev = 1;
           let merged = false;
           if (existing) {
-            const serverState = safeParseJson<CareerState>(existing.payload_json);
-            if (serverState) {
-              // Active PUT represents an explicit client edit; clamp timestamp so
-              // client clock lag cannot revert equippedGear or user selections.
-              finalState = mergeCareerStates(
-                serverState,
-                clientState,
-                existing.updated_at,
-                Math.max(existing.updated_at, clientUpdatedAt)
-              );
-              merged = true;
+            if (!forceReplace) {
+              const serverState = safeParseJson<CareerState>(existing.payload_json);
+              if (serverState) {
+                // Active PUT represents an explicit client edit; clamp timestamp so
+                // client clock lag cannot revert equippedGear or user selections.
+                finalState = mergeCareerStates(
+                  serverState,
+                  clientState,
+                  existing.updated_at,
+                  Math.max(existing.updated_at, clientUpdatedAt)
+                );
+                merged = true;
+              }
             }
             nextRev = existing.rev + 1;
             dbCtx.db

@@ -597,8 +597,9 @@
     font-size: 11px;
   }
   .dir-row__btn {
-    min-width: 50px;
-    padding: 3px 6px;
-    font-size: 10px;
+    min-width: 56px;
+    min-height: 36px;
+    padding: 4px 8px;
+    font-size: 10.5px;
   }
 }

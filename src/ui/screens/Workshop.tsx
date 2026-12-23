@@ -175,6 +175,7 @@ export function Workshop({
               type="button"
               data-testid="btn-sharpen-blades"
               className="gbtn gbtn--green work-sharpen"
+              disabled={sharpness >= 100 || career.coins < SHARPEN_COST_COINS}
               onClick={() => {
                 soundEngine.unlock();
                 const res = sharpenBlades();
@@ -182,18 +183,23 @@ export function Workshop({
               }}
             >
               <ArtIcon src={ART.sharpeningStone} alt="" className="gbtn__art" />
-              {t(lang, 'workshop.sharpenBtn', { coins: SHARPEN_COST_COINS })}
+              {sharpness >= 100
+                ? t(lang, 'workshop.alreadySharpBtn')
+                : t(lang, 'workshop.sharpenBtn', { coins: SHARPEN_COST_COINS })}
             </button>
             <button
               type="button"
               data-testid="btn-emergency-sharpen"
               className="gbtn gbtn--gold gbtn--sm"
+              disabled={sharpness >= 100 && career.emergencySharpenCharges > 0}
               onClick={() => {
                 soundEngine.unlock();
                 void claimRewarded('emergency_sharpen');
               }}
             >
-              {t(lang, 'workshop.emergencyBtn')}
+              {sharpness >= 100 && career.emergencySharpenCharges > 0
+                ? t(lang, 'workshop.emergencyChargeActive')
+                : t(lang, 'workshop.emergencyBtn')}
             </button>
           </div>
           {previewItem.id === 'blades_t1_steel' && (
@@ -220,9 +226,14 @@ export function Workshop({
             <span>
               {t(lang, 'workshop.bladeBend')}
               <small className="bend-group__cost tabular-nums">
-                {freeTuning
-                  ? t(lang, 'common.free')
-                  : t(lang, 'workshop.tuneCost', { coins: BEND_TUNE_COST_COINS })}
+                {freeTuning ? (
+                  t(lang, 'common.free')
+                ) : (
+                  <span className="bend-cost-coin">
+                    <ArtIcon src={ART.icon('coins')} alt="" className="bend-cost-coin__art" />
+                    {BEND_TUNE_COST_COINS}
+                  </span>
+                )}
               </small>
             </span>
             <small className={matched ? 'is-ok' : 'is-warn'}>
@@ -243,6 +254,7 @@ export function Workshop({
                   className={`bend-btn${active ? ' is-active' : ''}`}
                   data-testid={`bend-btn-${bend}`}
                   aria-pressed={active}
+                  disabled={active}
                   onClick={() => {
                     soundEngine.unlock();
                     const res = tuneBladeBend(bend);

@@ -1,4 +1,4 @@
-import { Cloud, CloudOff, RefreshCw, Settings } from 'lucide-react';
+import { Cloud, CloudOff, HelpCircle, RefreshCw, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
 import { t, type SupportedLang } from '../../i18n';
@@ -21,8 +21,10 @@ interface HeaderProps {
   portrait: string;
   onOpenCareer?: () => void;
   onOpenEvsk?: () => void;
+  onOpenTraining?: () => void;
   onOpenLeaderboards: () => void;
   onOpenCoaches: () => void;
+  onOpenHowToPlay?: () => void;
 }
 
 const LANG_OPTIONS: readonly SupportedLang[] = ['ru', 'en', 'tr'];
@@ -32,8 +34,10 @@ export function CampusHeader({
   portrait,
   onOpenCareer,
   onOpenEvsk,
+  onOpenTraining,
   onOpenLeaderboards,
   onOpenCoaches,
+  onOpenHowToPlay,
 }: HeaderProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const setLanguage = useGameStore((s) => s.setLanguage);
@@ -46,9 +50,22 @@ export function CampusHeader({
         <AvatarButton portrait={portrait} caption={t(lang, 'nav.career')} onOpen={onOpenCareer} />
         <RankShieldButton testId="nav-evsk" onOpen={onOpenEvsk} />
         <CoinsPill />
-        <EnergyPill />
+        <EnergyPill onOpenTraining={onOpenTraining} />
       </div>
       <div className="hub-rounds">
+        {onOpenTraining && (
+          <button
+            type="button"
+            className="round-btn round-btn--training"
+            data-testid="nav-training"
+            aria-label={t(lang, 'nav.training')}
+            title={t(lang, 'nav.training')}
+            onClick={click(onOpenTraining)}
+          >
+            <ArtIcon src={ART.icon('energy')} alt="" className="round-btn__art" />
+            <span className="round-btn__text">{t(lang, 'nav.training')}</span>
+          </button>
+        )}
         <button
           type="button"
           className="round-btn round-btn--coaches"
@@ -71,6 +88,18 @@ export function CampusHeader({
           <ArtIcon src={ART.icon('trophy')} alt="" className="round-btn__art" />
           <span className="round-btn__text">{t(lang, 'nav.leaderboards')}</span>
         </button>
+        {onOpenHowToPlay && (
+          <button
+            type="button"
+            className="round-btn round-btn--help"
+            data-testid="hub-help-btn"
+            aria-label={t(lang, 'howto.buttonLabel')}
+            title={t(lang, 'howto.buttonLabel')}
+            onClick={click(onOpenHowToPlay)}
+          >
+            <HelpCircle strokeWidth={2.5} />
+          </button>
+        )}
         <MuteButton />
         <button
           type="button"

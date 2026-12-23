@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Camera, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Camera, HelpCircle, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { t } from '../../i18n';
 import { cameraLabels } from './cameraOptions';
 
@@ -78,8 +78,17 @@ export function PauseDialog({
   soundMuted,
   onExitRace,
   isLiveOnline = false,
+  sessionKind,
+  onOpenHowToPlay,
   children,
-}: Props & { isLiveOnline?: boolean; children?: ReactNode }) {
+}: Props & {
+  isLiveOnline?: boolean;
+  sessionKind?: 'regular' | 'event_warmup' | 'event_official';
+  onOpenHowToPlay?: () => void;
+  children?: ReactNode;
+}) {
+  const [confirmForfeit, setConfirmForfeit] = useState(false);
+  const isOfficialEvent = sessionKind === 'event_official';
   return (
     <div
       className="race-pause"
@@ -105,6 +114,17 @@ export function PauseDialog({
           <Play size={16} />
           {t(lang, 'common.resume')}
         </button>
+        {onOpenHowToPlay && (
+          <button
+            type="button"
+            className="gbtn gbtn--glass"
+            data-testid="btn-pause-howto"
+            onClick={onOpenHowToPlay}
+          >
+            <HelpCircle size={16} />
+            {t(lang, 'howto.buttonLabel')}
+          </button>
+        )}
         <button
           type="button"
           className="gbtn gbtn--glass"
@@ -114,14 +134,45 @@ export function PauseDialog({
           {soundMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           {soundMuted ? t(lang, 'common.soundOff') : t(lang, 'common.soundOn')}
         </button>
-        <button
-          type="button"
-          className="gbtn gbtn--red"
-          data-testid="btn-race-exit"
-          onClick={onExitRace}
-        >
-          {t(lang, 'race.exitRace')}
-        </button>
+        {isOfficialEvent && confirmForfeit ? (
+          <div className="race-pause__forfeit" data-testid="pause-forfeit-confirm">
+            <p className="race-pause__notice race-pause__notice--warn">
+              {t(lang, 'events.forfeitExitWarn')}
+            </p>
+            <div className="race-pause__forfeit-actions">
+              <button
+                type="button"
+                className="gbtn gbtn--red gbtn--sm"
+                data-testid="btn-race-exit-confirm"
+                onClick={onExitRace}
+              >
+                {t(lang, 'events.confirmExitBtn')}
+              </button>
+              <button
+                type="button"
+                className="gbtn gbtn--glass gbtn--sm"
+                onClick={() => setConfirmForfeit(false)}
+              >
+                {t(lang, 'common.cancel')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="gbtn gbtn--red"
+            data-testid="btn-race-exit"
+            onClick={() => {
+              if (isOfficialEvent) {
+                setConfirmForfeit(true);
+              } else {
+                onExitRace();
+              }
+            }}
+          >
+            {t(lang, 'race.exitRace')}
+          </button>
+        )}
       </div>
     </div>
   );

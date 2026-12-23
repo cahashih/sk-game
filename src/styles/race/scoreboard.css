@@ -380,6 +380,11 @@
   font-size: clamp(11px, 0.88vw, 14px);
   color: #c7e0f7;
 }
+.race-hud__status .hud-chip--beginner {
+  color: #ecfeff;
+  border-color: #22d3ee;
+  background: linear-gradient(180deg, rgba(14, 116, 144, 0.92), rgba(8, 51, 68, 0.94));
+}
 .race-hud__status .hud-chip--corridor.is-active {
   color: #ffdc94;
 }

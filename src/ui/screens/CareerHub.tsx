@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   Cloud,
   CloudOff,
@@ -85,6 +86,16 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
   const eventTrophies = career.eventTrophies ?? [];
 
   const lang = career.lang;
+  const [nameDraft, setNameDraft] = useState(career.playerName);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    setNameDraft(career.playerName);
+  }, [career.playerName]);
+
+  const commitName = () => {
+    setPlayerName(nameDraft);
+  };
   const effectiveStats = getEffectiveAthleteStats(career);
   const headCoach = getCoachById(career.activeCoachId);
   const assistantCoach =
@@ -119,9 +130,15 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
                 id="career-player-name"
                 data-testid="input-player-name"
                 className="text-input"
-                value={career.playerName}
+                value={nameDraft}
                 maxLength={24}
-                onChange={(e) => setPlayerName(e.target.value)}
+                onChange={(e) => setNameDraft(e.target.value)}
+                onBlur={commitName}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.currentTarget.blur();
+                  }
+                }}
               />
               <div className="career-id__chips">
                 <span className="chip chip--rank tabular-nums" data-testid="career-rating">
@@ -378,19 +395,48 @@ export function CareerHub({ onOpenWorkshop, onOpenCoaches, onBack, onOpenEvsk }:
               {t(lang, 'cloud.syncNow')}
             </button>
           </div>
-          <button
-            type="button"
-            className="gbtn gbtn--red gbtn--sm career-reset"
-            data-testid="btn-reset-career"
-            onClick={() => {
-              soundEngine.unlock();
-              soundEngine.playUiClick();
-              resetCareer();
-            }}
-          >
-            <RotateCcw strokeWidth={3} />
-            {t(lang, 'common.resetCareer')}
-          </button>
+          {confirmReset ? (
+            <div className="career-reset-confirm" data-testid="career-reset-confirm" role="alert">
+              <span>{t(lang, 'career.resetConfirmText')}</span>
+              <div className="career-reset-confirm__btns">
+                <button
+                  type="button"
+                  className="gbtn gbtn--red gbtn--sm"
+                  data-testid="btn-reset-career-confirm"
+                  onClick={() => {
+                    soundEngine.unlock();
+                    soundEngine.playUiClick();
+                    setConfirmReset(false);
+                    resetCareer();
+                  }}
+                >
+                  {t(lang, 'career.resetConfirmYes')}
+                </button>
+                <button
+                  type="button"
+                  className="gbtn gbtn--glass gbtn--sm"
+                  data-testid="btn-reset-career-cancel"
+                  onClick={() => setConfirmReset(false)}
+                >
+                  {t(lang, 'common.cancel')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="gbtn gbtn--red gbtn--sm career-reset"
+              data-testid="btn-reset-career"
+              onClick={() => {
+                soundEngine.unlock();
+                soundEngine.playUiClick();
+                setConfirmReset(true);
+              }}
+            >
+              <RotateCcw strokeWidth={3} />
+              {t(lang, 'common.resetCareer')}
+            </button>
+          )}
         </div>
       </section>
     </ScreenFrame>

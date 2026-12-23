@@ -35,6 +35,7 @@ export interface RaceSetupModalProps {
   /** leave for the arenas map. */
   onChangeStadium: () => void;
   customInput: string;
+  customTrackMode?: boolean;
   isCustomInputInvalid: boolean;
   onSelectTrackPreset: (value: number | 'custom') => void;
   onCustomInputChange: (raw: string) => void;
@@ -69,6 +70,7 @@ export function RaceSetupModal({
   onStart,
   onChangeStadium,
   customInput,
+  customTrackMode = false,
   isCustomInputInvalid,
   onSelectTrackPreset,
   onCustomInputChange,
@@ -96,7 +98,7 @@ export function RaceSetupModal({
   const isExhibition = !distCfg.officialEvskCategories.includes(career.category);
   const trackLengthM = Math.round(career.selectedTrackLengthM);
   const isCustomLength = !TRACK_PRESETS.some((preset) => preset.lengthM === trackLengthM);
-  const showCustomField = isCustomLength || isCustomInputInvalid;
+  const showCustomField = Boolean(customTrackMode) || isCustomLength || isCustomInputInvalid;
   const stadiumUnlocked = career.unlockedStadiumIds.includes(stadium.id);
   const photoSrc = arenaMediaUrl(
     photoFailed ? stadium.media.fallbackSvgPath : stadium.media.localPath
@@ -283,9 +285,9 @@ export function RaceSetupModal({
                 })}
                 <button
                   type="button"
-                  className={`tile tile--oval${isCustomLength ? ' is-active' : ''}`}
+                  className={`tile tile--oval${showCustomField ? ' is-active' : ''}`}
                   data-testid="track-preset-custom"
-                  aria-pressed={isCustomLength}
+                  aria-pressed={showCustomField}
                   onClick={click(() => {
                     onSelectTrackPreset('custom');
                     window.setTimeout(() => customInputRef.current?.focus(), 30);
@@ -303,7 +305,7 @@ export function RaceSetupModal({
                   <input
                     ref={customInputRef}
                     id="custom-track-input"
-                    data-testid="custom-track-input"
+                    data-testid="input-custom-track-length"
                     className="num-input"
                     type="number"
                     inputMode="numeric"

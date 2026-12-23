@@ -115,7 +115,7 @@ export const INITIAL_STAT_XP: Record<AthleteStatKey, number> = {
 };
 
 /** Keeps the player's coin balance topped up to a JSON-safe sentinel value. */
-export const INFINITE_COINS = true;
+export const INFINITE_COINS = false;
 export const INFINITE_COINS_AMOUNT = 999_999_999;
 
 export function createInitialCareerState(): CareerState {

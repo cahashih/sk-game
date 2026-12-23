@@ -13,7 +13,8 @@
 }
 
 .events-header-tabs .filter-pill {
-  min-height: 32px;
+  min-height: 38px;
+  padding-inline: 12px;
 }
 
 .events-grid {

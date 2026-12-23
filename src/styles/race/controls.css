@@ -532,6 +532,42 @@
   color: #ffd296;
 }
 
+.race-action.is-prestart {
+  background: linear-gradient(180deg, #92400e 0%, #451a03 100%);
+  border-color: #fbbf24;
+  color: #fef3c7;
+}
+.race-action.is-prestart .cockpit-paddle__led {
+  background: #fbbf24;
+  box-shadow: 0 0 8px #f59e0b;
+}
+.race-action.is-yield {
+  animation: swap-glow 0.85s ease-in-out infinite;
+  background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+  border-color: #fde68a;
+  color: #fffbeb;
+}
+.race-action.is-yield .cockpit-paddle__led {
+  background: #fde047;
+  box-shadow: 0 0 10px #facc15;
+}
+.race-action.is-finish-sprint {
+  background: linear-gradient(180deg, #0e7490 0%, #155e75 100%);
+  border-color: #67e8f9;
+  color: #ecfeff;
+}
+.cockpit-keycap {
+  padding: 2px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(2, 6, 23, 0.55);
+  color: rgba(226, 232, 240, 0.9);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
 .turn-time {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -623,7 +659,7 @@
     --pad: 12px;
   }
   .throttle-rail {
-    height: 32px;
+    height: 40px;
   }
   .throttle-slot {
     height: 14px;
@@ -632,20 +668,25 @@
     gap: 2px;
   }
   .throttle-knob {
-    width: 24px;
-    height: 26px;
+    width: 26px;
+    height: 28px;
   }
   .throttle-knob__grip,
   .throttle-knob__led {
     width: 13px;
   }
   .throttle-scale {
-    height: 22px;
+    height: 30px;
   }
   .throttle-tick {
-    top: -2px;
-    font-size: 10px;
-    padding: 4px 5px;
+    top: 0;
+    min-width: 34px;
+    min-height: 30px;
+    font-size: 11px;
+    padding: 6px 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   [data-layout='deck'] .race-panel {
     bottom: calc(var(--b) + 98px);

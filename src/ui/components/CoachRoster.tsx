@@ -95,9 +95,13 @@ export function CoachRoster({ onOpenShop }: { onOpenShop?: () => void }) {
   };
   const step = (d: number) =>
     pick(COACH_LIST[(index + d + COACH_LIST.length) % COACH_LIST.length].id);
-  const confirm = (ok: boolean) => {
-    if (ok) soundEngine.playUiConfirm();
-    setMessage(ok ? '' : t(lang, 'errors.insufficient_coins'));
+  const confirm = (res: { ok: boolean; reason?: string }) => {
+    if (res.ok) {
+      soundEngine.playUiConfirm();
+      setMessage('');
+      return;
+    }
+    setMessage(res.reason ? t(lang, `errors.${res.reason}`) : t(lang, 'errors.unknown'));
   };
   return (
     <div
@@ -208,7 +212,7 @@ export function CoachRoster({ onOpenShop }: { onOpenShop?: () => void }) {
                   data-testid={'hire-coach-' + c.id}
                   onClick={click(() => {
                     pick(c.id);
-                    confirm(hire(c.id).ok);
+                    confirm(hire(c.id));
                   })}
                 >
                   {active ? (
@@ -241,7 +245,7 @@ export function CoachRoster({ onOpenShop }: { onOpenShop?: () => void }) {
                         onOpenShop?.();
                         return;
                       }
-                      confirm(assign(assistant ? null : c.id).ok);
+                      confirm(assign(assistant ? null : c.id));
                     })}
                   >
                     {career.secondCoachSlotUnlocked ? (

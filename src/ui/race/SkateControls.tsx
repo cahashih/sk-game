@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Check, CornerUpLeft, Flame, Gauge, Zap } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Check, CornerUpLeft, Flag, Flame, Gauge, Hourglass, Zap } from 'lucide-react';
 import { useEffect, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { cruisePreset } from '../../engine/powerControl';
 import { STEADY } from '../../config/endurance';
@@ -21,8 +21,11 @@ type Props = Pick<
   | 'powerPct'
   | 'onPowerChange'
   | 'nextFootSide'
+  | 'isMobileViewport'
 > & {
   crossoverActive: boolean;
+  yieldSuggested?: boolean;
+  isFinishingStraight?: boolean;
   swapShortLabel: string;
   team: boolean;
 };
@@ -57,11 +60,16 @@ export function SkateControls({
   paceMode,
   powerPct = POWER[paceMode],
   nextFootSide,
+  isMobileViewport,
   crossoverActive,
+  yieldSuggested = false,
+  isFinishingStraight = false,
   swapShortLabel,
   team,
 }: Props) {
   const { control, phase } = simState;
+  const preStart =
+    phase === 'countdown' || phase === 'marks' || phase === 'ready' || phase === 'hold';
   const racing = phase === 'running' || phase === 'photofinish';
   const starting = control?.starting ?? true;
   const turn = control?.turn ?? 'idle';
@@ -90,24 +98,37 @@ export function SkateControls({
 
   const isSwap = actionContext === 'swap';
   const isStart = actionContext === 'start';
+  const isFinishSprint = racing && !isStart && !isSwap && turn === 'idle' && isFinishingStraight;
   const active =
     racing &&
     (isStart
       ? true
       : isSwap
-        ? crossoverActive
+        ? crossoverActive && !yieldSuggested
         : turn === 'open' && (control?.seconds ?? 0) >= TURN.lateSec);
 
-  const actionLabel = isStart
-    ? t(lang, 'race.startAction')
-    : isSwap
-      ? swapShortLabel
-      : t(lang, 'race.turnAction');
-  const actionAriaLabel = isStart
-    ? t(lang, 'race.startAction')
-    : isSwap
-      ? t(lang, team ? 'race.rotateLead' : 'race.swapLane')
-      : t(lang, 'race.turnAction');
+  const actionLabel = preStart
+    ? t(lang, 'race.waitGun')
+    : isStart
+      ? t(lang, 'race.tapStartAction')
+      : isSwap
+        ? yieldSuggested
+          ? t(lang, 'race.yieldBtn')
+          : swapShortLabel
+        : isFinishSprint
+          ? t(lang, 'race.finishSprint')
+          : t(lang, 'race.turnAction');
+  const actionAriaLabel = preStart
+    ? t(lang, 'race.waitGun')
+    : isStart
+      ? t(lang, 'race.tapStartAction')
+      : isSwap
+        ? yieldSuggested
+          ? t(lang, 'race.yieldCue')
+          : t(lang, team ? 'race.rotateLead' : 'race.swapLane')
+        : isFinishSprint
+          ? t(lang, 'race.finishSprint')
+          : t(lang, 'race.turnAction');
 
   const triggerAction = () => {
     if (isSwap) onSwapLane();
@@ -365,7 +386,7 @@ export function SkateControls({
           </span>
           <span className="boost-lever__meta">
             <strong>{boostDanger ? t(lang, 'race.boostRisk') : t(lang, 'race.boost')}</strong>
-            <small>{t(lang, 'race.boostHold')}</small>
+            <small>{isMobileViewport ? t(lang, 'race.boostHold') : t(lang, 'race.keyShift')}</small>
           </span>
         </button>
 
@@ -373,8 +394,11 @@ export function SkateControls({
           type="button"
           className={
             'cockpit-paddle race-action' +
-            (isSwap && crossoverActive ? ' is-glowing' : '') +
-            (!isStart && !isSwap && turn === 'idle' ? ' is-standby' : '')
+            (preStart ? ' is-prestart' : '') +
+            (isSwap && crossoverActive && !yieldSuggested ? ' is-glowing' : '') +
+            (isSwap && yieldSuggested ? ' is-yield' : '') +
+            (isFinishSprint ? ' is-finish-sprint' : '') +
+            (!preStart && !isStart && !isSwap && !isFinishSprint && turn === 'idle' ? ' is-standby' : '')
           }
           data-testid="btn-rhythm-push"
           data-context={actionContext}
@@ -382,6 +406,8 @@ export function SkateControls({
           data-line={player.turnLine}
           data-next={nextFootSide === 'L'}
           data-starting={starting}
+          data-prestart={String(preStart)}
+          data-yield={String(isSwap && yieldSuggested)}
           data-active={active}
           disabled={disabled}
           aria-label={actionAriaLabel}
@@ -398,10 +424,14 @@ export function SkateControls({
             data-testid={isSwap ? 'btn-lane-swap' : 'btn-rhythm-push-alt'}
             data-next={nextFootSide === 'R'}
           >
-            {isStart ? (
+            {preStart ? (
+              <Hourglass size={22} />
+            ) : isStart ? (
               <Zap size={22} />
             ) : isSwap ? (
-              <ArrowLeftRight size={22} />
+              yieldSuggested ? <AlertTriangle size={22} /> : <ArrowLeftRight size={22} />
+            ) : isFinishSprint ? (
+              <Flag size={22} />
             ) : turn === 'locked' && player.turnLine === 'clean' ? (
               <Check size={22} />
             ) : (
@@ -411,6 +441,11 @@ export function SkateControls({
               {actionLabel}
               {isStart && racing && ' ' + (control?.taps ?? 0) + '/' + POWER.launchTaps}
             </span>
+            {!isMobileViewport && !preStart && (
+              <kbd className="cockpit-keycap">
+                {isSwap ? t(lang, 'race.keySpaceOrX') : t(lang, 'race.keySpace')}
+              </kbd>
+            )}
           </span>
           {!isSwap && approach && (
             <b className="turn-time tabular-nums">

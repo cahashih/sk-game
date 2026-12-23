@@ -10,6 +10,7 @@ import {
 import { create } from 'zustand';
 import { soundEngine } from '../audio/SoundEngine';
 import { DISTANCES_CONFIG } from '../config/distances';
+import { t } from '../i18n';
 import { HOME_RINK } from '../config/stadiums';
 import { createHomeCareer, INFINITE_COINS, INFINITE_COINS_AMOUNT } from '../config/athlete';
 import {
@@ -136,7 +137,7 @@ export interface GameStoreState {
 
   hydrate: (platform?: PlatformServiceLike) => Promise<void>;
   persist: (flush?: boolean) => Promise<boolean>;
-  syncCloudNow: () => Promise<boolean>;
+  syncCloudNow: (forceReplace?: boolean) => Promise<boolean>;
   refreshEvents: () => Promise<EventsCatalogPayload | null>;
   refreshOnlineStatus: () => Promise<number>;
   setOnlineMatchmakingEnabled: (enabled: boolean) => void;
@@ -210,6 +211,16 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
   let localMutationSeq = 0;
   let cloudSyncInFlight = false;
   let cloudSyncPending = false;
+  let cloudForceReplacePending = false;
+  let lastPreDqSnapshot: Pick<
+    CareerState,
+    | 'fatigue'
+    | 'bladeSharpnessPct'
+    | 'emergencySharpenCharges'
+    | 'coachContractRacesLeft'
+    | 'activeCoachId'
+    | 'day'
+  > | null = null;
 
   return create<GameStoreState>((set, get) => {
     const scheduleCloudSync = (flush = false) => {
@@ -266,7 +277,7 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
       cloudUserId: null,
       eventsCatalog: null,
       activeRaceSession: null,
-      onlineMatchmakingEnabled: true,
+      onlineMatchmakingEnabled: false,
       onlinePlayersCount: 0,
 
       hydrate: async (customPlatform?: PlatformServiceLike) => {
@@ -386,13 +397,15 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
         return saved;
       },
 
-      syncCloudNow: async () => {
+      syncCloudNow: async (forceReplace = false) => {
         if (typeof window === 'undefined' || import.meta.env.MODE === 'test') return false;
         if (cloudSyncInFlight) {
           cloudSyncPending = true;
+          if (forceReplace) cloudForceReplacePending = true;
           return true;
         }
         cloudSyncInFlight = true;
+        const doForceReplace = forceReplace;
         try {
           if (!get().cloudUserId) {
             const sp = new URLSearchParams(window.location.search || '');
@@ -408,7 +421,11 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
           }
           set({ cloudSyncStatus: 'syncing' });
           const seqAtSend = localMutationSeq;
-          const res = await backendClient.putCloudSave(get().career, lastLocalSaveAt || Date.now());
+          const res = await backendClient.putCloudSave(
+            get().career,
+            lastLocalSaveAt || Date.now(),
+            doForceReplace
+          );
           if (!res.ok || !res.state) {
             set({ cloudSyncStatus: 'offline' });
             return false;
@@ -416,10 +433,10 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
           // If the player edited gear or selections while this PUT was in flight,
           // keep current local selections and queue a follow-up PUT instead of clobbering.
           const resolvedState =
-            localMutationSeq !== seqAtSend
+            !doForceReplace && localMutationSeq !== seqAtSend
               ? mergeCareerStates(res.state, get().career, 0, 1)
               : res.state;
-          if (localMutationSeq !== seqAtSend) {
+          if (!doForceReplace && localMutationSeq !== seqAtSend) {
             cloudSyncPending = true;
           }
           const nextCareer: CareerState = {
@@ -438,8 +455,14 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
         } finally {
           cloudSyncInFlight = false;
           if (cloudSyncPending) {
+            const pendingForce = cloudForceReplacePending;
             cloudSyncPending = false;
-            scheduleCloudSync(false);
+            cloudForceReplacePending = false;
+            if (pendingForce) {
+              void get().syncCloudNow(true);
+            } else {
+              scheduleCloudSync(false);
+            }
           }
         }
       },
@@ -646,7 +669,8 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
       },
 
       setPlayerName: (name) => {
-        const clean = name.trim().slice(0, 24) || 'Skater';
+        const fallback = t(get().career.lang, 'common.defaultSkaterName');
+        const clean = name.trim().slice(0, 24) || fallback;
         set((state) => ({
           career: { ...state.career, playerName: clean },
         }));
@@ -672,8 +696,21 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
       },
 
       recordRaceResult: (outcome) => {
-        const res = applyRaceResult(get().career, outcome);
+        const before = get().career;
+        const res = applyRaceResult(before, outcome);
         const extra = res.extra!;
+        if (outcome.disqualified && !outcome.isWarmup) {
+          lastPreDqSnapshot = {
+            fatigue: before.fatigue,
+            bladeSharpnessPct: before.bladeSharpnessPct,
+            emergencySharpenCharges: before.emergencySharpenCharges,
+            coachContractRacesLeft: before.coachContractRacesLeft,
+            activeCoachId: before.activeCoachId,
+            day: before.day,
+          };
+        } else {
+          lastPreDqSnapshot = null;
+        }
         set({
           career: res.state,
           highFatigueWarning: extra.highFatigueWarning,
@@ -692,16 +729,6 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
           },
         });
         void get().persist();
-
-        if (!outcome.disqualified && outcome.finishTimeSec != null && outcome.finishTimeSec > 0) {
-          void activePlatform
-            .submitLeaderboard(
-              outcome.stadiumId,
-              outcome.distanceId,
-              Math.round(outcome.finishTimeSec * 1000)
-            )
-            .catch(() => {});
-        }
         return res;
       },
 
@@ -742,6 +769,16 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
       },
 
       claimRewarded: async (placement) => {
+        if (placement === 'instant_recovery' && get().career.fatigue <= 0) {
+          return false;
+        }
+        if (placement === 'double_coins') {
+          const prevSummary = get().lastRaceSummary;
+          if (prevSummary && prevSummary.coinsEarned > 0 && prevSummary.doubleCoinsClaimed) {
+            return false;
+          }
+        }
+
         const res = await activePlatform.showRewarded(placement, get().career.lang);
         if (!res.rewarded) return false;
 
@@ -764,7 +801,7 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
 
         if (placement === 'double_coins') {
           const summary = get().lastRaceSummary;
-          if (summary) {
+          if (summary && summary.coinsEarned > 0) {
             if (summary.doubleCoinsClaimed) {
               return false;
             }
@@ -791,6 +828,29 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
         }
 
         if (placement === 'false_start_retry') {
+          if (lastPreDqSnapshot) {
+            const snap = lastPreDqSnapshot;
+            lastPreDqSnapshot = null;
+            set((state) => ({
+              career: {
+                ...state.career,
+                fatigue: Math.min(state.career.fatigue, snap.fatigue),
+                bladeSharpnessPct: Math.max(state.career.bladeSharpnessPct, snap.bladeSharpnessPct),
+                emergencySharpenCharges: Math.max(
+                  state.career.emergencySharpenCharges,
+                  snap.emergencySharpenCharges
+                ),
+                coachContractRacesLeft: Math.max(
+                  state.career.coachContractRacesLeft,
+                  snap.coachContractRacesLeft
+                ),
+                activeCoachId: snap.activeCoachId,
+                day: Math.min(state.career.day, snap.day),
+              },
+              highFatigueWarning: isHighFatigue(Math.min(get().career.fatigue, snap.fatigue)),
+            }));
+            void get().persist();
+          }
           return true;
         }
 
@@ -812,6 +872,12 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
 
       resetCareer: () => {
         const fresh = createHomeCareer();
+        if (cloudSyncTimer) {
+          clearTimeout(cloudSyncTimer);
+          cloudSyncTimer = null;
+        }
+        localMutationSeq += 1;
+        lastLocalSaveAt = Date.now();
         activePlatform.setNoAds(false);
         activePlatform.getBridge().audioGuard.setUserMuted(fresh.soundMuted);
         set({
@@ -821,7 +887,8 @@ export function createGameStore(initialPlatform: PlatformServiceLike = platformS
           lastErrorKey: null,
           effectiveMuted: activePlatform.getBridge().audioGuard.isEffectivelyMuted(),
         });
-        void get().persist(true);
+        void activePlatform.saveCareer(fresh, true);
+        void get().syncCloudNow(true);
       },
 
       clearError: () => {

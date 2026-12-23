@@ -1,5 +1,5 @@
 import { heroPath } from '../../config/appearance';
-import { Home, RotateCcw, Send, Share2 } from 'lucide-react';
+import { Home, RotateCcw, Send, Share2, Sparkles } from 'lucide-react';
 import { INFINITE_COINS } from '../../config/athlete';
 import { CROSSOVER_OBSTRUCTION_PENALTY_SEC } from '../../config/balance';
 import { DISTANCES_CONFIG } from '../../config/distances';
@@ -298,8 +298,16 @@ export function ResultsScreen({
   const heroBase = heroPath(simState.category, player?.faceId ?? career.faces?.[simState.category]);
   const { src: heroSrc, tinted: heroTinted } = useEquippedHeroSrc(heroBase, career.equippedGear);
 
+  const isPendingOnline = isLiveOnlineRace && !onlineAllFinished;
+  const dqShort = t(lang, 'race.dqShort');
+  const nominalM =
+    simState.category === 'men' ? distCfg.nominalMetersMen : distCfg.nominalMetersWomen;
+  const openingSegmentM =
+    lapLengthM > 0 ? Math.round(nominalM - Math.floor(nominalM / lapLengthM) * lapLengthM) : 0;
+  const hasOpeningSplit = openingSegmentM > 20 && openingSegmentM < lapLengthM - 20;
+
   return (
-    <div className={`results${isDq || !won ? ' results--lost' : ''}`} data-testid="results-screen">
+    <div className={`results${isDq || (!won && !isPendingOnline) ? ' results--lost' : ''}`} data-testid="results-screen">
       <picture className="results__bg">
         <img
           src={ART.backgrounds.finishIce}
@@ -336,7 +344,7 @@ export function ResultsScreen({
         )}
 
         <div className={`results__time tabular-nums${isDq ? ' results__time--dq' : ''}`} data-testid="finish-time-value">
-          {isDq || finishTimeSec == null ? 'DQ' : formatRaceTime(finishTimeSec)}
+          {isDq || finishTimeSec == null ? dqShort : formatRaceTime(finishTimeSec)}
         </div>
 
         <div className="results__venue tabular-nums">
@@ -353,7 +361,7 @@ export function ResultsScreen({
             data-testid="race-phase"
             data-phase={simState.phase}
           >
-            {isDq ? 'DQ' : t(lang, 'race.finishTitle')}
+            {isDq ? dqShort : t(lang, 'race.finishTitle')}
           </span>
           {!isDq && place > 0 && (simState.distanceId === 'mass_start' || simState.distanceId === 'team_pursuit' || !won) && (
             <span className="hud-chip">
@@ -405,7 +413,7 @@ export function ResultsScreen({
               {onlineStandings.map((row) => {
                 const isMe = row === selfOnlineRow;
                 const rankBadge = row.disqualified
-                  ? 'DQ'
+                  ? dqShort
                   : !row.finished && !row.disconnected
                     ? '…'
                     : row.rank > 0
@@ -517,8 +525,10 @@ export function ResultsScreen({
                   <ArtIcon src={ART.evskShield(nextRankMeta.id)} />
                   {evsk?.deltaToNextSec != null && (
                     <span className="results__progress-delta tabular-nums">
-                      +{evsk.deltaToNextSec.toFixed(2)}
-                      {t(lang, 'common.secondsShort')}
+                      {t(lang, 'results.nextRankShort', {
+                        rank: t(lang, nextRankMeta.shortKey),
+                        sec: evsk.deltaToNextSec.toFixed(2),
+                      })}
                     </span>
                   )}
                 </span>
@@ -535,7 +545,7 @@ export function ResultsScreen({
             </span>
             <span className="results__chip results__chip--rating tabular-nums">
               <ArtIcon src={ART.icon('trophy')} />
-              +{summary.ratingEarned}
+              +{summary.ratingEarned} {t(lang, 'results.ratingUnit')}
             </span>
             {medal && (
               <span className="results__chip results__chip--medal tabular-nums">
@@ -552,11 +562,19 @@ export function ResultsScreen({
               {splits.map((cumSec, idx) => {
                 const prevSec = idx > 0 ? splits[idx - 1] : 0;
                 const lapDur = Math.max(0, cumSec - prevSec);
+                const chipText =
+                  idx === 0 && hasOpeningSplit
+                    ? t(lang, 'results.openingSplitChip', {
+                        m: openingSegmentM,
+                        sec: lapDur.toFixed(2),
+                      })
+                    : t(lang, 'results.splitChip', {
+                        lap: hasOpeningSplit ? idx : idx + 1,
+                        sec: lapDur.toFixed(2),
+                      });
                 return (
                   <tr key={idx} data-testid={`split-row-${idx + 1}`} title={formatRaceTime(cumSec)}>
-                    <td className="tabular-nums">
-                      {t(lang, 'results.splitChip', { lap: idx + 1, sec: lapDur.toFixed(2) })}
-                    </td>
+                    <td className="tabular-nums">{chipText}</td>
                   </tr>
                 );
               })}
@@ -587,19 +605,7 @@ export function ResultsScreen({
 
         <div className="results__actions">
           <div className="results__actions-primary">
-            {isDq && !isOfficialEvent ? (
-              <button
-                type="button"
-                data-testid="btn-retry-rewarded"
-                className="gbtn gbtn--gold gbtn--lg"
-                aria-label={t(lang, 'race.rewardedRetry')}
-                title={t(lang, 'race.rewardedRetry')}
-                onClick={handleRetryDq}
-              >
-                <RotateCcw size={18} />
-                {t(lang, 'results.retryShort')}
-              </button>
-            ) : isOfficialEvent ? (
+            {isOfficialEvent ? (
               <button
                 type="button"
                 data-testid="btn-open-events"
@@ -615,6 +621,7 @@ export function ResultsScreen({
                 className="gbtn gbtn--green gbtn--lg"
                 onClick={() => handleContinueWithInterstitial(onRaceAgain)}
               >
+                <RotateCcw size={18} />
                 {isWarmupEvent ? t(lang, 'events.warmupAgain') : t(lang, 'race.raceAgain')}
               </button>
             )}
@@ -631,6 +638,22 @@ export function ResultsScreen({
               {t(lang, 'results.baseShort')}
             </button>
           </div>
+
+          {isDq && !isOfficialEvent && (
+            <div className="results__actions-secondary">
+              <button
+                type="button"
+                data-testid="btn-retry-rewarded"
+                className="gbtn gbtn--gold gbtn--sm"
+                aria-label={t(lang, 'race.rewardedRetry')}
+                title={t(lang, 'race.rewardedRetry')}
+                onClick={handleRetryDq}
+              >
+                <Sparkles size={15} />
+                {t(lang, 'results.retryAdBonus')}
+              </button>
+            </div>
+          )}
 
           {!isDq && (
             <div className="results__actions-secondary">

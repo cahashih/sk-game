@@ -13,6 +13,7 @@ import { POWER } from '../../config/raceControl';
 import { cruisePreset, normalizePower, powerMode } from '../../engine/powerControl';
 import { recordGhostStep, type GhostBuffer } from '../../engine/ghostRecorder';
 import { stepRaceSimulation } from '../../engine/raceSimulation';
+import { cyclicSDistance, isInCrossoverZone } from '../../engine/trackGeometry';
 import { t } from '../../i18n';
 import { FinishReplay } from '../../render/finishReplay';
 import { RaceModels } from '../../render/raceModels';
@@ -136,7 +137,9 @@ export function useRaceLoop() {
   }, []);
 
   const swapPendingRef = useRef<boolean>(false);
+  const deferredSwapRef = useRef<boolean>(false);
   const boostHeldRef = useRef<boolean>(false);
+  const preStartHintAtRef = useRef<number>(0);
   const pausedRef = useRef<boolean>(isPaused);
   const simPausedRef = useRef<boolean>(isPaused);
 
@@ -546,8 +549,65 @@ export function useRaceLoop() {
   const swapLane = useCallback(() => {
     if (!ready.current || raceEndedRef.current || pausedRef.current) return;
     soundEngine.unlock();
+    const curr = simRef.current;
+    const player = curr.skaters.find((s) => s.isPlayer);
+    if (
+      player &&
+      curr.mustSwapThisStraight &&
+      player.lane === 'inner' &&
+      isInCrossoverZone(curr.geometry, player.sAlongOval)
+    ) {
+      const outerOpp = curr.skaters.find(
+        (o) =>
+          !o.isGhost &&
+          !o.isPlayer &&
+          o.lane === 'outer' &&
+          o.disqualReason === null &&
+          o.finishTimeSec === null
+      );
+      if (outerOpp) {
+        const remP = Math.max(0, player.targetDistanceM - player.distanceM);
+        const remO = Math.max(0, outerOpp.targetDistanceM - outerOpp.distanceM);
+        const samePass = Math.abs(remP - remO) <= curr.geometry.lapLengthM * 0.45;
+        const gapM = cyclicSDistance(player.sAlongOval, outerOpp.sAlongOval, curr.geometry.lapLengthM);
+        if (samePass && gapM <= 1.65) {
+          deferredSwapRef.current = true;
+          setWarningBanner(t(langRef.current, 'race.yieldQueued'));
+          return;
+        }
+      }
+    }
+    deferredSwapRef.current = false;
     swapPendingRef.current = true;
   }, []);
+  const contextualAction = useCallback(() => {
+    if (!ready.current || raceEndedRef.current || pausedRef.current) return;
+    const curr = simRef.current;
+    const preStart =
+      curr.phase === 'countdown' ||
+      curr.phase === 'marks' ||
+      curr.phase === 'ready' ||
+      curr.phase === 'hold';
+    if (preStart) {
+      const now = performance.now();
+      if (now - preStartHintAtRef.current > 450) {
+        preStartHintAtRef.current = now;
+        setWarningBanner(t(langRef.current, 'race.waitGunHint'));
+      }
+      return;
+    }
+    if (curr.phase !== 'running' && curr.phase !== 'photofinish') return;
+    const player = curr.skaters.find((s) => s.isPlayer) ?? curr.skaters[0];
+    const inCrossover =
+      !curr.control?.starting &&
+      curr.mustSwapThisStraight &&
+      isInCrossoverZone(curr.geometry, player.sAlongOval);
+    if (inCrossover) {
+      swapLane();
+    } else {
+      push();
+    }
+  }, [push, swapLane]);
   const setBoostHeld = useCallback((active: boolean) => {
     if (!active) {
       boostHeldRef.current = false;
@@ -594,7 +654,7 @@ export function useRaceLoop() {
 
       if (e.code === 'Space') {
         e.preventDefault();
-        push();
+        contextualAction();
       } else if (e.code === 'Digit1' || e.code === 'Numpad1') {
         changePace('eco');
       } else if (e.code === 'Digit2' || e.code === 'Numpad2') {
@@ -615,11 +675,9 @@ export function useRaceLoop() {
         return;
       } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') {
         e.preventDefault();
-        push('L');
         steerRef.current = -1;
       } else if (e.code === 'KeyD' || e.code === 'ArrowRight') {
         e.preventDefault();
-        push('R');
         steerRef.current = 1;
       }
     };
@@ -649,7 +707,7 @@ export function useRaceLoop() {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [push, togglePause, changePace, changePower, swapLane, setBoostHeld]);
+  }, [contextualAction, togglePause, changePace, changePower, swapLane, setBoostHeld]);
 
   // Keep live online race advancing smoothly in background tabs when rAF is throttled/paused
   useEffect(() => {
@@ -767,6 +825,38 @@ export function useRaceLoop() {
       const isLiveRace = Boolean(curr.hasLiveHumanPeer || wasLiveOnlineRaceRef.current);
 
       if (!isTerminal) {
+        if (deferredSwapRef.current) {
+          const pNow = curr.skaters.find((s) => s.isPlayer);
+          if (
+            !pNow ||
+            !curr.mustSwapThisStraight ||
+            !isInCrossoverZone(curr.geometry, pNow.sAlongOval)
+          ) {
+            deferredSwapRef.current = false;
+          } else {
+            const outerOpp = curr.skaters.find(
+              (o) =>
+                !o.isGhost &&
+                !o.isPlayer &&
+                o.lane === 'outer' &&
+                o.disqualReason === null &&
+                o.finishTimeSec === null
+            );
+            const remP = Math.max(0, pNow.targetDistanceM - pNow.distanceM);
+            const samePass = outerOpp
+              ? Math.abs(remP - Math.max(0, outerOpp.targetDistanceM - outerOpp.distanceM)) <=
+                curr.geometry.lapLengthM * 0.45
+              : false;
+            const gapM = outerOpp
+              ? cyclicSDistance(pNow.sAlongOval, outerOpp.sAlongOval, curr.geometry.lapLengthM)
+              : Infinity;
+            const distToZoneEnd = curr.geometry.crossoverZone.endS - pNow.sAlongOval;
+            if (!outerOpp || !samePass || gapM > 1.65 || distToZoneEnd <= 10) {
+              swapPendingRef.current = true;
+              deferredSwapRef.current = false;
+            }
+          }
+        }
         const side = pushPendingRef.current;
         const swapped = swapPendingRef.current;
         const baseInput = {
@@ -1029,6 +1119,7 @@ export function useRaceLoop() {
       onPowerChange: changePower,
       onBoostChange: setBoostHeld,
       onPush: push,
+      onCanvasAction: contextualAction,
       onSwapLane: swapLane,
       onPaceChange: (mode: PaceMode) => {
         soundEngine.unlock();

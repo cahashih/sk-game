@@ -341,6 +341,28 @@ describe('LeaderboardService', () => {
     const playerEntry = reloaded.find((e) => e.isCurrentPlayer);
     expect(playerEntry).toBeDefined();
     expect(playerEntry!.timeSec).toBe(39.42);
+
+    const ruEntries = await lb2.getEntries('kolomna_center', '500m', 'men', 'ru');
+    expect(ruEntries.some((e) => e.playerName === 'П. Кулижников')).toBe(true);
+  });
+
+  it('converts native millisecond leaderboard scores by dividing by 1000', async () => {
+    envBackup = backupGlobals();
+    createFakeDomEnv();
+    const fakePlatform = {
+      isMock: () => false,
+      getNativeLeaderboard: async () => [
+        { rank: 1, score: 38450, playerName: 'NativePro', isCurrentPlayer: false },
+      ],
+      submitLeaderboard: async () => {},
+      getBridge: () => ({ storage: new HybridCloudStorage('lb_ms_test') }),
+    } as unknown as PlatformService;
+
+    const lb = new LeaderboardService(new HybridCloudStorage('lb_ms_test'), fakePlatform);
+    const entries = await lb.getEntries('kolomna_center', '500m', 'men', 'en');
+    const native = entries.find((e) => e.playerName === 'NativePro');
+    expect(native).toBeDefined();
+    expect(native!.timeSec).toBe(38.45);
   });
 });
 
@@ -861,5 +883,57 @@ describe('PlatformService (Mock Overlays, Cooldown, No-Ads, Chunked Storage & La
     expect(pauseEvents).toContain(false);
 
     bridge.destroy();
+  });
+
+  it('guards claimRewarded before showing ads and pays fallback coins when summary has 0 coins', async () => {
+    envBackup = backupGlobals();
+    createFakeDomEnv();
+
+    let adCalls = 0;
+    const ps = new PlatformService();
+    const store = createGameStore(ps);
+    await store.getState().hydrate(ps);
+    const origShow = ps.showRewarded.bind(ps);
+    ps.showRewarded = async () => {
+      adCalls += 1;
+      return { rewarded: true };
+    };
+
+    // Fatigue 0 -> instant_recovery skips ad completely
+    expect(await store.getState().claimRewarded('instant_recovery')).toBe(false);
+    expect(adCalls).toBe(0);
+
+    // No prior race summary -> double_coins grants 100 fallback coins
+    const startCoins = store.getState().career.coins;
+    expect(await store.getState().claimRewarded('double_coins')).toBe(true);
+    expect(adCalls).toBe(1);
+    expect(store.getState().career.coins).toBe(startCoins + 100);
+
+    // Already claimed positive race summary -> double_coins skips ad completely
+    store.setState({
+      lastRaceSummary: {
+        distanceId: '500m',
+        stadiumId: 'yard_sshor',
+        finishTimeSec: 42.1,
+        disqualified: false,
+        wonMatchup: true,
+        coinsEarned: 150,
+        ratingEarned: 25,
+        evsk: {
+          achievedRank: '2_adult',
+          uncappedRank: '2_adult',
+          wasCappedByArena: false,
+          isPersonalBest: false,
+          nextRank: '1_adult',
+          deltaToNextSec: 0.4,
+        },
+        doubleCoinsClaimed: true,
+      },
+    });
+    expect(await store.getState().claimRewarded('double_coins')).toBe(false);
+    expect(adCalls).toBe(1);
+
+    ps.showRewarded = origShow;
+    ps.destroy();
   });
 });

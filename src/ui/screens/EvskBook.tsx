@@ -198,7 +198,11 @@ export function EvskBook({ onBack, onOpenCareer, onOpenEvsk }: EvskBookProps) {
                 {EVSK_NORMS_TIERS.map((tierId, idx) => {
                   const meta = EVSK_RANKS[tierId];
                   const normSec = norms[idx];
-                  const metByPb = pb != null && pb.timeSec <= normSec;
+                  const pbMatchesClass =
+                    selectedCat === career.category &&
+                    pb != null &&
+                    getStadiumEvskClass(getStadiumById(pb.stadiumId)) === selectedClass;
+                  const metByPb = pbMatchesClass && pb.timeSec <= normSec;
                   return (
                     <tr key={tierId} className={metByPb ? 'is-met' : undefined}>
                       <td>

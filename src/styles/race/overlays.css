@@ -169,6 +169,74 @@
   color: #fff;
   border-color: #70ecff;
 }
+.race-pause__notice--warn {
+  border-color: rgba(251, 191, 36, 0.72);
+  background: rgba(146, 64, 14, 0.42);
+  color: #fef3c7;
+}
+
+.race-pause__forfeit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.race-pause__forfeit-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.online-match-modal {
+  width: min(380px, calc(100vw - 24px));
+  padding: 20px 20px;
+  box-sizing: border-box;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.online-match-modal__title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 18px;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.online-match-modal__meta {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.online-match-modal__hint {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.88;
+}
+
+.online-match-modal__vs {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: #7dd3fc;
+}
+
+.online-match-modal__badge {
+  display: flex;
+  justify-content: center;
+}
+
+.online-match-modal__btn {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 @media (max-width: 640px) {
   .race-finish-banner__title {
     font-size: min(5vw, 24px);

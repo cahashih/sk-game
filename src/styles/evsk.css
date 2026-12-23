@@ -134,7 +134,7 @@
   gap: calc(10 * var(--u));
   padding: calc(12 * var(--u));
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .evsk-norms__filters {
@@ -155,9 +155,14 @@
   gap: 8px;
 }
 
+.evsk-table th,
+.evsk-table td {
+  padding: calc(4 * var(--u)) calc(8 * var(--u));
+}
+
 .evsk-table__shield {
-  width: calc(30 * var(--u));
-  height: calc(30 * var(--u));
+  width: calc(24 * var(--u));
+  height: calc(24 * var(--u));
   object-fit: contain;
 }
 
@@ -229,4 +234,36 @@
 .evsk-class-summary small {
   color: #93c5fd;
   opacity: 0.9;
+}
+
+@media (min-width: 1024px) and (max-height: 820px) {
+  .evsk-norms {
+    gap: 5px;
+    padding: 8px 10px;
+  }
+  .evsk-norms__filters {
+    gap: 5px;
+  }
+  .evsk-class-summary {
+    padding: 4px 8px;
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .evsk-norms .tile--sm {
+    min-height: 28px;
+    padding: 3px 10px;
+  }
+  .evsk-table th,
+  .evsk-table td {
+    padding: 2px 6px;
+    font-size: 11.5px;
+    line-height: 1.1;
+  }
+  .evsk-table__rank small {
+    display: none;
+  }
+  .evsk-table__shield {
+    width: 20px;
+    height: 20px;
+  }
 }

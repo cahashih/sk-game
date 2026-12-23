@@ -7,6 +7,7 @@ import {
   minEvskRank,
 } from '../config/evsk';
 import { getStadiumById } from '../config/stadiums';
+import type { SupportedLang } from '../i18n';
 import type { DistanceId, EvskRankId, GhostRun, SkaterCategory } from '../types/domain';
 import { createSeededRivalGhost } from './ghostShare';
 import { type PlatformService, platformService } from './platform';
@@ -41,28 +42,30 @@ const LEADERBOARD_STORAGE_KEY = 'lb_v1';
 
 const SEEDED_RIVAL_PROFILES_MEN: ReadonlyArray<{
   name: string;
+  nameRu: string;
   factor: number;
   preferredTierIdx: number;
 }> = [
-  { name: 'P. Kulizhnikov', factor: 0.96, preferredTierIdx: 7 },
-  { name: 'R. Zakharov', factor: 1.0, preferredTierIdx: 6 },
-  { name: 'D. Yuskov', factor: 1.04, preferredTierIdx: 5 },
-  { name: 'A. Rumyantsev', factor: 1.09, preferredTierIdx: 4 },
-  { name: 'M. Trofimov', factor: 1.15, preferredTierIdx: 3 },
-  { name: 'K. Voronin', factor: 1.22, preferredTierIdx: 2 },
+  { name: 'P. Kulizhnikov', nameRu: 'П. Кулижников', factor: 0.96, preferredTierIdx: 7 },
+  { name: 'R. Zakharov', nameRu: 'Р. Захаров', factor: 1.0, preferredTierIdx: 6 },
+  { name: 'D. Yuskov', nameRu: 'Д. Юсков', factor: 1.04, preferredTierIdx: 5 },
+  { name: 'A. Rumyantsev', nameRu: 'А. Румянцев', factor: 1.09, preferredTierIdx: 4 },
+  { name: 'M. Trofimov', nameRu: 'М. Трофимов', factor: 1.15, preferredTierIdx: 3 },
+  { name: 'K. Voronin', nameRu: 'К. Воронин', factor: 1.22, preferredTierIdx: 2 },
 ];
 
 const SEEDED_RIVAL_PROFILES_WOMEN: ReadonlyArray<{
   name: string;
+  nameRu: string;
   factor: number;
   preferredTierIdx: number;
 }> = [
-  { name: 'O. Fatkulina', factor: 0.96, preferredTierIdx: 7 },
-  { name: 'N. Voronina', factor: 1.0, preferredTierIdx: 6 },
-  { name: 'E. Golubeva', factor: 1.04, preferredTierIdx: 5 },
-  { name: 'D. Kachanova', factor: 1.09, preferredTierIdx: 4 },
-  { name: 'A. Golikova', factor: 1.15, preferredTierIdx: 3 },
-  { name: 'E. Lalenkova', factor: 1.22, preferredTierIdx: 2 },
+  { name: 'O. Fatkulina', nameRu: 'О. Фаткулина', factor: 0.96, preferredTierIdx: 7 },
+  { name: 'N. Voronina', nameRu: 'Н. Воронина', factor: 1.0, preferredTierIdx: 6 },
+  { name: 'E. Golubeva', nameRu: 'Е. Голубева', factor: 1.04, preferredTierIdx: 5 },
+  { name: 'D. Kachanova', nameRu: 'Д. Качанова', factor: 1.09, preferredTierIdx: 4 },
+  { name: 'A. Golikova', nameRu: 'А. Голикова', factor: 1.15, preferredTierIdx: 3 },
+  { name: 'E. Lalenkova', nameRu: 'Е. Лаленкова', factor: 1.22, preferredTierIdx: 2 },
 ];
 
 function computeSeededTimeSec(
@@ -126,12 +129,14 @@ export class LeaderboardService {
   public getSeededRivals(
     stadiumId: string,
     distanceId: DistanceId,
-    category: SkaterCategory = 'men'
+    category: SkaterCategory = 'men',
+    lang: SupportedLang = 'en'
   ): LeaderboardRecord[] {
     const stadium = getStadiumById(stadiumId);
     const profiles =
       category === 'women' ? SEEDED_RIVAL_PROFILES_WOMEN : SEEDED_RIVAL_PROFILES_MEN;
     const records: LeaderboardRecord[] = profiles.map((profile, idx) => {
+      const displayName = lang === 'ru' ? profile.nameRu : profile.name;
       const timeSec = computeSeededTimeSec(
         stadium.id,
         distanceId,
@@ -145,7 +150,7 @@ export class LeaderboardService {
         distanceId,
         stadium.lapLengthM,
         category,
-        profile.name
+        displayName
       );
       const ghost: GhostRun = {
         ...baseGhost,
@@ -155,7 +160,7 @@ export class LeaderboardService {
         rank: idx + 1,
         score: finishTimeCs,
         timeSec,
-        playerName: profile.name,
+        playerName: displayName,
         stadiumId: stadium.id,
         distanceId,
         lapLengthM: stadium.lapLengthM,
@@ -181,9 +186,10 @@ export class LeaderboardService {
   public async getEntries(
     stadiumId: string,
     distanceId: DistanceId,
-    category: SkaterCategory = 'men'
+    category: SkaterCategory = 'men',
+    lang: SupportedLang = 'en'
   ): Promise<LeaderboardRecord[]> {
-    const rivals = this.getSeededRivals(stadiumId, distanceId, category);
+    const rivals = this.getSeededRivals(stadiumId, distanceId, category, lang);
     const storedMap = await this.loadStoredMap();
     const key = `${stadiumId}:${distanceId}:${category}`;
     const playerBest = storedMap[key];
@@ -215,7 +221,7 @@ export class LeaderboardService {
         const nativeEntries = await this.platform.getNativeLeaderboard(stadiumId, distanceId, 10);
         for (const entry of nativeEntries) {
           if (entry.isCurrentPlayer) continue;
-          const timeSec = Number((entry.score / 100).toFixed(2));
+          const timeSec = Number((entry.score / 1000).toFixed(2));
           if (timeSec <= 0) continue;
           combined.push({
             rank: entry.rank,

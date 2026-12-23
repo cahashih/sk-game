@@ -96,6 +96,7 @@ export function Coaches({
           type="button"
           data-testid="btn-rest-recovery"
           className="gbtn gbtn--green camp-ribbon__rest"
+          disabled={career.fatigue <= 0}
           onClick={() => {
             soundEngine.unlock();
             soundEngine.playUiConfirm();
@@ -103,7 +104,7 @@ export function Coaches({
           }}
         >
           <ArtIcon src={ART.icon('energy')} alt="" className="gbtn__art" />
-          {t(lang, 'training.restBtn')}
+          {career.fatigue <= 0 ? t(lang, 'training.energyFull') : t(lang, 'training.restBtn')}
         </button>
       </section>
     </StaffShell>

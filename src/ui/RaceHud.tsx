@@ -55,6 +55,7 @@ export interface RaceHudProps {
   isMobileViewport: boolean;
   sessionKind?: 'regular' | 'event_warmup' | 'event_official';
   isLiveOnline?: boolean;
+  isBeginner?: boolean;
   rivalSkins?: Readonly<Record<string, SkaterSkinId>>;
   nextFootSide?: FootSide;
   onPush: (side?: FootSide) => void;
@@ -64,6 +65,7 @@ export interface RaceHudProps {
   onTogglePause: () => void;
   onToggleMute: () => void;
   onToggleCamera: () => void;
+  onOpenHowToPlay?: () => void;
   onExitRace: () => void;
 }
 
@@ -138,12 +140,14 @@ export function RaceHud({
   isMobileViewport,
   sessionKind,
   isLiveOnline = false,
+  isBeginner = false,
   onPush,
   onSwapLane,
   onPaceChange,
   onTogglePause,
   onToggleMute,
   onToggleCamera,
+  onOpenHowToPlay,
   onExitRace,
 }: RaceHudProps) {
   const hud = useHudLayout();
@@ -208,10 +212,9 @@ export function RaceHud({
     crossoverGapM !== null &&
     crossoverGapM <= 3.0;
 
-  const lapText =
-    simState.distanceId === 'mass_start' || simState.distanceId === 'team_pursuit'
-      ? `${player.currentLap}/${layout.totalLaps}`
-      : `${player.currentLap}/${layout.exactLaps.toFixed(2)}`;
+  const lapText = `${player.currentLap}/${layout.totalLaps}`;
+  const isFinishingStraight =
+    playerRemainingM <= simState.geometry.straightLengthM && !crossoverActive;
 
   const preStart =
     simState.phase === 'countdown' ||
@@ -333,11 +336,22 @@ export function RaceHud({
 
   const lapLabel = t(lang, 'race.lap', {
     current: player.currentLap,
-    total:
-      simState.distanceId === 'mass_start' || simState.distanceId === 'team_pursuit'
-        ? layout.totalLaps
-        : layout.exactLaps.toFixed(2),
+    total: layout.totalLaps,
   });
+  const beginnerTip =
+    isBeginner && racing && !raceOver
+      ? control?.starting
+        ? t(lang, 'race.beginnerLaunch', { count: POWER.launchTaps })
+        : yieldSuggested
+          ? t(lang, 'race.beginnerYield')
+          : crossoverActive
+            ? t(lang, 'race.beginnerCrossover')
+            : turn === 'open' || turn === 'approach'
+              ? t(lang, 'race.beginnerTurn')
+              : isFinishingStraight
+                ? t(lang, 'race.beginnerFinish')
+                : t(lang, 'race.beginnerStraight')
+      : null;
   const armbandTitle = (band: 'white' | 'red'): string =>
     band === 'white' ? t(lang, 'race.whiteArmband') : t(lang, 'race.redArmband');
   const laneShort = (lane: 'inner' | 'outer'): string =>
@@ -406,7 +420,7 @@ export function RaceHud({
             <FlagChip code={FLAG_BY_SKIN[playerSkin]} />
             <ArtIcon src={heroMediaUrl(portraitPath(simState.category, player.faceId))} className="duel__avatar" />
           </span>
-          <span className="duel__vs">VS</span>
+          <span className="duel__vs">{t(lang, 'race.vsShort')}</span>
           <span
             className={`duel__skater duel__skater--opponent${
               duelRival
@@ -614,6 +628,11 @@ export function RaceHud({
             {warningBanner}
           </span>
         )}
+        {beginnerTip && (
+          <span className="hud-chip hud-chip--beginner" data-testid="race-beginner-tip">
+            {beginnerTip}
+          </span>
+        )}
       </div>
       <SkateControls
         {...{
@@ -629,7 +648,10 @@ export function RaceHud({
           onBoostChange,
           paceMode,
           nextFootSide,
+          isMobileViewport,
           crossoverActive,
+          yieldSuggested,
+          isFinishingStraight,
           swapShortLabel,
         }}
         team={simState.distanceId === 'team_pursuit'}
@@ -665,7 +687,12 @@ export function RaceHud({
       )}
 
       {isPaused && !raceOver && (
-        <PauseDialog {...menu} isLiveOnline={isLiveOnline}>
+        <PauseDialog
+          {...menu}
+          isLiveOnline={isLiveOnline}
+          sessionKind={sessionKind}
+          onOpenHowToPlay={onOpenHowToPlay}
+        >
           <HudLayoutPicker {...hud} lang={lang} />
         </PauseDialog>
       )}

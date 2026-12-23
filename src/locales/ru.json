@@ -28,7 +28,9 @@
     "tileBase": "БАЗА",
     "settings": "Настройки",
     "tabRegular": "Обычный забег",
-    "tabEvent": "Эвент"
+    "tabEvent": "Эвент",
+    "eventChipPrefix": "Турнир •",
+    "firstRaceTip": "Первый раз? Как бежать →"
   },
   "common": {
     "play": "Старт",
@@ -60,7 +62,8 @@
     "secondsShort": "с",
     "metersShort": "м",
     "paused": "Пауза",
-    "resume": "Продолжить"
+    "resume": "Продолжить",
+    "defaultSkaterName": "Конькобежец"
   },
   "nav": {
     "quick": "Быстрый старт",
@@ -92,8 +95,8 @@
     "followBody": "За корпусом",
     "cameraIce": "Лёд",
     "cameraAuto": "Автоматическая трансляция",
-    "cameraTv": "ТВ-овал 3/4",
-    "cameraChase": "Chase-Cam (спринт)",
+    "cameraTv": "ТВ-камера",
+    "cameraChase": "За спиной",
     "ghostActive": "Призрак друга: {name} ({time})",
     "ghostClear": "Убрать призрака",
     "coachActive": "Тренер: {name}",
@@ -134,7 +137,7 @@
     "countdown": "ПРИГОТОВИТЬСЯ",
     "marks": "НА СТАРТ",
     "ready": "ВНИМАНИЕ",
-    "hold": "СТОП-ПАУЗА...",
+    "hold": "ЗАМРИ...",
     "gun": "МАРШ!",
     "lap": "Круг {current}/{total}",
     "lapShort": "КРУГ",
@@ -160,7 +163,7 @@
     "yieldCue": "УСТУПИ ВНЕШНЕЙ!",
     "obstructionPenaltyWarning": "ПОМЕХА НА ПЕРЕХОДЕ! Штраф +{sec} с",
     "obstructionPenaltyResult": "Штраф за помеху сопернику на переходе: +{sec} с",
-    "slipstream": "СЛИПСТРИМ",
+    "slipstream": "За спиной (+скорость)",
     "blockHit": "СБИТ МАРКЕР! -15% скорости",
     "windUnit": "м/с",
     "recovering": "Силы восстанавливаются",
@@ -173,8 +176,8 @@
     "tailwind": "Попутный",
     "savePower": "Сбавь до {power}% для отдыха",
     "recharge": "Силы растут · судорога пройдёт выше {threshold}%",
-    "cut": "Рано! Срезка · потеря скорости",
-    "wide": "Поздно! Широкая дуга",
+    "cut": "Рано! Срезал поворот",
+    "wide": "Поздно! Вынесло шире",
     "bonkWarning": "Силы на нуле! Сбавь мощность",
     "bellLap": "ПОСЛЕДНИЙ КРУГ!",
     "tacticalScale": "Ускорение x{scale}",
@@ -191,7 +194,7 @@
     "raceAgain": "Ещё забег",
     "rpm": "КАДЕНС",
     "bpm": "ПУЛЬС",
-    "lactate": "ЛАКТАТ",
+    "lactate": "Усталость ног",
     "whiteArmband": "Белая повязка (внутр.)",
     "redArmband": "Красная повязка (внешн.)",
     "points": "Очки",
@@ -222,12 +225,12 @@
     "rest": "Отдых",
     "startAction": "СТАРТ",
     "turnAction": "ПОВОРОТ",
-    "quickTaps": "После выстрела быстро нажми «Старт» {count} раза",
-    "turnSoon": "Скоро поворот · жди зелёного",
-    "enterNow": "Жми «Поворот»!",
+    "quickTaps": "Быстро нажми «ЖМИ!» {count} раза!",
+    "turnSoon": "Скоро поворот — жди зелёного!",
+    "enterNow": "Жми «ПОВОРОТ»!",
     "turnGood": "Точный вход!",
     "fall": "Падение! Встаём…",
-    "controlsHintDesktop": "Пробел ×{count} старт · ↑↓ тяга · Shift/B буст · Пробел поворот · X переход",
+    "controlsHintDesktop": "Пробел ×{count} старт · ↑↓ мощность · Shift буст · Пробел поворот/переход · X переход",
     "tapToPush": "Нажми для толчка",
     "sprintLapsHint": "Спринты: {laps} круг",
     "boost": "БУСТ",
@@ -243,7 +246,7 @@
     "paceEcoShort": "ЭКО",
     "paceCruiseShort": "КРУИЗ",
     "finishBanner": "ФИНИШ!",
-    "controlsHintTouch": "Нажми «Старт» {count} раза · тяни рычаг тяги · держи «Буст» для рывка.",
+    "controlsHintTouch": "После «МАРШ!» жми «ЖМИ!» {count} раза · тяни рычаг · держи «БУСТ» на финише!",
     "segStraight": "Прямая",
     "segCurve": "Поворот",
     "toCurve": "До поворота {m} м",
@@ -253,7 +256,24 @@
     "drawOuterRed": "Красная повязка · Внешняя дорожка",
     "drawPackSlot": "Старт в группе: #{slot} из {total}",
     "drawStraightFinish": "Стартовая прямая: Финишная",
-    "drawStraightBack": "Стартовая прямая: Переходная"
+    "drawStraightBack": "Стартовая прямая: Переходная",
+    "waitGun": "ЖДИ «МАРШ!»",
+    "waitGunHint": "Жди команды «МАРШ!», потом жми!",
+    "tapStartAction": "ЖМИ!",
+    "yieldBtn": "ПРОПУСТИ!",
+    "yieldQueued": "Пропускаем соперника — смена сразу за ним!",
+    "finishSprint": "ФИНИШ!",
+    "dqShort": "ДК",
+    "vsShort": "vs",
+    "keyShift": "Удерж. Shift",
+    "keySpace": "Пробел",
+    "keySpaceOrX": "Пробел / X",
+    "beginnerLaunch": "Жми «ЖМИ!» {count} раза для разгона!",
+    "beginnerStraight": "Держи мощность 65–80% — береги силы",
+    "beginnerCrossover": "Нажми «ПЕРЕХОД» — смени дорожку!",
+    "beginnerYield": "Пропусти соперника, потом переходи!",
+    "beginnerTurn": "Жми «ПОВОРОТ», когда загорится зелёным!",
+    "beginnerFinish": "Финиш рядом — зажми «БУСТ»!"
   },
   "career": {
     "title": "Профиль спортсмена",
@@ -268,9 +288,11 @@
     "evskSummary": "Выполненные разряды ЕВСК",
     "noAssistant": "Ассистент не назначен",
     "effectiveBonus": "В гонке с тренером: {val}",
-    "openWorkshop": "В мастерскую",
+    "openWorkshop": "На склад",
     "personalBestsTitle": "Личные рекорды",
-    "upgradeBtn": "Улучшить"
+    "upgradeBtn": "Улучшить",
+    "resetConfirmText": "Точно сбросить весь прогресс, рекорды и экипировку?",
+    "resetConfirmYes": "Да, сбросить всё"
   },
   "distances": {
     "500m": "500 м",
@@ -497,7 +519,7 @@
     "indoorShort": "Крытый",
     "outdoorShort": "Открытый",
     "electronicTimingShort": "Электронный",
-    "manualTimingShort": "Ручной хронометраж",
+    "manualTimingShort": "Ручной секундомер",
     "searchPlaceholder": "Поиск по городу или арене…",
     "emptySearch": "Ничего не найдено по фильтру",
     "legendSelected": "Выбран",
@@ -517,14 +539,14 @@
     "explosiveStart": "Взрывной старт",
     "pushPower": "Мощность толчка",
     "curveTech": "Техника поворота",
-    "lactateThreshold": "Лактатный порог",
+    "lactateThreshold": "Запас сил",
     "aerodynamics": "Аэродинамика",
     "composure": "Хладнокровие",
     "explosiveStart_desc": "Ускоряет первые 100 м и сокращает реакцию на выстрел стартера.",
     "pushPower_desc": "Повышает импульс отталкивания и максимальную крейсерскую скорость.",
     "curveTech_desc": "Снижает центробежный снос в поворотах и риск задеть маркер.",
-    "lactateThreshold_desc": "Замедляет накопление лактата и ускоряет восстановление в режиме «Эконом».",
-    "aerodynamics_desc": "Уменьшает сопротивление воздуха и усиливает эффект слипстрима.",
+    "lactateThreshold_desc": "Замедляет усталость ног и ускоряет восстановление в режиме «Эконом».",
+    "aerodynamics_desc": "Уменьшает сопротивление воздуха и усиливает разгон за спиной соперника.",
     "composure_desc": "Стабилизирует ритм старта и снижает давление трибун.",
     "levelShort": "УР."
   },
@@ -532,15 +554,15 @@
     "title": "Тренировочные сборы",
     "form": "Форма",
     "fatigue": "Усталость",
-    "fatigueWarning": "Высокая усталость ({pct}%): риск закисления в забеге!",
+    "fatigueWarning": "Усталость {pct}%: ноги устанут быстрее — лучше отдохнуть!",
     "rest": "Восстановительный день",
     "restDesc": "Снимает 35% усталости и поднимает форму на +3.",
     "ice": "Ледовая тренировка",
     "ice_desc": "Отработка входов в поворот и низкой посадки на льду.",
     "bike": "Велостанок",
-    "bike_desc": "Интервальная работа на лактатный порог и силовую выносливость.",
+    "bike_desc": "Тренировка выносливости и запаса сил на велостанке.",
     "gym": "Плиометрика в зале",
-    "gym_desc": "Прыжковые имитации старта и координация темпа.",
+    "gym_desc": "Прыжки и упражнения для взрывного старта и темпа.",
     "weights": "Тяжёлая штанга",
     "weights_desc": "Базовый присед на взрывную силу ног (+усталость).",
     "startCamp": "Сбор ({coins})",
@@ -553,7 +575,10 @@
     "campIce": "Лёд",
     "campBike": "Вело",
     "campGym": "Зал",
-    "campWeights": "Штанга"
+    "campWeights": "Штанга",
+    "fatigueActionBanner": "Усталость {pct}% — отдохнуть →",
+    "energyFull": "Энергия 100%",
+    "energyTooltip": "Энергия — нажми для отдыха и сборов"
   },
   "workshop": {
     "toCard": "К карточке",
@@ -607,11 +632,11 @@
     "tuneCost": "Настройка: {coins}",
     "premiumTag": "Только в Магазине",
     "requiredRank": "Нужен разряд: {rank}",
-    "slotBlades": "Полозья",
+    "slotBlades": "Лезвия",
     "slotBoots": "Ботинки",
     "slotSuit": "Комбинезон",
     "slotVisor": "Очки и перчатки",
-    "blades_t1_steel": "Полозья «Старт»",
+    "blades_t1_steel": "Лезвия «Старт»",
     "blades_t1_steel_desc": "Стальной полоз с пружинным шарниром. Для тренировки пятку можно зафиксировать.",
     "heelLocked": "Пятка зафиксирована",
     "heelFree": "Свободная пятка",
@@ -638,7 +663,7 @@
     "visor_t1_clear": "Очки «Иней»",
     "visor_t1_clear_desc": "Базовая защита глаз от встречного холодного ветра.",
     "visor_t2_tinted_cutproof": "Комплект «Сумерки»",
-    "visor_t2_tinted_cutproof_desc": "Тонированные очки от бликов и перчатки для поворотей.",
+    "visor_t2_tinted_cutproof_desc": "Тонированные очки от бликов и перчатки для поворотов.",
     "visor_t3_pro_shield": "Очки «Спектр»",
     "visor_t3_pro_shield_desc": "Панорамная зеркальная линза и лёгкая оправа.",
     "shortTitle": "Мастерская",
@@ -658,7 +683,8 @@
     "ownedCount": "{owned}/{total}",
     "moreInShop": "Ещё {count} в магазине",
     "openShopForSlot": "Купить в магазине",
-    "onlyOwnedHint": "Здесь только ваши модели — загляни в Магазин за апгрейдом"
+    "onlyOwnedHint": "Здесь только ваши модели — загляни в Магазин за апгрейдом",
+    "alreadySharpBtn": "Заточено 100%"
   },
   "coaches": {
     "statBoost": "Бонус в гонке",
@@ -691,7 +717,7 @@
     "stayer_strategist_name": "Елена Морозова",
     "stayer_strategist_title": "Стратег-стайер",
     "stayer_strategist_desc": "Выводит на ровный график кругов и держит доску сплитов у бровки.",
-    "stayer_strategist_perk": "+15% к лактатному порогу и живая доска сплитов в забеге",
+    "stayer_strategist_perk": "+15% к запасу сил и живая доска сплитов в забеге",
     "biomechanic_name": "Хендрик ван Дейк",
     "biomechanic_title": "Биомеханик (голл. школа)",
     "biomechanic_desc": "Настраивает загиб полоза и прорисовывает идеальную траекторию дуги.",
@@ -701,7 +727,8 @@
     "stayer_strategist_perkShort": "Сплит-доска",
     "biomechanic_perkShort": "+12% поворот",
     "hireShort": "Нанять • {coins}",
-    "setAssistantShort": "Ассистент • {coins}"
+    "setAssistantShort": "Ассистент • {coins}",
+    "contractExpiredNotice": "Контракт тренера закончился — снова помогает Анатолий Петрович"
   },
   "evsk": {
     "title": "ЕВСК и разряды",
@@ -767,7 +794,8 @@
     "empty": "Пока нет результатов на этом катке",
     "yourBest": "Вы",
     "rival": "Соперник",
-    "nativeBtn": "Рейтинг платформы"
+    "nativeBtn": "Рейтинг платформы",
+    "unlockStadiumFirst": "Сначала открой этот каток на карте"
   },
   "shop": {
     "title": "Магазин и поддержка",
@@ -806,7 +834,11 @@
     "rew_instant_recovery_name": "Спортивный массаж",
     "rew_instant_recovery_desc": "Мгновенно снимает 50% усталости без потери дня.",
     "rew_false_start_retry_name": "Апелляция судье",
-    "rew_false_start_retry_desc": "Шанс перебежать дистанцию после дисквалификации за фальстарт."
+    "rew_false_start_retry_desc": "Шанс перебежать дистанцию после дисквалификации за фальстарт.",
+    "alreadyClaimed": "Уже получено",
+    "rewBonusCoinsDesc": "Начислит +{coins} монет за просмотр видео.",
+    "boughtToast": "Куплено: {name}!",
+    "equipInLocker": "Надеть на Складе"
   },
   "mock": {
     "adTitle": "Тестовая реклама (localhost)",
@@ -849,7 +881,11 @@
     "workshopHint": "Наточить коньки",
     "rankProgress": "Прогресс по разрядам",
     "place": "{place}-е место",
-    "currentRank": "Текущий разряд"
+    "currentRank": "Текущий разряд",
+    "openingSplitChip": "Разгон {m} м: {sec}с",
+    "nextRankShort": "До {rank}: {sec} с",
+    "retryAdBonus": "Повтор без усталости · Реклама",
+    "ratingUnit": "рейт."
   },
   "eventsCatalog": {
     "yard_sshor_ice_hope": "Лёд надежды нашей",
@@ -919,7 +955,9 @@
     "rankSummary": "Место #{rank} из {total}",
     "badgeLiveHere": "Активный эвент",
     "badgeSoonHere": "Скоро эвент",
-    "homeCup": "Домашний турнир"
+    "homeCup": "Домашний турнир",
+    "forfeitExitWarn": "Выход прервёт официальную попытку — она сгорит навсегда!",
+    "confirmExitBtn": "Всё равно выйти"
   },
   "online": {
     "searchingTitle": "Поиск живого соперника...",
@@ -930,8 +968,8 @@
     "modeOff": "Соло с ботами",
     "playersOnline": "{n} в сети",
     "raceResultLive": "Онлайн-забег",
-    "transportWs": "Прямой канал",
-    "transportSse": "HTTP-канал",
+    "transportWs": "Онлайн подключён",
+    "transportSse": "Онлайн готов",
     "matchedTitle": "Соперник найден!",
     "matchedVs": "Против {name} · {lane}",
     "searchingMeta": "{distance} · овал {lap} м · в очереди: {count}",
@@ -950,7 +988,7 @@
     "verdictBothDq": "Оба участника дисквалифицированы",
     "verdictPlaceWin": "Победа! {place}-е место",
     "verdictPlace": "Финиш: {place}-е место",
-    "statusDq": "DQ",
+    "statusDq": "ДК",
     "statusLeft": "Вышел",
     "statusRacing": "На дистанции…",
     "statusRacingDist": "{dist} / {total} м",
@@ -971,5 +1009,16 @@
     "claimBtn": "Забрать награду",
     "trophiesTitle": "Трофеи эвентов",
     "noTrophiesYet": "Пока нет кубков эвентов — участвуйте в зачётных стартах!"
+  },
+  "howto": {
+    "buttonLabel": "Как играть",
+    "title": "Как бежать и побеждать",
+    "step1Title": "1. Старт после «МАРШ!»",
+    "step1Body": "Сначала жди команду «МАРШ!» — не жми раньше времени. Как загорится зелёная кнопка «ЖМИ!», быстро нажми её (или Пробел) 4 раза для разгона.",
+    "step2Title": "2. Повороты и переход",
+    "step2Body": "Перед поворотом нажми «ПОВОРОТ» в зелёной зоне. На прямой перехода нажми «ПЕРЕХОД» (Пробел / X), чтобы сменить дорожку. Если рядом соперник — сначала пропусти!",
+    "step3Title": "3. Силы и рывок",
+    "step3Body": "Держи рычаг мощности около 65–80%, чтобы ноги не уставали. На финишной прямой зажми «БУСТ» (Shift), чтобы вырвать победу!",
+    "gotIt": "Понятно, на лёд!"
   }
 }

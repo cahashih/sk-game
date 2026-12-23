@@ -1,7 +1,7 @@
 import { heroPath, portraitPath } from '../../config/appearance';
 import { useEquippedHeroSrc } from '../components/HeroPortrait';
 import { HeroPuppetStage } from '../components/HeroPuppetStage';
-import { Clock, Flame, Play, SlidersHorizontal, Sparkles, Trophy, X } from 'lucide-react';
+import { Clock, Flame, HelpCircle, Play, SlidersHorizontal, Sparkles, Trophy, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../../audio/SoundEngine';
 import { DISTANCES_CONFIG } from '../../config/distances';
@@ -13,12 +13,14 @@ import { t } from '../../i18n';
 import { isHighFatigue } from '../../meta/careerLogic';
 import type { EventDto } from '../../sdk/backendClient';
 import { useGameStore } from '../../store/gameStore';
+import type { GearSlot } from '../../types/domain';
 import { applyArenaFallback, ART, arenaMediaUrl, heroMediaUrl } from '../art';
 import { click } from '../click';
 import { ArtIcon } from '../components/ArtIcon';
 import { AthleteRatings, CampusHeader } from '../components/CampusHeader';
 import { CampusScene } from '../components/CampusNavigation';
 import { EventConfirmModal } from '../components/EventConfirmModal';
+import { HowToPlayModal } from '../components/HowToPlayModal';
 import { RaceSetupModal } from '../components/RaceSetupModal';
 import { SetupMirrors } from '../components/SetupMirrors';
 import { formatCentiseconds } from '../format';
@@ -29,7 +31,7 @@ export interface QuickStartHubProps {
   onStartRace: () => void;
   onOpenEvents?: () => void;
   onOpenStadiums: () => void;
-  onOpenWorkshop: () => void;
+  onOpenWorkshop: (slot?: GearSlot) => void;
   onOpenTraining?: () => void;
   onOpenCoaches?: () => void;
   onOpenEvsk?: () => void;
@@ -71,7 +73,9 @@ export function QuickStartHub({
   const [customInput, setCustomInput] = useState(
     initialCustomTrackInput ?? String(career.selectedTrackLengthM)
   );
+  const [customTrackMode, setCustomTrackMode] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
+  const [howToOpen, setHowToOpen] = useState(false);
   const [startTab, setStartTab] = useState<'regular' | 'event'>('regular');
   const [confirmEvent, setConfirmEvent] = useState<EventDto | null>(null);
   const [eventBusy, setEventBusy] = useState(false);
@@ -141,12 +145,14 @@ export function QuickStartHub({
     soundEngine.unlock();
     soundEngine.playUiClick();
     if (val === 'custom') {
+      setCustomTrackMode(true);
       const parsed = Number(customInput);
       if (isValidTrackLength(parsed)) {
         selectTrackLength(parsed);
       }
       return;
     }
+    setCustomTrackMode(false);
     const num = Number(val);
     if (isValidTrackLength(num)) {
       selectTrackLength(num);
@@ -235,11 +241,13 @@ export function QuickStartHub({
 
   const form = {
     customInput,
+    customTrackMode,
     isCustomInputInvalid,
     onSelectTrackPreset: handleTrackPresetChange,
     onCustomInputChange: handleCustomInputChange,
     onCustomInputBlur: handleCustomInputBlur,
   };
+  const isFirstRace = Object.keys(career.personalBests).length === 0;
 
   return (
     <div className="hub" data-testid="quick-hub">
@@ -270,7 +278,7 @@ export function QuickStartHub({
               data-testid={`hub-gear-slot-${slot}`}
               aria-label={item ? t(lang, item.nameKey) : slot}
               title={item ? t(lang, item.nameKey) : slot}
-              onClick={click(onOpenWorkshop)}
+              onClick={click(() => onOpenWorkshop(slot))}
             >
               <ArtIcon src={ART.gear(itemId)} alt="" className="hub-gear-slot__art" />
             </button>
@@ -292,6 +300,7 @@ export function QuickStartHub({
         >
           <Trophy size={13} />
           <span className="tabular-nums">
+            {t(lang, 'hub.eventChipPrefix')}{' '}
             {formatEventCountdown(
               eventsCatalog?.active?.[0] ? featuredEvent.endsAt : featuredEvent.startsAt,
               nowMs,
@@ -318,9 +327,10 @@ export function QuickStartHub({
       </button>
 
       <CampusHeader
-        {...{ lang, portrait, onOpenCareer, onOpenEvsk }}
+        {...{ lang, portrait, onOpenCareer, onOpenEvsk, onOpenTraining }}
         onOpenLeaderboards={onOpenLeaderboards ?? onOpenStadiums}
         onOpenCoaches={onOpenCoaches ?? onOpenTraining ?? onOpenStadiums}
+        onOpenHowToPlay={() => setHowToOpen(true)}
       />
 
       {activeGhost && (
@@ -345,15 +355,31 @@ export function QuickStartHub({
 
       <AthleteRatings />
       <div className="hub-flags">
+        {isFirstRace && !highFatigue && (
+          <button
+            type="button"
+            className="chip chip--cyan hub-first-tip"
+            data-testid="hub-first-race-tip"
+            onClick={click(() => setHowToOpen(true))}
+          >
+            <HelpCircle size={13} />
+            {t(lang, 'hub.firstRaceTip')}
+          </button>
+        )}
         {isExhibition && (
           <span className="chip chip--amber" data-testid="hub-exhibition-flag">
             {t(lang, 'quickSetup.exhibitionHint')}
           </span>
         )}
         {highFatigue && (
-          <span className="chip chip--red" data-testid="hub-fatigue-flag">
-            {t(lang, 'training.fatigueWarning', { pct: Math.round(career.fatigue) })}
-          </span>
+          <button
+            type="button"
+            className="chip chip--red hub-fatigue-btn"
+            data-testid="hub-fatigue-flag"
+            onClick={click(() => (onOpenTraining ?? onOpenCoaches ?? onOpenStadiums)())}
+          >
+            {t(lang, 'training.fatigueActionBanner', { pct: Math.round(career.fatigue) })}
+          </button>
         )}
       </div>
 
@@ -555,6 +581,7 @@ export function QuickStartHub({
         onWarmupFirst={(ev) => void handleEventWarmup(ev)}
         onClose={() => setConfirmEvent(null)}
       />
+      <HowToPlayModal open={howToOpen} lang={lang} onClose={() => setHowToOpen(false)} />
     </div>
   );
 }

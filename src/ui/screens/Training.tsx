@@ -77,25 +77,29 @@ export function Training({ onBack, onOpenCareer, onOpenEvsk, onSwitchTab }: Trai
               type="button"
               data-testid="btn-rest-recovery"
               className="gbtn gbtn--green gbtn--md"
+              disabled={career.fatigue <= 0}
               onClick={() => {
                 soundEngine.unlock();
                 soundEngine.playUiConfirm();
                 restRecovery();
               }}
             >
-              {t(lang, 'training.restBtn')}
+              {career.fatigue <= 0 ? t(lang, 'training.energyFull') : t(lang, 'training.restBtn')}
             </button>
             <button
               type="button"
               data-testid="btn-instant-recovery"
               className="gbtn gbtn--gold gbtn--sm"
+              disabled={career.fatigue <= 0}
               onClick={() => {
                 soundEngine.unlock();
                 void claimRewarded('instant_recovery');
               }}
             >
-              <Sparkles strokeWidth={3} />
-              {t(lang, 'training.instantRecoveryBtn')}
+              {career.fatigue > 0 && <Sparkles strokeWidth={3} />}
+              {career.fatigue <= 0
+                ? t(lang, 'training.energyFull')
+                : t(lang, 'training.instantRecoveryBtn')}
             </button>
           </div>
         </div>

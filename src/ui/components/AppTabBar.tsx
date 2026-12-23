@@ -65,6 +65,7 @@ export interface AppTabBarProps {
   activeTab: AppTab;
   lang: SupportedLang;
   hasEventBadge?: boolean;
+  hasNewGearBadge?: boolean;
   onSelectTab: (tab: RootTab) => void;
 }
 
@@ -73,6 +74,7 @@ export function AppTabBar({
   activeTab,
   lang,
   hasEventBadge = false,
+  hasNewGearBadge = false,
   onSelectTab,
 }: AppTabBarProps) {
   return (
@@ -108,6 +110,12 @@ export function AppTabBar({
                   <ArtIcon src={item.icon!} alt="" className="app-tabbar__art" />
                   {item.id === 'events' && hasEventBadge && (
                     <span className="app-tabbar__badge" data-testid="nav-events-badge" />
+                  )}
+                  {item.id === 'workshop' && hasNewGearBadge && (
+                    <span
+                      className="app-tabbar__badge app-tabbar__badge--green"
+                      data-testid="nav-workshop-badge"
+                    />
                   )}
                 </span>
               )}

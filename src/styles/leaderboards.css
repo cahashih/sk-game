@@ -28,9 +28,11 @@
   flex: 1 1 auto;
   min-width: 0;
   gap: calc(5 * var(--u));
-  padding: 2px 14px 2px 2px;
+  padding: 2px 28px 2px 2px;
   overflow-x: auto;
   scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
 }
 
 .lb-stadiums::-webkit-scrollbar {
@@ -109,6 +111,7 @@
 
 .lb-actions {
   text-align: right;
+  white-space: nowrap;
 }
 
 .lb-invite {

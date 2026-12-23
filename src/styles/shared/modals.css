@@ -220,3 +220,116 @@ body[data-modal-open='true'] .screen__body--scroll {
     font-size: 16px;
   }
 }
+
+/* ---------- Friendly 3-step How To Play Modal ---------- */
+.howto-modal {
+  position: relative;
+  width: min(92vw, 460px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: linear-gradient(180deg, #133568 0%, #071732 100%);
+  border: 2px solid #00f0ff;
+  border-radius: 20px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65);
+  animation: modal-pop 0.18s ease-out;
+}
+
+.howto-modal .modal__close {
+  top: 10px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+}
+
+.howto-modal__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 40px;
+  color: #67e8f9;
+}
+
+.howto-modal__head h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+  color: #fff;
+}
+
+.howto-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.howto-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(6, 18, 42, 0.85);
+  border: 1.5px solid rgba(125, 211, 252, 0.35);
+}
+
+.howto-step--start {
+  border-color: rgba(74, 222, 128, 0.55);
+}
+
+.howto-step--turn {
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+.howto-step--power {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.howto-step__badge {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.howto-step--start .howto-step__badge {
+  background: rgba(34, 197, 94, 0.25);
+  color: #86efac;
+}
+
+.howto-step--turn .howto-step__badge {
+  background: rgba(245, 158, 11, 0.25);
+  color: #fde68a;
+}
+
+.howto-step--power .howto-step__badge {
+  background: rgba(14, 165, 233, 0.25);
+  color: #7dd3fc;
+}
+
+.howto-step h3 {
+  margin: 0 0 3px;
+  font-size: 14px;
+  font-weight: 900;
+  color: #fff;
+}
+
+.howto-step p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: #dbeafe;
+}
+
+.howto-modal__cta {
+  width: 100%;
+}

@@ -1,6 +1,6 @@
 import { click } from '../click';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Share2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock, Share2 } from 'lucide-react';
 import { DISTANCE_ORDER, DISTANCES_CONFIG } from '../../config/distances';
 import { EVSK_RANKS } from '../../config/evsk';
 import { STADIUMS_CONFIG } from '../../config/stadiums';
@@ -32,20 +32,23 @@ export function Leaderboards({ onRaceWithGhost, onBack, onOpenCareer, onOpenEvsk
   const setActiveGhost = useGameStore((s) => s.setActiveGhost);
   const selectStadium = useGameStore((s) => s.selectStadium);
   const selectDistance = useGameStore((s) => s.selectDistance);
+  const setCategory = useGameStore((s) => s.setCategory);
 
   const [stadiumId, setStadiumId] = useState(career.selectedStadiumId);
   const [distanceId, setDistanceId] = useState<DistanceId>(career.selectedDistanceId);
-  const [category, setCategory] = useState<SkaterCategory>(career.category);
+  const [category, setCategoryFilter] = useState<SkaterCategory>(career.category);
+  const lang = career.lang;
   const [entries, setEntries] = useState<LeaderboardRecord[]>(() =>
     leaderboardService.getSeededRivals(
       career.selectedStadiumId,
       career.selectedDistanceId,
-      career.category
+      career.category,
+      lang
     )
   );
 
   const stadiumStripRef = useRef<HTMLDivElement | null>(null);
-  const lang = career.lang;
+  const isStadiumUnlocked = career.unlockedStadiumIds.includes(stadiumId);
 
   const duplicateCityCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -72,13 +75,13 @@ export function Leaderboards({ onRaceWithGhost, onBack, onOpenCareer, onOpenEvsk
 
   useEffect(() => {
     let active = true;
-    void leaderboardService.getEntries(stadiumId, distanceId, category).then((rows) => {
+    void leaderboardService.getEntries(stadiumId, distanceId, category, lang).then((rows) => {
       if (active) setEntries(rows);
     });
     return () => {
       active = false;
     };
-  }, [stadiumId, distanceId, category, career.personalBests]);
+  }, [stadiumId, distanceId, category, lang, career.personalBests]);
 
   const savedGhost = career.savedGhosts[`${stadiumId}:${distanceId}`] ?? null;
   const stadium = STADIUMS_CONFIG.find((s) => s.id === stadiumId) ?? STADIUMS_CONFIG[0];
@@ -123,7 +126,7 @@ export function Leaderboards({ onRaceWithGhost, onBack, onOpenCareer, onOpenEvsk
                 className="tile tile--sm"
                 data-testid={`leaderboard-category-${cat}`}
                 aria-pressed={category === cat}
-                onClick={click(() => setCategory(cat))}
+                onClick={click(() => setCategoryFilter(cat))}
               >
                 <span className="tile__label">{t(lang, cat === 'men' ? 'common.men' : 'common.women')}</span>
               </button>
@@ -234,18 +237,29 @@ export function Leaderboards({ onRaceWithGhost, onBack, onOpenCareer, onOpenEvsk
                           <button
                             type="button"
                             className="gbtn gbtn--sm"
-                            aria-label={t(lang, 'leaderboard.raceGhost')}
+                            disabled={!isStadiumUnlocked}
+                            title={
+                              isStadiumUnlocked
+                                ? t(lang, 'leaderboard.raceGhost')
+                                : t(lang, 'leaderboard.unlockStadiumFirst')
+                            }
+                            aria-label={
+                              isStadiumUnlocked
+                                ? t(lang, 'leaderboard.raceGhost')
+                                : t(lang, 'leaderboard.unlockStadiumFirst')
+                            }
                             onClick={() => {
+                              if (!isStadiumUnlocked) return;
                               soundEngine.unlock();
                               soundEngine.playUiClick();
-                              if (career.unlockedStadiumIds.includes(stadiumId)) {
-                                selectStadium(stadiumId);
-                              }
+                              selectStadium(stadiumId);
                               selectDistance(distanceId);
+                              setCategory(category);
                               setActiveGhost(row.ghost!);
                               onRaceWithGhost();
                             }}
                           >
+                            {!isStadiumUnlocked && <Lock size={12} />}
                             <span className="lb-ghost-full">{t(lang, 'leaderboard.raceGhost')}</span>
                             <span className="lb-ghost-short">{t(lang, 'leaderboard.raceGhostShort')}</span>
                           </button>

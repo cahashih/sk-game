@@ -49,6 +49,7 @@ import { Training } from '../src/ui/screens/Training';
 import { Workshop } from '../src/ui/screens/Workshop';
 import { AwardCeremonyModal } from '../src/ui/components/AwardCeremonyModal';
 import { EventConfirmModal } from '../src/ui/components/EventConfirmModal';
+import { HowToPlayModal } from '../src/ui/components/HowToPlayModal';
 
 const RAW_KEY_RE =
   /\b(?:errors|quickSetup|race|career|stadiums|training|workshop|coaches|evsk|leaderboard|shop|mock|nav|common|game|distances|tracks|stats|events|eventsCatalog|online|cloud|awards)\.[a-zA-Z0-9_]+/;
@@ -116,6 +117,9 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
       'nav-evsk',
       'nav-leaderboards',
       'nav-shop',
+      'nav-training',
+      'hub-help-btn',
+      'topbar-energy',
       'audio-mute-btn',
       'hub-settings-btn',
       'lang-toggle-btn',
@@ -228,8 +232,15 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
 
       const shopHtml = renderToStaticMarkup(React.createElement(Shop));
       expect(shopHtml).toContain('data-testid="shop-rew-emergency_sharpen"');
+      expect(shopHtml).not.toContain('data-testid="shop-rew-false_start_retry"');
       expect(shopHtml).toContain('data-testid="shop-iap-no_ads"');
       expect(RAW_KEY_RE.test(shopHtml)).toBe(false);
+
+      const howtoHtml = renderToStaticMarkup(
+        React.createElement(HowToPlayModal, { open: true, lang, onClose: () => {} })
+      );
+      expect(howtoHtml).toContain('data-testid="howto-modal"');
+      expect(RAW_KEY_RE.test(howtoHtml)).toBe(false);
 
       const eventsHtml = renderToStaticMarkup(
         React.createElement(EventsScreen, { onStartRace: () => {} })
@@ -542,6 +553,7 @@ describe('M4 UI & Render Smoke Tests (SSR + Mock Canvas2D)', () => {
         onBackToHub: () => {},
       })
     );
+    expect(dqHtml).toContain('data-testid="btn-race-again"');
     expect(dqHtml).toContain('data-testid="btn-retry-rewarded"');
     expect(RAW_KEY_RE.test(dqHtml)).toBe(false);
 

@@ -12,7 +12,7 @@
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     gap: var(--space);
     padding: calc(var(--safe-t) + var(--inset)) calc(var(--safe-r) + var(--edge))
-      18px calc(var(--safe-l) + var(--edge));
+      26px calc(var(--safe-l) + var(--edge));
     background: linear-gradient(180deg, #061932, #092657 53%, #06142c 89%);
   }
   .hub::before,
@@ -143,49 +143,53 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 5px;
+    gap: 4px;
     width: 100%;
     z-index: 20;
   }
   .res-strip {
     flex: 1 1 auto;
     min-width: 0;
+    overflow: hidden;
     display: flex;
     align-items: center;
-    justify-content: flex-start;
-    height: 42px;
-    padding: 3px;
-    border-radius: 13px;
+    justify-content: space-between;
+    height: 40px;
+    padding: 2px 4px;
+    border-radius: 12px;
   }
   .hub-top .avatar-btn {
-    padding: 0 3px 0 1px;
+    padding: 0 2px 0 1px;
     flex: none;
+    width: 30px;
+    height: 30px;
   }
   .hub-top .avatar-btn__caption,
-  .round-btn__text {
+  .round-btn__text,
+  .hub-rounds .round-btn--training {
     display: none;
   }
   .hub-top .pill {
-    font-size: 11px;
-    padding: 0 4px;
+    font-size: 10.5px;
+    padding: 0 3px;
     gap: 2px;
     white-space: nowrap;
   }
   .hub-top .pill__art {
-    width: 18px;
+    width: 15px;
   }
   .hub-rounds {
     flex: none;
     display: flex;
     align-items: center;
-    height: 42px;
-    padding: 3px;
-    border-radius: 13px;
+    height: 40px;
+    padding: 2px;
+    border-radius: 12px;
   }
   .hub-rounds .round-btn,
-  .hub-rounds .round-btn:nth-last-child(-n + 2) {
-    min-width: 32px;
-    width: 32px;
+  .hub-rounds .round-btn:nth-last-child(-n + 3) {
+    min-width: 28px;
+    width: 28px;
     height: 34px;
     padding: 0;
     aspect-ratio: auto;

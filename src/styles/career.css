@@ -272,6 +272,25 @@
   flex-wrap: wrap;
 }
 
+.career-reset-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(248, 113, 113, 0.72);
+  background: rgba(127, 29, 29, 0.45);
+  color: #fee2e2;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.career-reset-confirm__btns {
+  display: flex;
+  gap: 6px;
+}
+
 .rank-strip {
   display: flex;
   flex-wrap: wrap;

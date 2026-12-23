@@ -475,8 +475,50 @@ describe('Coaches & Dual Assistant Slot', () => {
     expect(isBladeTuningFree(dual.state)).toBe(true);
     const eff = getEffectiveAthleteStats(dual.state);
     expect(eff.composure).toBe(1.05);
-    expect(eff.curveTech).toBe(1.12);
-    expect(eff.aerodynamics).toBe(1.08);
+    expect(eff.curveTech).toBe(1.06);
+    expect(eff.aerodynamics).toBe(1.04);
+  });
+
+  it('keeps warmup runs side-effect free and skips 0m DQ penalties', () => {
+    const base: CareerState = {
+      ...createInitialCareerState(),
+      coins: 500,
+      day: 3,
+      fatigue: 20,
+      bladeSharpnessPct: 80,
+      emergencySharpenCharges: 1,
+      activeCoachId: 'sprinter_tech',
+      coachContractRacesLeft: 4,
+    };
+
+    const warmupRes = applyRaceResult(base, {
+      distanceId: '500m',
+      stadiumId: 'calgary_oval',
+      lapLengthM: 400,
+      finishTimeSec: 34.5,
+      disqualified: false,
+      wonMatchup: true,
+      isWarmup: true,
+    });
+    expect(warmupRes.extra?.coinsEarned).toBe(0);
+    expect(warmupRes.extra?.ratingEarned).toBe(0);
+    expect(warmupRes.extra?.newlyEarnedBadges).toEqual([]);
+    expect(warmupRes.state).toEqual(base);
+
+    const zeroDqRes = applyRaceResult(base, {
+      distanceId: '500m',
+      stadiumId: 'yard_sshor',
+      lapLengthM: 333,
+      finishTimeSec: null,
+      disqualified: true,
+      wonMatchup: false,
+      raceDistanceM: 0,
+    });
+    expect(zeroDqRes.state.day).toBe(3);
+    expect(zeroDqRes.state.emergencySharpenCharges).toBe(1);
+    expect(zeroDqRes.state.coachContractRacesLeft).toBe(4);
+    expect(zeroDqRes.state.fatigue).toBe(20);
+    expect(zeroDqRes.state.bladeSharpnessPct).toBe(80);
   });
 });
 
@@ -862,7 +904,7 @@ describe('Stadiums, Post-Race Rewards & Zustand Store Integration', () => {
       bladeSharpnessPct: 90,
     };
 
-    // 1. DNS DQ (false start before starting): 0 wear, 0 fatigue, contract decrements, PBs/ghosts untouched
+    // 1. DNS DQ (false start before starting): 0 wear, 0 fatigue, contract/day untouched, PBs/ghosts untouched
     const dnsDq = applyRaceResult(base, {
       distanceId: '500m',
       stadiumId: 'yard_sshor',
@@ -873,7 +915,7 @@ describe('Stadiums, Post-Race Rewards & Zustand Store Integration', () => {
     });
     expect(dnsDq.state.bladeSharpnessPct).toBe(90);
     expect(dnsDq.state.fatigue).toBe(20);
-    expect(dnsDq.state.coachContractRacesLeft).toBe(3);
+    expect(dnsDq.state.coachContractRacesLeft).toBe(4);
     expect(dnsDq.extra?.coinsEarned).toBe(0);
     expect(dnsDq.state.personalBests).toEqual({});
     expect(dnsDq.state.savedGhosts).toEqual({});

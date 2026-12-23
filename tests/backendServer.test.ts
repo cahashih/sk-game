@@ -236,6 +236,20 @@ describe('backendServer (REST, SQLite, Events, Anti-Cheat, Live WS Matchmaking)'
     expect(putSkew.ok).toBe(true);
     expect(putSkew.state.ownedGearIds).toContain('boots_t2_thermo');
     expect(putSkew.state.equippedGear.boots).toBe('boots_t2_thermo');
+
+    // Explicit career reset (forceReplace: true) must overwrite old server state cleanly.
+    const freshReset = createInitialCareerState();
+    const putReset = await fetch(`${baseUrl}/api/save`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ state: freshReset, clientUpdatedAt: Date.now(), forceReplace: true }),
+    }).then((r) => r.json());
+    expect(putReset.ok).toBe(true);
+    expect(putReset.merged).toBe(false);
+    expect(putReset.rev).toBe(putSkew.rev + 1);
+    expect(putReset.state.coins).toBe(300);
+    expect(putReset.state.currentRank).toBe('none');
+    expect(putReset.state.personalBests).toEqual({});
   });
 
   it('enforces strict 1 official attempt (409 lock), free warmup, anti-cheat checks, finalization & single-claim reward (409)', async () => {

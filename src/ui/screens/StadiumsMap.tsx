@@ -367,7 +367,7 @@ export function StadiumsMap({
                           <span>{stadium.altitudeM}{t(lang, 'common.metersShort')}</span>
                           <span>{t(lang, EVSK_RANKS[maxRank].shortKey)}</span>
                         </span>
-                        <span className="dir-row__credit">{stadium.media.license}</span>
+                        <span className="sr-only">{stadium.media.license}</span>
                       </span>
                     </button>
 

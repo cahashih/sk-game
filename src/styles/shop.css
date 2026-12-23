@@ -232,18 +232,44 @@
   }
 }
 
+.shop-bought-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h, 62px) + var(--safe-b) + 12px);
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 12px;
+  max-width: min(92vw, 480px);
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid #39ff14;
+  background: rgba(8, 22, 48, 0.96);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.58), 0 0 18px rgba(57, 255, 20, 0.35);
+  color: #ecfdf5;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.shop-bought-toast__text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 @media (max-width: 767px) {
   .shop-slots {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 2px;
-  }
-  .shop-slots::-webkit-scrollbar {
-    display: none;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-bottom: 0;
   }
   .shop-slot-pill {
-    flex: none;
+    flex: 0 1 auto;
+    min-height: 36px;
+    padding: 5px 10px;
     white-space: nowrap;
   }
   .shop-gear-grid {

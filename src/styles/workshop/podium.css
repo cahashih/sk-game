@@ -249,6 +249,20 @@
   line-height: 1.25;
 }
 
+.bend-cost-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  color: #fde68a;
+}
+
+.bend-cost-coin__art {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
 .is-ok {
   color: var(--green-pale);
 }

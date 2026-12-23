@@ -28,7 +28,9 @@
     "tileBase": "ÜS",
     "settings": "Ayarlar",
     "tabRegular": "Normal",
-    "tabEvent": "Etkinlik"
+    "tabEvent": "Etkinlik",
+    "eventChipPrefix": "Etkinlik •",
+    "firstRaceTip": "İlk kez mi? Nasıl kayılır →"
   },
   "common": {
     "play": "Başla",
@@ -60,7 +62,8 @@
     "secondsShort": "sn",
     "metersShort": "m",
     "paused": "Duraklatıldı",
-    "resume": "Sürdür"
+    "resume": "Sürdür",
+    "defaultSkaterName": "Patenci"
   },
   "nav": {
     "quick": "Hızlı Yarış",
@@ -253,7 +256,24 @@
     "drawOuterRed": "Kırmızı kol bandı · Dış kulvar",
     "drawPackSlot": "Grup çıkışı: #{slot} / {total}",
     "drawStraightFinish": "Çıkış düzlüğü: Bitiş düzlüğü",
-    "drawStraightBack": "Çıkış düzlüğü: Arka düzlük"
+    "drawStraightBack": "Çıkış düzlüğü: Arka düzlük",
+    "waitGun": "BAŞLA BEKLE!",
+    "waitGunHint": "\"BAŞLA!\" komutunu bekle, sonra bas!",
+    "tapStartAction": "BAS!",
+    "yieldBtn": "YOL VER!",
+    "yieldQueued": "Rakibe yol veriliyor — hemen ardından geçilecek!",
+    "finishSprint": "BİTİŞ!",
+    "dqShort": "DQ",
+    "vsShort": "vs",
+    "keyShift": "Shift Tut",
+    "keySpace": "Boşluk",
+    "keySpaceOrX": "Boşluk / X",
+    "beginnerLaunch": "Hızlanmak için \"BAS!\" tuşuna {count} kez bas!",
+    "beginnerStraight": "Enerjiyi korumak için gücü %65–80 tut",
+    "beginnerCrossover": "Kulvar değiştirmek için \"GEÇİŞ\" bas!",
+    "beginnerYield": "Rakip geçsin, sonra kulvar değiştir!",
+    "beginnerTurn": "Yeşil yanınca \"VİRAJ\" bas!",
+    "beginnerFinish": "Bitiş yakın — \"BOOST\" basılı tut!"
   },
   "career": {
     "title": "Sporcu Profili",
@@ -270,7 +290,9 @@
     "effectiveBonus": "Yarış içi efektif: {val}",
     "openWorkshop": "Atölyeyi Aç",
     "personalBestsTitle": "Kişisel En İyiler",
-    "upgradeBtn": "Geliştir"
+    "upgradeBtn": "Geliştir",
+    "resetConfirmText": "Tüm ilerleme, rekorlar ve ekipman sıfırlansın mı?",
+    "resetConfirmYes": "Evet, sıfırla"
   },
   "distances": {
     "500m": "500 m",
@@ -553,7 +575,10 @@
     "campIce": "Buz",
     "campBike": "Bisiklet",
     "campGym": "Salon",
-    "campWeights": "Halter"
+    "campWeights": "Halter",
+    "fatigueActionBanner": "Yorgunluk %{pct} — dinlen →",
+    "energyFull": "Enerji %100",
+    "energyTooltip": "Enerji — kamplar ve dinlenme için dokun"
   },
   "workshop": {
     "toCard": "Ürünü göster",
@@ -658,7 +683,8 @@
     "ownedCount": "{owned}/{total}",
     "moreInShop": "Mağazada {count} daha",
     "openShopForSlot": "Mağazada incele",
-    "onlyOwnedHint": "Burada sadece sahip oldukların var — yükseltmek için Mağazaya git"
+    "onlyOwnedHint": "Burada sadece sahip oldukların var — yükseltmek için Mağazaya git",
+    "alreadySharpBtn": "Bilenmiş %100"
   },
   "coaches": {
     "statBoost": "Yarış bonusu",
@@ -701,7 +727,8 @@
     "stayer_strategist_perkShort": "Split panosu",
     "biomechanic_perkShort": "%12 viraj",
     "hireShort": "Kirala • {coins}",
-    "setAssistantShort": "Yardımcı • {coins}"
+    "setAssistantShort": "Yardımcı • {coins}",
+    "contractExpiredNotice": "Antrenör sözleşmesi bitti — Usta Eğitmen geri döndü"
   },
   "evsk": {
     "title": "EVSK Derece Merdiveni",
@@ -767,7 +794,8 @@
     "empty": "Bu pistte henüz kayıtlı süre yok",
     "yourBest": "Sen",
     "rival": "Rakip",
-    "nativeBtn": "Platform Sıralaması"
+    "nativeBtn": "Platform Sıralaması",
+    "unlockStadiumFirst": "Önce bu pisti haritadan aç"
   },
   "shop": {
     "title": "Mağaza ve Destek",
@@ -806,7 +834,11 @@
     "rew_instant_recovery_name": "Spor Masajı",
     "rew_instant_recovery_desc": "Gün kaybetmeden yorgunluğu anında %50 azaltır.",
     "rew_false_start_retry_name": "Hakem İtirazı",
-    "rew_false_start_retry_desc": "Hatalı çıkış diskalifiyesinden hemen sonra yarışı yeniler."
+    "rew_false_start_retry_desc": "Hatalı çıkış diskalifiyesinden hemen sonra yarışı yeniler.",
+    "alreadyClaimed": "Alındı",
+    "rewBonusCoinsDesc": "Video izleyerek +{coins} altın kazan.",
+    "boughtToast": "Satın alındı: {name}!",
+    "equipInLocker": "Depoda Giy"
   },
   "mock": {
     "adTitle": "Test Reklamı (localhost)",
@@ -849,7 +881,11 @@
     "workshopHint": "Bıçakları bile",
     "rankProgress": "Derece ilerlemesi",
     "place": "{place}. sıra",
-    "currentRank": "Güncel derece"
+    "currentRank": "Güncel derece",
+    "openingSplitChip": "Çıkış {m}m: {sec}sn",
+    "nextRankShort": "{rank} için: {sec}sn",
+    "retryAdBonus": "Yorgunluksuz tekrar · Reklam",
+    "ratingUnit": "puan"
   },
   "eventsCatalog": {
     "yard_sshor_ice_hope": "Umudumuzun Buzu",
@@ -919,7 +955,9 @@
     "rankSummary": "Sıra #{rank} / {total}",
     "badgeLiveHere": "Aktif etkinlik",
     "badgeSoonHere": "Yakında etkinlik",
-    "homeCup": "Ev turnuvası"
+    "homeCup": "Ev turnuvası",
+    "forfeitExitWarn": "Şimdi çıkarsan tek resmi deneme hakkın yanar!",
+    "confirmExitBtn": "Yine de çık"
   },
   "online": {
     "searchingTitle": "Canlı rakip aranıyor...",
@@ -971,5 +1009,16 @@
     "claimBtn": "Ödülü al",
     "trophiesTitle": "Etkinlik kupaları",
     "noTrophiesYet": "Henüz etkinlik kupası yok — resmi yarışlara katılın!"
+  },
+  "howto": {
+    "buttonLabel": "Nasıl oynanır",
+    "title": "Nasıl kayılır ve kazanılır",
+    "step1Title": "1. \"BAŞLA!\" ile çıkış",
+    "step1Body": "Önce \"BAŞLA!\" komutunu bekle — erken basma. Yeşil \"BAS!\" tuşu yanınca hızlanmak için 4 kez hızlıca bas (veya Boşluk).",
+    "step2Title": "2. Virajlar ve geçiş",
+    "step2Body": "Virajdan önce yeşil yanınca \"VİRAJ\" bas. Geçiş düzlüğünde \"GEÇİŞ\" (Boşluk / X) bas. Dış kulvarda rakip yakınsa önce yol ver!",
+    "step3Title": "3. Enerji ve sprint",
+    "step3Body": "Bacaklarının yorulmaması için güç kolunu %65–80 civarında tut. Son düzlükte \"BOOST\" (Shift) basılı tutarak çizgiye uç!",
+    "gotIt": "Anladım, piste çıkalım!"
   }
 }

@@ -87,6 +87,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<AppTab>(() => readScreenHash() ?? 'quick');
   const [shopInitialSlot, setShopInitialSlot] = useState<GearSlot | 'all'>('all');
   const [workshopInitialSlot, setWorkshopInitialSlot] = useState<GearSlot | null>(null);
+  const [hasNewGearBadge, setHasNewGearBadge] = useState(false);
   const [inRace, setInRace] = useState(false);
   const [raceEnded, setRaceEnded] = useState(false);
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -198,12 +199,15 @@ export function App() {
   }, []);
 
   const goHub = () => {
+    useGameStore.getState().clearError();
     setInRace(false);
     setRaceEnded(false);
     setActiveTab('quick');
   };
 
   const goTab = (tab: AppTab) => {
+    useGameStore.getState().clearError();
+    if (tab === 'workshop') setHasNewGearBadge(false);
     setInRace(false);
     setRaceEnded(false);
     setActiveTab(tab);
@@ -307,7 +311,10 @@ export function App() {
                 }}
                 onOpenEvents={() => goTab('events')}
                 onOpenStadiums={() => goTab('stadiums')}
-                onOpenWorkshop={() => goTab('workshop')}
+                onOpenWorkshop={(slot) => {
+                  setWorkshopInitialSlot(slot ?? null);
+                  goTab('workshop');
+                }}
                 onOpenTraining={() => goTab('training')}
                 onOpenCoaches={() => goTab('coaches')}
                 onOpenEvsk={() => goTab('evsk')}
@@ -390,6 +397,7 @@ export function App() {
             ) : (
               <Shop
                 initialSlot={shopInitialSlot}
+                onGearBought={() => setHasNewGearBadge(true)}
                 onOpenWorkshop={(slot) => {
                   setWorkshopInitialSlot(slot ?? null);
                   goTab('workshop');
@@ -405,6 +413,7 @@ export function App() {
             activeTab={activeTab}
             lang={career.lang}
             hasEventBadge={hasEventBadge}
+            hasNewGearBadge={hasNewGearBadge}
             onSelectTab={handleRootTabSelect}
           />
         </>

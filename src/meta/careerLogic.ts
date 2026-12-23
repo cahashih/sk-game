@@ -91,6 +91,7 @@ export interface RaceOutcomeInput {
   raceDistanceM?: number;
   ghostRun?: GhostRun | null;
   achievedAt?: number;
+  isWarmup?: boolean;
 }
 
 export interface RaceOutcomeExtra {
@@ -143,12 +144,12 @@ export function getEffectiveAthleteStats(state: CareerState): Record<AthleteStat
 
   for (const meta of ATHLETE_STATS_CONFIG) {
     let val = state.stats[meta.id] ?? 1;
-    for (const coach of coaches) {
+    coaches.forEach((coach, idx) => {
       const mult = coach.statMultipliers[meta.id];
       if (typeof mult === 'number' && Number.isFinite(mult)) {
-        val *= mult;
+        val *= idx === 0 ? mult : 1 + (mult - 1) * 0.5;
       }
-    }
+    });
     result[meta.id] = roundTo(val, 4);
   }
 
@@ -747,31 +748,6 @@ export function applyRaceResult(
   const didNotStart = input.disqualified && (!input.finishTimeSec || input.finishTimeSec <= 0);
   const actualDistanceM = input.raceDistanceM ?? (didNotStart ? 0 : nominalDistanceM);
 
-  const bladeWearPct = computeBladeWearPct(actualDistanceM);
-  const nextSharpnessPct = clamp(
-    roundTo(state.bladeSharpnessPct - bladeWearPct, 2),
-    BLADE_SHARPNESS_MIN,
-    BLADE_SHARPNESS_MAX
-  );
-  const nextEmergencyCharges =
-    state.emergencySharpenCharges > 0 ? state.emergencySharpenCharges - 1 : 0;
-
-  const raceFatigueDelta =
-    actualDistanceM <= 0
-      ? 0
-      : Math.round(RACE_FATIGUE_DELTA_BASE * (actualDistanceM >= 3000 ? 1.4 : 1));
-  const nextFatigue = clamp(state.fatigue + raceFatigueDelta, FATIGUE_MIN, FATIGUE_MAX);
-
-  const remainingRaces = state.coachContractRacesLeft - 1;
-  const coachExpiredToDefault =
-    remainingRaces <= 0 && state.activeCoachId !== 'veteran_mentor';
-  const nextActiveCoachId: CoachArchetypeId =
-    remainingRaces <= 0 ? 'veteran_mentor' : state.activeCoachId;
-  const nextContractRacesLeft =
-    remainingRaces <= 0 ? COACHES_CONFIG.veteran_mentor.contractRaces : remainingRaces;
-  const nextAssistantCoachId =
-    state.assistantCoachId === nextActiveCoachId ? null : state.assistantCoachId;
-
   const previousPersonalBestSec = state.personalBests[input.distanceId]?.timeSec ?? null;
   const evsk = evaluateEvskRank({
     distanceId: input.distanceId,
@@ -781,6 +757,55 @@ export function applyRaceResult(
     disqualified: input.disqualified,
     previousPersonalBestSec,
   });
+
+  // Warmup races are strictly practice runs: show EVSK feedback without mutating career state.
+  if (input.isWarmup) {
+    return {
+      ok: true,
+      state,
+      extra: {
+        coinsEarned: 0,
+        ratingEarned: 0,
+        evsk,
+        newlyEarnedBadges: [],
+        bladeWearPct: 0,
+        highFatigueWarning: isHighFatigue(state.fatigue),
+        coachExpiredToDefault: false,
+      },
+    };
+  }
+
+  const zeroMeterRun = actualDistanceM <= 0;
+  const bladeWearPct = zeroMeterRun ? 0 : computeBladeWearPct(actualDistanceM);
+  const nextSharpnessPct = clamp(
+    roundTo(state.bladeSharpnessPct - bladeWearPct, 2),
+    BLADE_SHARPNESS_MIN,
+    BLADE_SHARPNESS_MAX
+  );
+  const nextEmergencyCharges = zeroMeterRun
+    ? state.emergencySharpenCharges
+    : state.emergencySharpenCharges > 0
+      ? state.emergencySharpenCharges - 1
+      : 0;
+
+  const raceFatigueDelta = zeroMeterRun
+    ? 0
+    : Math.round(RACE_FATIGUE_DELTA_BASE * (actualDistanceM >= 3000 ? 1.4 : 1));
+  const nextFatigue = clamp(state.fatigue + raceFatigueDelta, FATIGUE_MIN, FATIGUE_MAX);
+
+  const remainingRaces = zeroMeterRun
+    ? state.coachContractRacesLeft
+    : state.coachContractRacesLeft - 1;
+  const coachExpiredToDefault =
+    !zeroMeterRun && remainingRaces <= 0 && state.activeCoachId !== 'veteran_mentor';
+  const nextActiveCoachId: CoachArchetypeId =
+    !zeroMeterRun && remainingRaces <= 0 ? 'veteran_mentor' : state.activeCoachId;
+  const nextContractRacesLeft =
+    !zeroMeterRun && remainingRaces <= 0
+      ? COACHES_CONFIG.veteran_mentor.contractRaces
+      : remainingRaces;
+  const nextAssistantCoachId =
+    state.assistantCoachId === nextActiveCoachId ? null : state.assistantCoachId;
 
   let coinsEarned = 0;
   let ratingEarned = 0;
@@ -852,7 +877,7 @@ export function applyRaceResult(
       ...state,
       coins: state.coins + coinsEarned,
       ratingPoints: state.ratingPoints + ratingEarned,
-      day: state.day + 1,
+      day: zeroMeterRun ? state.day : state.day + 1,
       currentRank: nextRank,
       fatigue: nextFatigue,
       activeCoachId: nextActiveCoachId,

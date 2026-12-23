@@ -73,7 +73,11 @@ export function commitFinish(curr: RaceSimulationState, buffer: GhostBuffer) {
       wonMatchup,
       raceDistanceM: p.distanceM,
       ghostRun: ghost,
+      isWarmup: session?.kind === 'event_warmup',
     });
+    if (res.extra?.coachExpiredToDefault) {
+      useGameStore.setState({ lastErrorKey: 'coaches.contractExpiredNotice' });
+    }
     if (isOfficialEvent && session.eventId && session.attemptToken) {
       void backendClient
         .finishEventAttempt(session.eventId, {
@@ -113,6 +117,7 @@ export function commitFinish(curr: RaceSimulationState, buffer: GhostBuffer) {
       disqualified: true,
       wonMatchup: false,
       raceDistanceM: p.distanceM,
+      isWarmup: session?.kind === 'event_warmup',
     });
     if (isOfficialEvent && session.eventId && session.attemptToken) {
       void backendClient

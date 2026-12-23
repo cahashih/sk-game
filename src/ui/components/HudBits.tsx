@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Volume2, VolumeX, X } from 'lucide-react';
 import { INFINITE_COINS } from '../../config/athlete';
 import { EVSK_RANKS } from '../../config/evsk';
@@ -85,6 +86,12 @@ export function LangButton({ compact = false, className }: { compact?: boolean; 
   );
 }
 
+function formatCoinsDisplay(coins: number): string {
+  if (coins >= 1_000_000) return `${(coins / 1_000_000).toFixed(coins >= 10_000_000 ? 0 : 1)}M`;
+  if (coins >= 100_000) return `${Math.floor(coins / 1_000)}K`;
+  return String(coins);
+}
+
 export function CoinsPill({ testId = 'topbar-coins' }: { testId?: string }) {
   const career = useGameStore((s) => s.career);
   return (
@@ -92,21 +99,45 @@ export function CoinsPill({ testId = 'topbar-coins' }: { testId?: string }) {
       className="pill tabular-nums"
       data-testid={testId}
       data-coins={String(career.coins)}
-      title={t(career.lang, 'common.coins')}
+      title={`${t(career.lang, 'common.coins')}: ${career.coins}`}
     >
       <ArtIcon src={ART.icon('coins')} alt="" className="pill__art" />
-      {INFINITE_COINS ? '∞' : career.coins}
+      {INFINITE_COINS ? '∞' : formatCoinsDisplay(career.coins)}
     </span>
   );
 }
 
-export function EnergyPill() {
+export function EnergyPill({ onOpenTraining }: { onOpenTraining?: () => void } = {}) {
   const career = useGameStore((s) => s.career);
   const energyPct = Math.max(0, Math.min(100, Math.round(100 - career.fatigue)));
-  return (
-    <span className="pill pill--energy tabular-nums" title={t(career.lang, 'training.fatigue')}>
+  const title = t(career.lang, 'training.energyTooltip');
+  const content = (
+    <>
       <ArtIcon src={ART.icon('energy')} alt="" className="pill__art" />
-      {energyPct}/100
+      {energyPct}%
+    </>
+  );
+  if (onOpenTraining) {
+    return (
+      <button
+        type="button"
+        className={`pill pill--energy tabular-nums${energyPct <= 25 ? ' is-low' : ''}`}
+        data-testid="topbar-energy"
+        title={title}
+        aria-label={title}
+        onClick={() => {
+          soundEngine.unlock();
+          soundEngine.playUiClick();
+          onOpenTraining();
+        }}
+      >
+        {content}
+      </button>
+    );
+  }
+  return (
+    <span className="pill pill--energy tabular-nums" data-testid="topbar-energy" title={title}>
+      {content}
     </span>
   );
 }
@@ -181,6 +212,12 @@ export function ErrorToast() {
   const career = useGameStore((s) => s.career);
   const lastErrorKey = useGameStore((s) => s.lastErrorKey);
   const clearError = useGameStore((s) => s.clearError);
+
+  useEffect(() => {
+    if (!lastErrorKey || typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => clearError(), 4000);
+    return () => window.clearTimeout(timer);
+  }, [lastErrorKey, clearError]);
 
   if (!lastErrorKey) return null;
 

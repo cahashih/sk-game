@@ -16,6 +16,7 @@ import { ScreenFrame } from '../components/ScreenFrame';
 export interface ShopProps {
   initialSlot?: GearSlot | 'all';
   onOpenWorkshop?: (slot?: GearSlot) => void;
+  onGearBought?: (slot: GearSlot) => void;
   onBack?: () => void;
   showBack?: boolean;
   onOpenCareer?: () => void;
@@ -59,18 +60,21 @@ const STAT_KEYS: ReadonlyArray<readonly [keyof EquipmentItemConfig, string]> = [
 export function Shop({
   initialSlot = 'all',
   onOpenWorkshop,
+  onGearBought,
   onBack,
   showBack = true,
   onOpenCareer,
   onOpenEvsk,
 }: ShopProps) {
   const career = useGameStore((s) => s.career);
+  const lastRaceSummary = useGameStore((s) => s.lastRaceSummary);
   const buyEquipment = useGameStore((s) => s.buyEquipment);
   const claimRewarded = useGameStore((s) => s.claimRewarded);
   const purchaseIap = useGameStore((s) => s.purchaseIap);
 
   const [sectionFilter, setSectionFilter] = useState<ShopSection>('all');
   const [slotFilter, setSlotFilter] = useState<GearSlot | 'all'>(initialSlot);
+  const [justBought, setJustBought] = useState<{ itemId: string; slot: GearSlot; name: string } | null>(null);
 
   useEffect(() => {
     setSlotFilter(initialSlot);
@@ -79,7 +83,14 @@ export function Shop({
     }
   }, [initialSlot]);
 
+  useEffect(() => {
+    if (!justBought || typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => setJustBought(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [justBought]);
+
   const lang = career.lang;
+  const visibleRewardedList = REWARDED_PLACEMENT_LIST.filter((rew) => rew.id !== 'false_start_retry');
 
   const isIapOwned = (productId: IapProductId): boolean => {
     if (productId === 'no_ads') return career.noAdsOwned;
@@ -304,18 +315,35 @@ export function Shop({
                         </button>
                       )
                     ) : item.isPremiumCosmetic && iapId ? (
-                      <button
-                        type="button"
-                        data-testid={`buy-gear-${item.id}`}
-                        className="gbtn gbtn--gold gbtn--sm shop-card__action"
-                        onClick={() => {
-                          soundEngine.unlock();
-                          void purchaseIap(iapId, { autoEquip: false });
-                        }}
-                      >
-                        <Lock strokeWidth={3} />
-                        {t(lang, 'shop.buyIap')}
-                      </button>
+                      (() => {
+                        const iapProd = IAP_PRODUCT_LIST.find((p) => p.id === iapId);
+                        return (
+                          <button
+                            type="button"
+                            data-testid={`buy-gear-${item.id}`}
+                            className="gbtn gbtn--gold gbtn--sm shop-card__action"
+                            onClick={() => {
+                              soundEngine.unlock();
+                              void purchaseIap(iapId, { autoEquip: false }).then((res) => {
+                                if (res.ok) {
+                                  soundEngine.playUiConfirm();
+                                  onGearBought?.(item.slot);
+                                  setJustBought({
+                                    itemId: item.id,
+                                    slot: item.slot,
+                                    name: t(lang, item.nameKey),
+                                  });
+                                }
+                              });
+                            }}
+                          >
+                            <Lock strokeWidth={3} />
+                            {iapProd
+                              ? `${t(lang, 'shop.buyIap')} · ${t(lang, iapProd.priceLabelKey)}`
+                              : t(lang, 'shop.buyIap')}
+                          </button>
+                        );
+                      })()
                     ) : (
                       <button
                         type="button"
@@ -326,7 +354,15 @@ export function Shop({
                         onClick={() => {
                           soundEngine.unlock();
                           const res = buyEquipment(item.id, { autoEquip: false });
-                          if (res.ok) soundEngine.playUiConfirm();
+                          if (res.ok) {
+                            soundEngine.playUiConfirm();
+                            onGearBought?.(item.slot);
+                            setJustBought({
+                              itemId: item.id,
+                              slot: item.slot,
+                              name: t(lang, item.nameKey),
+                            });
+                          }
                         }}
                       >
                         {needsRank && <Lock size={14} />}
@@ -385,33 +421,88 @@ export function Shop({
           <section className="panel shop-panel">
             <h2 className="panel__title panel__title--gold">{t(lang, 'shop.rewardedTitle')}</h2>
             <div className="shop-grid">
-              {REWARDED_PLACEMENT_LIST.map((rew) => (
-                <article key={rew.id} className="shop-card" data-testid={`shop-rew-${rew.id}`}>
-                  <div className="shop-card__art">
-                    <span className="shop-card__halo" aria-hidden="true" />
-                    <ArtIcon src={REWARDED_ICONS[rew.id]} alt="" className="shop-card__icon" />
-                  </div>
-                  <div className="shop-card__name">{t(lang, rew.nameKey)}</div>
-                  <p className="shop-card__desc">{t(lang, rew.descKey)}</p>
-                  <button
-                    type="button"
-                    data-testid={
-                      rew.id === 'double_coins' ? 'btn-rewarded-coins' : `btn-rewarded-${rew.id}`
-                    }
-                    className="gbtn gbtn--gold gbtn--md shop-card__action"
-                    onClick={() => {
-                      soundEngine.unlock();
-                      void claimRewarded(rew.id);
-                    }}
-                  >
-                    <Sparkles strokeWidth={3} />
-                    {t(lang, 'shop.watchAd')}
-                  </button>
-                </article>
-              ))}
+              {visibleRewardedList.map((rew) => {
+                const isInstantRec = rew.id === 'instant_recovery';
+                const isSharpen = rew.id === 'emergency_sharpen';
+                const isDoubleCoins = rew.id === 'double_coins';
+                const fullEnergy = isInstantRec && career.fatigue <= 0;
+                const sharpenFull =
+                  isSharpen &&
+                  career.bladeSharpnessPct >= 100 &&
+                  career.emergencySharpenCharges > 0;
+                const doubleClaimed =
+                  isDoubleCoins &&
+                  Boolean(
+                    lastRaceSummary &&
+                      lastRaceSummary.coinsEarned > 0 &&
+                      lastRaceSummary.doubleCoinsClaimed
+                  );
+                const doubleFallbackMode =
+                  isDoubleCoins && (!lastRaceSummary || lastRaceSummary.coinsEarned <= 0);
+                const disabled = fullEnergy || sharpenFull || doubleClaimed;
+                const desc = doubleFallbackMode
+                  ? t(lang, 'shop.rewBonusCoinsDesc', { coins: 100 })
+                  : t(lang, rew.descKey);
+                const btnLabel = fullEnergy
+                  ? t(lang, 'training.energyFull')
+                  : sharpenFull
+                    ? t(lang, 'workshop.emergencyChargeActive')
+                    : doubleClaimed
+                      ? t(lang, 'shop.alreadyClaimed')
+                      : t(lang, 'shop.watchAd');
+                return (
+                  <article key={rew.id} className="shop-card" data-testid={`shop-rew-${rew.id}`}>
+                    <div className="shop-card__art">
+                      <span className="shop-card__halo" aria-hidden="true" />
+                      <ArtIcon src={REWARDED_ICONS[rew.id]} alt="" className="shop-card__icon" />
+                    </div>
+                    <div className="shop-card__name">{t(lang, rew.nameKey)}</div>
+                    <p className="shop-card__desc">{desc}</p>
+                    <button
+                      type="button"
+                      data-testid={
+                        rew.id === 'double_coins' ? 'btn-rewarded-coins' : `btn-rewarded-${rew.id}`
+                      }
+                      className="gbtn gbtn--gold gbtn--md shop-card__action"
+                      disabled={disabled}
+                      onClick={() => {
+                        soundEngine.unlock();
+                        void claimRewarded(rew.id);
+                      }}
+                    >
+                      {!disabled && <Sparkles strokeWidth={3} />}
+                      {btnLabel}
+                    </button>
+                  </article>
+                );
+              })}
             </div>
           </section>
         </>
+      )}
+
+      {justBought && (
+        <div className="shop-bought-toast" data-testid="shop-bought-toast" role="status">
+          <span className="shop-bought-toast__text">
+            <Check size={16} strokeWidth={3} />
+            {t(lang, 'shop.boughtToast', { name: justBought.name })}
+          </span>
+          {onOpenWorkshop && (
+            <button
+              type="button"
+              className="gbtn gbtn--green gbtn--sm"
+              data-testid="btn-shop-go-locker"
+              onClick={click(() => {
+                const slot = justBought.slot;
+                setJustBought(null);
+                onOpenWorkshop(slot);
+              })}
+            >
+              {t(lang, 'shop.equipInLocker')}
+              <ArrowRight size={14} />
+            </button>
+          )}
+        </div>
       )}
     </ScreenFrame>
   );

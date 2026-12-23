@@ -121,7 +121,12 @@
   transform: scaleX(1);
 }
 
-.app-tabbar__btn.is-active:not(.app-tabbar__btn--center) .app-tabbar__label {
+.app-tabbar__btn.is-active:not(.app-tabbar__btn--center) .app-tabbar__badge--green {
+  background: #39ff14;
+  box-shadow: 0 0 8px #39ff14;
+}
+
+.app-tabbar__label {
   color: var(--tab-accent);
   text-shadow: 0 0 10px color-mix(in srgb, var(--tab-accent) 55%, transparent);
 }
@@ -160,6 +165,11 @@
   box-shadow: 0 0 8px #ff2e6d;
 }
 
+.app-tabbar__badge--green {
+  background: #39ff14;
+  box-shadow: 0 0 8px #39ff14;
+}
+
 .app-tabbar__label {
   font-size: 10px;
   line-height: 1.05;
@@ -187,14 +197,14 @@
   width: 56px;
   height: 46px;
   border-radius: 12px;
-  border: 2px solid #e0f2fe;
-  background: linear-gradient(135deg, #00f0ff 0%, #00a2ff 55%, #7c3aed 100%);
-  color: #050d26;
+  border: 1.5px solid rgba(125, 211, 252, 0.45);
+  background: linear-gradient(135deg, #1b2856 0%, #11193c 100%);
+  color: #cbd5e1;
   transform: translateX(-50%) skewX(-6deg);
   box-shadow:
-    0 4px 0 #ff2e6d,
-    0 0 18px rgba(0, 240, 255, 0.45),
-    inset 0 2px 0 rgba(255, 255, 255, 0.6);
+    0 3px 0 #090e24,
+    0 6px 14px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
   transition:
     transform 180ms cubic-bezier(0.22, 1.4, 0.36, 1),
     box-shadow 160ms ease,
@@ -208,7 +218,12 @@
   filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.35));
 }
 
-.app-tabbar__btn--center .app-tabbar__label {
+.app-tabbar__btn--center .app-tabbar__badge--green {
+  background: #39ff14;
+  box-shadow: 0 0 8px #39ff14;
+}
+
+.app-tabbar__label {
   position: relative;
   z-index: 1;
   color: #e2e8f0;
@@ -218,6 +233,8 @@
 
 .app-tabbar__btn--center.is-active .app-tabbar__center-shell {
   transform: translateX(-50%) skewX(-6deg) translateY(-4px) scale(1.06);
+  border: 2px solid #e0f2fe;
+  color: #050d26;
   background: linear-gradient(135deg, #39ff14 0%, #00f0ff 55%, #0ea5e9 100%);
   box-shadow:
     0 5px 0 #ff2e6d,
@@ -225,7 +242,12 @@
     inset 0 2px 0 rgba(255, 255, 255, 0.75);
 }
 
-.app-tabbar__btn--center.is-active .app-tabbar__label {
+.app-tabbar__btn--center.is-active .app-tabbar__badge--green {
+  background: #39ff14;
+  box-shadow: 0 0 8px #39ff14;
+}
+
+.app-tabbar__label {
   color: #00f0ff;
   text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
 }
@@ -262,11 +284,21 @@
     padding: 0 2px;
     gap: 1px;
   }
-  .app-tabbar__label {
+  .app-tabbar__badge--green {
+  background: #39ff14;
+  box-shadow: 0 0 8px #39ff14;
+}
+
+.app-tabbar__label {
     font-size: 9px;
     letter-spacing: 0;
   }
-  .app-tabbar__btn--center .app-tabbar__label {
+  .app-tabbar__btn--center .app-tabbar__badge--green {
+  background: #39ff14;
+  box-shadow: 0 0 8px #39ff14;
+}
+
+.app-tabbar__label {
     font-size: 9.5px;
   }
   .app-tabbar__center-shell {

@@ -88,11 +88,16 @@ export function EventsScreen({
     return () => window.clearInterval(tick);
   }, [refreshEvents]);
 
+  const activeTemplateIds = new Set((eventsCatalog?.active ?? []).map((e) => e.templateId));
+  const rawUpcoming = eventsCatalog?.upcoming ?? [];
+  const filteredUpcoming = rawUpcoming.filter((e) => !activeTemplateIds.has(e.templateId));
+  const upcomingList = filteredUpcoming.length > 0 ? filteredUpcoming : rawUpcoming;
+
   const list: EventDto[] =
     tab === 'active'
       ? (eventsCatalog?.active ?? [])
       : tab === 'upcoming'
-        ? (eventsCatalog?.upcoming ?? [])
+        ? upcomingList
         : (eventsCatalog?.finished ?? []);
 
   const handleWarmup = async (ev: EventDto) => {
@@ -277,7 +282,7 @@ export function EventsScreen({
                     {attempted && (
                       <span className="chip chip--green">
                         {ev.myAttempt?.status === 'dq'
-                          ? 'DQ'
+                          ? t(lang, 'race.dqShort')
                           : ev.myAttempt?.finishTimeSec != null
                             ? formatRaceTime(ev.myAttempt.finishTimeSec)
                             : t(lang, 'events.attemptUsed')}

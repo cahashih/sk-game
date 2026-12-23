@@ -28,7 +28,9 @@
     "tileBase": "BASE",
     "settings": "Settings",
     "tabRegular": "Regular",
-    "tabEvent": "Event"
+    "tabEvent": "Event",
+    "eventChipPrefix": "Event •",
+    "firstRaceTip": "First time? How to skate →"
   },
   "common": {
     "play": "Start",
@@ -60,7 +62,8 @@
     "secondsShort": "s",
     "metersShort": "m",
     "paused": "Paused",
-    "resume": "Resume"
+    "resume": "Resume",
+    "defaultSkaterName": "Skater"
   },
   "nav": {
     "quick": "Quick Race",
@@ -253,7 +256,24 @@
     "drawOuterRed": "Red armband · Outer lane",
     "drawPackSlot": "Pack start: #{slot} of {total}",
     "drawStraightFinish": "Start straight: Finish straight",
-    "drawStraightBack": "Start straight: Back straight"
+    "drawStraightBack": "Start straight: Back straight",
+    "waitGun": "WAIT FOR GO!",
+    "waitGunHint": "Wait for \"GO!\", then tap!",
+    "tapStartAction": "TAP!",
+    "yieldBtn": "YIELD!",
+    "yieldQueued": "Yielding to rival — swapping right after!",
+    "finishSprint": "FINISH!",
+    "dqShort": "DQ",
+    "vsShort": "vs",
+    "keyShift": "Hold Shift",
+    "keySpace": "Space",
+    "keySpaceOrX": "Space / X",
+    "beginnerLaunch": "Tap \"TAP!\" {count} times to launch!",
+    "beginnerStraight": "Keep power at 65–80% to save energy",
+    "beginnerCrossover": "Press \"SWAP\" to switch lanes!",
+    "beginnerYield": "Let your rival pass, then swap!",
+    "beginnerTurn": "Press \"TURN\" when it lights green!",
+    "beginnerFinish": "Finish ahead — hold \"BOOST\"!"
   },
   "career": {
     "title": "Athlete Profile",
@@ -270,7 +290,9 @@
     "effectiveBonus": "In-race effective: {val}",
     "openWorkshop": "Open Workshop",
     "personalBestsTitle": "Personal Bests",
-    "upgradeBtn": "Upgrade"
+    "upgradeBtn": "Upgrade",
+    "resetConfirmText": "Reset all progress, records, and gear?",
+    "resetConfirmYes": "Yes, reset all"
   },
   "distances": {
     "500m": "500 m",
@@ -553,7 +575,10 @@
     "campIce": "Ice",
     "campBike": "Bike",
     "campGym": "Gym",
-    "campWeights": "Barbell"
+    "campWeights": "Barbell",
+    "fatigueActionBanner": "Fatigue {pct}% — rest now →",
+    "energyFull": "Energy 100%",
+    "energyTooltip": "Energy — tap for camps & recovery"
   },
   "workshop": {
     "toCard": "Show item",
@@ -658,7 +683,8 @@
     "ownedCount": "{owned}/{total}",
     "moreInShop": "{count} more in Shop",
     "openShopForSlot": "Browse in Shop",
-    "onlyOwnedHint": "Owned models only — visit Shop to upgrade"
+    "onlyOwnedHint": "Owned models only — visit Shop to upgrade",
+    "alreadySharpBtn": "Sharpened 100%"
   },
   "coaches": {
     "statBoost": "Race bonus",
@@ -701,7 +727,8 @@
     "stayer_strategist_perkShort": "Split board",
     "biomechanic_perkShort": "+12% turns",
     "hireShort": "Hire • {coins}",
-    "setAssistantShort": "Assistant • {coins}"
+    "setAssistantShort": "Assistant • {coins}",
+    "contractExpiredNotice": "Coach contract expired — Veteran Mentor is back in charge"
   },
   "evsk": {
     "title": "EVSK Rank Ladder",
@@ -767,7 +794,8 @@
     "empty": "No times recorded on this arena yet",
     "yourBest": "You",
     "rival": "Rival",
-    "nativeBtn": "Platform Leaderboard"
+    "nativeBtn": "Platform Leaderboard",
+    "unlockStadiumFirst": "Unlock this stadium on the map first"
   },
   "shop": {
     "title": "Shop & Support",
@@ -806,7 +834,11 @@
     "rew_instant_recovery_name": "Sports Massage",
     "rew_instant_recovery_desc": "Instantly removes 50% fatigue without advancing a day.",
     "rew_false_start_retry_name": "Judge Appeal",
-    "rew_false_start_retry_desc": "Restart immediately after a false-start disqualification."
+    "rew_false_start_retry_desc": "Restart immediately after a false-start disqualification.",
+    "alreadyClaimed": "Claimed",
+    "rewBonusCoinsDesc": "Watch a video to earn +{coins} coins.",
+    "boughtToast": "Purchased: {name}!",
+    "equipInLocker": "Equip in Locker"
   },
   "mock": {
     "adTitle": "Mock Ad Overlay (localhost)",
@@ -849,7 +881,11 @@
     "workshopHint": "Sharpen blades",
     "rankProgress": "Rank progress",
     "place": "{place}th place",
-    "currentRank": "Current rank"
+    "currentRank": "Current rank",
+    "openingSplitChip": "Start {m}m: {sec}s",
+    "nextRankShort": "To {rank}: {sec}s",
+    "retryAdBonus": "Retry without fatigue · Ad",
+    "ratingUnit": "pts"
   },
   "eventsCatalog": {
     "yard_sshor_ice_hope": "Ice of Our Hope",
@@ -919,7 +955,9 @@
     "rankSummary": "Rank #{rank} of {total}",
     "badgeLiveHere": "Active event",
     "badgeSoonHere": "Upcoming event",
-    "homeCup": "Home tournament"
+    "homeCup": "Home tournament",
+    "forfeitExitWarn": "Exiting now forfeits your single official attempt!",
+    "confirmExitBtn": "Exit anyway"
   },
   "online": {
     "searchingTitle": "Finding a live rival...",
@@ -971,5 +1009,16 @@
     "claimBtn": "Claim reward",
     "trophiesTitle": "Event trophies",
     "noTrophiesYet": "No event trophies yet — join official event starts!"
+  },
+  "howto": {
+    "buttonLabel": "How to play",
+    "title": "How to skate & win",
+    "step1Title": "1. Launch on \"GO!\"",
+    "step1Body": "Wait for \"GO!\" — do not tap early. When the green \"TAP!\" button lights up, tap it (or press Space) 4 times quickly to accelerate.",
+    "step2Title": "2. Turns & lane swap",
+    "step2Body": "Press \"TURN\" when it lights green before a curve. On the crossover straight, press \"SWAP\" (Space / X). If a rival is close on the outer lane, yield first!",
+    "step3Title": "3. Energy & sprint",
+    "step3Body": "Keep the power lever around 65–80% so your legs stay fresh. On the final straight, hold \"BOOST\" (Shift) to sprint for the line!",
+    "gotIt": "Got it, let’s race!"
   }
 }

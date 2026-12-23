@@ -331,7 +331,8 @@ export class BackendClient {
 
   public async putCloudSave(
     state: CareerState,
-    clientUpdatedAt = Date.now()
+    clientUpdatedAt = Date.now(),
+    forceReplace = false
   ): Promise<{
     ok: boolean;
     rev: number;
@@ -349,7 +350,7 @@ export class BackendClient {
     }>('/api/save', {
       method: 'PUT',
       token: this.getToken(),
-      body: { state, clientUpdatedAt },
+      body: { state, clientUpdatedAt, forceReplace: forceReplace ? true : undefined },
     });
     if (res.offline || !res.data || !res.data.ok) {
       return { ok: false, rev: 0, updatedAt: 0, merged: false, state: null, offline: true };

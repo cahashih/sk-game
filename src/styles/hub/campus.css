@@ -348,6 +348,18 @@
 }
 .hub-top .pill--energy {
   color: #b4f7ff;
+  cursor: pointer;
+}
+.hub-top .pill--energy.is-low {
+  color: #fecaca;
+}
+.hub-first-tip,
+.hub-fatigue-btn {
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .hub-top .pill__art,
 .round-btn__art {
@@ -356,7 +368,7 @@
   aspect-ratio: 1;
   object-fit: contain;
 }
-.hub-rounds .round-btn:nth-last-child(-n + 2) {
+.hub-rounds .round-btn:nth-last-child(-n + 3) {
   min-width: 38px;
   aspect-ratio: 1;
   padding: 0;

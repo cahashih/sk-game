@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { DISTANCES_CONFIG } from '../../config/distances';
 import { getStadiumById } from '../../config/stadiums';
 import { t } from '../../i18n';
+import { useGameStore } from '../../store/gameStore';
+import { HowToPlayModal } from '../components/HowToPlayModal';
 import { FinishViewer } from '../race/FinishViewer';
 import { useRaceLoop } from '../race/useRaceLoop';
 import { RaceHud } from '../RaceHud';
@@ -63,8 +65,14 @@ function RaceAttempt({
     activeRaceSession,
   } = useRaceLoop();
   const isLiveOnline = Boolean(simState.hasLiveHumanPeer || wasLiveOnlineRace);
+  const isBeginner = Object.keys(career.personalBests).length < 2;
+  const [howToOpen, setHowToOpen] = useState(false);
   const officialTime =
     simState.phase === 'finished' ? (lastRaceSummary?.finishTimeSec ?? undefined) : undefined;
+  const exitToHubClean = () => {
+    useGameStore.getState().clearRaceSession();
+    onExitToHub();
+  };
   useEffect(() => {
     onRaceEndedChange?.(isRaceEnded);
   }, [isRaceEnded, onRaceEndedChange]);
@@ -80,7 +88,7 @@ function RaceAttempt({
         className="race-screen__canvas"
         data-testid="race-canvas"
         onContextMenu={(e) => e.preventDefault()}
-        onPointerDown={() => controls.onPush()}
+        onPointerDown={() => controls.onCanvasAction()}
       />
 
       <RaceHud
@@ -103,32 +111,33 @@ function RaceAttempt({
         isMobileViewport={isMobileViewport}
         sessionKind={activeRaceSession?.kind}
         isLiveOnline={isLiveOnline}
+        isBeginner={isBeginner}
         {...controls}
-        onExitRace={onExitToHub}
+        onOpenHowToPlay={() => setHowToOpen(true)}
+        onExitRace={exitToHubClean}
       />
 
       {matchmakingState === 'searching' && (
         <div className="modal-layer" data-testid="online-matchmaking-overlay">
-          <div className="panel" style={{ padding: '20px 24px', textAlign: 'center', maxWidth: 340 }}>
-            <h2 className="panel__title" style={{ marginBottom: 8 }}>
+          <div className="panel online-match-modal">
+            <h2 className="online-match-modal__title">
               {t(career.lang, 'online.searchingTitle')}
             </h2>
-            <p style={{ margin: '0 0 6px', fontSize: 12, opacity: 0.9 }}>
+            <p className="online-match-modal__meta">
               {t(career.lang, 'online.searchingMeta', {
                 distance: t(career.lang, DISTANCES_CONFIG[simState.distanceId].nameKey),
                 lap: Math.round(simState.geometry.lapLengthM),
                 count: searchingCount,
               })}
             </p>
-            <p style={{ margin: '0 0 10px', fontSize: 13, opacity: 0.85 }}>
+            <p className="online-match-modal__hint">
               {t(career.lang, 'online.searchingHint', { sec: matchmakingCountdownSec.toFixed(1) })}
             </p>
             {onlineTransport && (
-              <div style={{ margin: '0 0 14px' }}>
+              <div className="online-match-modal__badge">
                 <span
                   className="chip chip--cyan"
                   data-testid="online-transport-badge"
-                  style={{ fontSize: 11 }}
                 >
                   {t(career.lang, onlineTransport === 'ws' ? 'online.transportWs' : 'online.transportSse')}
                 </span>
@@ -136,7 +145,7 @@ function RaceAttempt({
             )}
             <button
               type="button"
-              className="gbtn gbtn--green"
+              className="gbtn gbtn--green online-match-modal__btn"
               data-testid="btn-skip-matchmaking"
               onClick={skipMatchmaking}
             >
@@ -148,20 +157,20 @@ function RaceAttempt({
 
       {matchmakingState === 'matched' && (
         <div className="modal-layer" data-testid="online-matched-overlay">
-          <div className="panel" style={{ padding: '20px 24px', textAlign: 'center', maxWidth: 340 }}>
-            <h2 className="panel__title" style={{ marginBottom: 8 }}>
+          <div className="panel online-match-modal">
+            <h2 className="online-match-modal__title">
               {t(career.lang, 'online.matchedTitle')}
             </h2>
-            <p style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 700 }}>
+            <p className="online-match-modal__vs">
               {t(career.lang, 'online.matchedVs', {
-                name: matchedPeerName ?? 'Skater',
+                name: matchedPeerName ?? t(career.lang, 'common.defaultSkaterName'),
                 lane: t(
                   career.lang,
                   matchedLane === 'outer' ? 'race.laneOuterShort' : 'race.laneInnerShort'
                 ),
               })}
             </p>
-            <p style={{ margin: '0 0 10px', fontSize: 12, opacity: 0.85 }}>
+            <p className="online-match-modal__meta">
               {t(career.lang, getStadiumById(simState.stadiumId).nameKey)} · {t(career.lang, 'online.syncingStart')}
             </p>
             {onlineTransport && (
@@ -172,6 +181,8 @@ function RaceAttempt({
           </div>
         </div>
       )}
+
+      <HowToPlayModal open={howToOpen} lang={career.lang} onClose={() => setHowToOpen(false)} />
 
       {resultsReady && simState.phase === 'finished' && (
         <FinishViewer
@@ -197,9 +208,19 @@ function RaceAttempt({
           eventTotal={activeRaceSession?.lastEventTotal ?? null}
           onRetryRewarded={onRestart}
           onRaceAgain={onRestart}
-          onOpenEvents={onExitToEvents ?? onExitToHub}
-          onBackToHub={onExitToHub}
-          onOpenWorkshop={onExitToWorkshop}
+          onOpenEvents={() => {
+            useGameStore.getState().clearRaceSession();
+            (onExitToEvents ?? onExitToHub)();
+          }}
+          onBackToHub={exitToHubClean}
+          onOpenWorkshop={
+            onExitToWorkshop
+              ? () => {
+                  useGameStore.getState().clearRaceSession();
+                  onExitToWorkshop();
+                }
+              : undefined
+          }
         />
       )}
     </div>
