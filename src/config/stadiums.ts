@@ -216,9 +216,9 @@ export const STADIUMS_CONFIG: readonly StadiumConfig[] = [
       localPath: './arenas/vologda_lokomotiv.webp',
       fallbackSvgPath: './arenas/vologda_lokomotiv.svg',
       sourceUrl: 'https://yandex.ru/maps/org/lokomotiv/1026232928/gallery/',
-      author: 'Yandex Maps / СШОР Николая Гуляева (2024–2026)',
+      author: 'Yandex Maps Aerial Panorama (Winterized, 2022–2026)',
       license: 'Editorial Reference (Retouched)',
-      title: 'Lokomotiv Speed Skating Oval 2026 Winter Aerial, Vologda',
+      title: 'Lokomotiv Speed Skating Oval Winter Aerial Panorama, Vologda',
     },
   },
   {
